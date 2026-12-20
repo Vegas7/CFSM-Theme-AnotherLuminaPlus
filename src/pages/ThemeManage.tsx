@@ -69,7 +69,6 @@ import {
 } from "@/services/themeSettingsStore";
 import { copyText } from "@/utils/clipboard";
 import type {
-  MatrixColorTheme,
   MatrixBootEffect,
   NodeInfo,
   PingTask,
@@ -170,50 +169,6 @@ const OVERVIEW_RATING_LABEL_FIELDS: Array<{
 ];
 
 
-interface ColorThemeOption {
-  id: MatrixColorTheme;
-  label: string;
-  badge: string;
-  desc: string;
-  colors: [string, string, string, string];
-  badgeClass: string;
-}
-
-const COLOR_THEME_OPTIONS: ColorThemeOption[] = [
-  {
-    id: "default",
-    label: "经典标准",
-    badge: "CLASSIC",
-    desc: "绿 · 橙 · 红 常规监控色阶",
-    colors: ["#34d399", "#10b981", "#f59e0b", "#ef4444"],
-    badgeClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
-  },
-  {
-    id: "eva",
-    label: "EVA 初号机",
-    badge: "EVA UNIT-01",
-    desc: "机体紫 · 荧光绿 · 警告橙 · 暴走红",
-    colors: ["#7c3aed", "#00ff66", "#f97316", "#ef4444"],
-    badgeClass: "bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/30",
-  },
-  {
-    id: "cyberpunk",
-    label: "夜之城 2077",
-    badge: "NIGHT CITY",
-    desc: "斯安威斯坦青 · 霓虹亮黄 · 超频绯红",
-    colors: ["#00f0ff", "#fcee0a", "#ff0055", "#ef4444"],
-    badgeClass: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30",
-  },
-  {
-    id: "divergence",
-    label: "命运石之门",
-    badge: "1.048596%",
-    desc: "待机暖杏橙 · 氖气放电暖橙 · 烈焰超频红橙",
-    colors: ["#fdba74", "#f97316", "#ea580c", "#ef4444"],
-    badgeClass: "bg-orange-500/15 text-orange-600 dark:text-orange-300 border-orange-500/30",
-  },
-];
-
 interface BootEffectOption {
   id: MatrixBootEffect;
   label: string;
@@ -227,29 +182,15 @@ const BOOT_EFFECT_OPTIONS: BootEffectOption[] = [
     id: "laser-scan",
     label: "激光横扫 (Laser Scan)",
     badge: "RADAR",
-    desc: "经典雷达激光束自左向右横向扫描显影，纯正 SAO 机能风格",
-    badgeClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
+    desc: "经典雷达激光束自左向右横向扫描显影，利落清晰",
+    badgeClass: "bg-(--chip-bg) text-(--text-secondary)",
   },
   {
     id: "digital-rain",
     label: "数码雨流 (Digital Rain)",
     badge: "CASCADE",
     desc: "交错流光瀑布自上而下倾泻显影，如黑客帝国代码雨般涌现",
-    badgeClass: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30",
-  },
-  {
-    id: "cyber-glitch",
-    label: "神经故障 (Cyber Glitch)",
-    badge: "OVERCLOCK",
-    desc: "斯安威斯坦电光青与超频品红噪波爆闪、行撕裂与协议校准咬合",
-    badgeClass: "bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border-fuchsia-500/30",
-  },
-  {
-    id: "divergence-flux",
-    label: "世界线跳变 (Divergence Flux)",
-    badge: "1.048596%",
-    desc: "真空管惰性氖气放电赤橙火花高频跳动，自左向右逐位锁定定格",
-    badgeClass: "bg-orange-500/15 text-orange-600 dark:text-orange-300 border-orange-500/30",
+    badgeClass: "bg-(--chip-bg) text-(--text-secondary)",
   },
 ];
 
@@ -411,7 +352,6 @@ function pickManagedThemeSettings(settings: ResolvedThemeSettings) {
     desktopNodeViewMode: settings.desktopNodeViewMode,
     mobileNodeViewMode: settings.mobileNodeViewMode,
     clusterOverviewMode: settings.clusterOverviewMode,
-    matrixColorTheme: settings.matrixColorTheme,
     matrixMockFill: settings.matrixMockFill,
     matrixBootAnimation: settings.matrixBootAnimation,
     matrixBootEffect: settings.matrixBootEffect,
@@ -427,6 +367,7 @@ function pickManagedThemeSettings(settings: ResolvedThemeSettings) {
     pingLatencyColors: normalizePingLatencyColors(settings.pingLatencyColors),
     pingLossThresholds: normalizePingLossThresholds(settings.pingLossThresholds),
     pingLossColors: normalizePingLossColors(settings.pingLossColors),
+    trafficSpectrumMode: settings.trafficSpectrumMode,
     trafficSpectrumColors: normalizeTrafficSpectrumColors(settings.trafficSpectrumColors),
     showHomeOverview: settings.showHomeOverview,
     showAssetOverview: settings.showAssetOverview,
@@ -1242,6 +1183,7 @@ export function ThemeManage() {
       editVersionRef.current += 1;
       setDraft((prev) => ({
         ...prev,
+        trafficSpectrumMode: "spectrum",
         trafficSpectrumColors: {
           ...prev.trafficSpectrumColors,
           [key]: val,
@@ -1255,6 +1197,7 @@ export function ThemeManage() {
     editVersionRef.current += 1;
     setDraft((prev) => ({
       ...prev,
+      trafficSpectrumMode: preset.mode,
       trafficSpectrumColors: { ...preset.colors },
       pingLatencyColors: { ...preset.latencyColors },
       pingLossColors: { ...preset.lossColors },
@@ -1262,17 +1205,25 @@ export function ThemeManage() {
   }, []);
 
   const resetTrafficSpectrum = useCallback(() => {
-      editVersionRef.current += 1;
+    editVersionRef.current += 1;
     setDraft((prev) => ({
       ...prev,
+      trafficSpectrumMode: "apple",
       trafficSpectrumColors: { ...DEFAULT_TRAFFIC_SPECTRUM_COLORS },
     }));
   }, []);
 
-  const previewTrafficSegmentColors = useMemo(
-    () => buildTrafficQuotaSegmentColors(draft.trafficSpectrumColors),
-    [draft.trafficSpectrumColors],
-  );
+  const previewTrafficSegmentColors = useMemo(() => {
+    if (draft.trafficSpectrumMode === "apple") {
+      return Array.from({ length: 18 }, (_, index) => {
+        const pct = ((index + 1) / 18) * 100;
+        if (pct >= 90) return "var(--status-error)";
+        if (pct >= 80) return "var(--status-warning)";
+        return "var(--accent-strong)";
+      });
+    }
+    return buildTrafficQuotaSegmentColors(draft.trafficSpectrumColors);
+  }, [draft.trafficSpectrumColors, draft.trafficSpectrumMode]);
 
   const commitMultiPingTaskIds = useCallback(
     (mutate: (prev: number[]) => number[]) => {
@@ -1905,80 +1856,13 @@ export function ThemeManage() {
                   title={t("矩阵定制")}
                   aside={<LayoutGrid size={16} />}
                 >
-                  {/* 1. 矩阵配色风格切换 */}
+                  {/* 1. 开场点阵动画 */}
                   <div>
-                    <div className="flex items-center justify-between gap-3 mb-2.5">
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-(--text-primary) flex items-center gap-1.5">
-                          <span>{t("配色风格")}</span>
-                          {(() => {
-                            const currentOpt = COLOR_THEME_OPTIONS.find(
-                              (opt) => opt.id === (draft.matrixColorTheme ?? "default"),
-                            ) ?? COLOR_THEME_OPTIONS[0];
-                            return (
-                              <span
-                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${currentOpt.badgeClass}`}
-                              >
-                                {currentOpt.badge}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                        <p className="text-[11px] text-(--text-muted) mt-0.5">
-                          {t("定制方格矩阵与指标卡片的高光配色风格。")}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                      {COLOR_THEME_OPTIONS.map((opt) => {
-                        const isSelected = (draft.matrixColorTheme ?? "default") === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => patch("matrixColorTheme", opt.id)}
-                            data-active={isSelected ? "true" : "false"}
-                            aria-pressed={isSelected}
-                            className={`setting-color-theme-card ${opt.id === "eva" ? "is-eva" : ""}`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="flex items-center gap-1 shrink-0 p-1 rounded-md bg-(--bg-card) border border-(--hairline)">
-                                {opt.colors.map((c, i) => (
-                                  <span
-                                    key={i}
-                                    className="w-2.5 h-2.5 rounded-xs"
-                                    style={{ backgroundColor: c }}
-                                  />
-                                ))}
-                              </div>
-                              <div className="min-w-0">
-                                <span className="text-xs font-medium text-(--text-primary) block truncate">
-                                  {t(opt.label)}
-                                </span>
-                                <span className="text-[10px] text-(--text-muted) block truncate">
-                                  {t(opt.desc)}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="setting-color-theme-radio" aria-hidden="true">
-                              {isSelected && (
-                                <div className="setting-color-theme-radio-dot" />
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 2. SAO 主题开场动画 */}
-                  <div className="mt-4 pt-3.5 border-t border-(--hairline)">
                     <label className="flex items-center justify-between gap-3 cursor-pointer">
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-(--text-primary) flex items-center gap-1.5">
                           <span>{t("开屏动画")}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-(--chip-bg) text-(--text-secondary)">
                             BOOT INTRO
                           </span>
                         </div>
@@ -1998,7 +1882,7 @@ export function ThemeManage() {
                     {(draft.matrixBootAnimation ?? true) && (
                       <div className="mt-3.5 space-y-4">
                         {/* 动效形式独立选择器 */}
-                        <div className="rounded-xl border border-(--hairline) bg-[color-mix(in_srgb,var(--bg-card)_55%,transparent)] p-3 sm:p-3.5">
+                        <div className="rounded-xl bg-(--surface-sunken) p-3 sm:p-3.5">
                           <div className="flex items-center justify-between gap-2 mb-2.5">
                             <div>
                               <div className="text-xs font-semibold text-(--text-primary) flex items-center gap-1.5">
@@ -2010,7 +1894,7 @@ export function ThemeManage() {
                                     ) ?? BOOT_EFFECT_OPTIONS[0];
                                   return (
                                     <span
-                                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${currentEffect.badgeClass}`}
+                                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${currentEffect.badgeClass}`}
                                     >
                                       {currentEffect.badge}
                                     </span>
@@ -2060,21 +1944,20 @@ export function ThemeManage() {
 
                         {/* 点阵画板 */}
                         <MatrixPatternEditor
-                        value={draft.matrixCustomPattern}
-                        userPresets={draft.matrixUserPresets}
-                        colorTheme={draft.matrixColorTheme ?? "default"}
-                        bootEffect={draft.matrixBootEffect ?? "laser-scan"}
-                        onApply={(pattern) => {
-                          patch("matrixCustomPattern", pattern);
-                          showToast(t("已将点阵图案应用到首页并同步云端"));
-                        }}
-                        onSaveUserPresets={(presets) => {
-                          patch("matrixUserPresets", presets);
-                          showToast(t("用户预设已更新并同步云端"));
-                        }}
-                      />
-                    </div>
-                  )}
+                          value={draft.matrixCustomPattern}
+                          userPresets={draft.matrixUserPresets}
+                          bootEffect={draft.matrixBootEffect ?? "laser-scan"}
+                          onApply={(pattern) => {
+                            patch("matrixCustomPattern", pattern);
+                            showToast(t("已将点阵图案应用到首页并同步云端"));
+                          }}
+                          onSaveUserPresets={(presets) => {
+                            patch("matrixUserPresets", presets);
+                            showToast(t("用户预设已更新并同步云端"));
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* 3. 模拟数据填充空闲机位插槽 */}
@@ -2632,9 +2515,10 @@ export function ThemeManage() {
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {STATUS_BAR_PRESETS.map((preset) => {
                         const isSelected =
+                          draft.trafficSpectrumMode === preset.mode &&
                           draft.trafficSpectrumColors.start === preset.colors.start &&
                           draft.trafficSpectrumColors.mid === preset.colors.mid &&
                           draft.trafficSpectrumColors.high === preset.colors.high &&
@@ -2648,7 +2532,10 @@ export function ThemeManage() {
                           draft.pingLossColors.low === preset.lossColors.low &&
                           draft.pingLossColors.medium === preset.lossColors.medium &&
                           draft.pingLossColors.high === preset.lossColors.high;
-                        const gradient = `linear-gradient(to right, ${preset.colors.start}, ${preset.colors.mid}, ${preset.colors.high}, ${preset.colors.end})`;
+                        const gradient =
+                          preset.mode === "apple"
+                            ? "linear-gradient(to right, #0071e3 0% 78%, #ff9500 78% 89%, #ff3b30 89% 100%)"
+                            : `linear-gradient(to right, ${preset.colors.start}, ${preset.colors.mid}, ${preset.colors.high}, ${preset.colors.end})`;
                         return (
                           <button
                             key={preset.id}
@@ -2663,7 +2550,7 @@ export function ThemeManage() {
                                 className={clsx(
                                   "text-xs font-semibold truncate",
                                   isSelected
-                                    ? "text-(--accent-500)"
+                                    ? "text-(--accent-strong)"
                                     : "text-(--text-primary)",
                                 )}
                               >
@@ -2674,7 +2561,7 @@ export function ThemeManage() {
                               </div>
                             </div>
                             <div
-                              className="h-2 w-full rounded-full shadow-inner ring-1 ring-black/10 dark:ring-white/10"
+                              className="h-2 w-full rounded-full"
                               style={{ background: gradient }}
                             />
                           </button>
@@ -2689,33 +2576,37 @@ export function ThemeManage() {
                       <div>
                         <span className="setting-subhead-title">{t("流量光柱")}</span>
                         <p className="setting-hint mt-1">
-                          {t("从用量充裕到即将耗尽，呈现平滑过渡色谱。")}
+                          {draft.trafficSpectrumMode === "apple"
+                            ? t("按占比自动切换 Apple 单色阈值（<80% 蓝 · 80–89% 橙 · ≥90% 红）。")
+                            : t("从用量充裕到即将耗尽，呈现平滑过渡色谱。")}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={resetTrafficSpectrum}
                         className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
-                        title={t("恢复为默认的监控绿色谱")}
+                        title={t("恢复为默认的 Apple 单色阈值方案")}
                       >
                         <RotateCcw size={13} />
                         {t("重置色彩")}
                       </button>
                     </div>
 
-                    {/* 就近实时预览：18 段发光光柱色谱全貌（置顶呈现） */}
-                    <div className="flex flex-col gap-2.5 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3.5">
+                    {/* 就近实时预览：18 段光柱效果（置顶呈现） */}
+                    <div className="flex flex-col gap-2.5 rounded-[12px] bg-(--surface-elev) p-3.5">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
-                          <Sparkles size={13} className="text-(--accent-500)" />
+                          <Sparkles size={13} className="text-(--accent-strong)" />
                           {t("流量光柱实时效果 (18 段)")}
                         </span>
                         <span className="text-[11px] text-(--text-tertiary)">
-                          {t("所见即所得 · 0% 充裕至 100% 耗尽连续色谱")}
+                          {draft.trafficSpectrumMode === "apple"
+                            ? t("Apple 单色阈值 · <80% 蓝 / 80–89% 橙 / ≥90% 红")
+                            : t("所见即所得 · 0% 充裕至 100% 耗尽连续色谱")}
                         </span>
                       </div>
 
-                      <div className="flex flex-col gap-1 rounded-md bg-(--bg-primary) p-2.5 shadow-inner">
+                      <div className="flex flex-col gap-1 rounded-md bg-(--surface-sunken) p-2.5">
                         <div className="flex items-center justify-between text-[11px] text-(--text-tertiary) mb-1">
                           <span>{t("18 段发光光柱色谱全貌：")}</span>
                           <span className="font-mono">{t("从轻载平滑过渡至警戒红")}</span>

@@ -283,9 +283,6 @@ export function Assets() {
       ) : (
         <>
           <section className="assets-hero" aria-label={t("资产汇总")}>
-            <span className="assets-hero-mark" aria-hidden>
-              ¥
-            </span>
             <div className="assets-hero-main">
               <span className="assets-eyebrow" title={t("按各节点账单价格折算的剩余价值，不含收购溢价")}>
                 {t("剩余价值")}

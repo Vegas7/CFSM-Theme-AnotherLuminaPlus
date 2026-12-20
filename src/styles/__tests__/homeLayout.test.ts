@@ -9,6 +9,8 @@ const nodeListCss = readFileSync(new URL("../node-list.css", import.meta.url), "
 const miniNodeCss = readFileSync(new URL("../mini-node-card.css", import.meta.url), "utf8");
 const nodeCardSource = readFileSync(new URL("../../components/node/NodeCard.tsx", import.meta.url), "utf8");
 const compactCardSource = readFileSync(new URL("../../components/node/CompactNodeCard.tsx", import.meta.url), "utf8");
+const costSummaryCss = readFileSync(new URL("../cost-summary.css", import.meta.url), "utf8");
+const themeManageSource = readFileSync(new URL("../../pages/ThemeManage.tsx", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../../pages/Home.tsx", import.meta.url), "utf8");
 const controlsSource = readFileSync(
   new URL("../../components/shell/FloatingControls.tsx", import.meta.url),
@@ -138,5 +140,15 @@ describe("home responsive layout contracts", () => {
     expect(nodeCardSource).toContain("resolveTrafficQuotaColor");
     expect(compactCardSource).toContain("resolveMetricPaint");
     expect(compactCardSource).toContain("resolveTrafficQuotaColor");
+  });
+
+  it("applies borderless Apple styling to subpages and removes legacy SAO settings UI", () => {
+    expect(surfaceCss).toMatch(/\.instance-panel\s*\{[^}]*border:\s*0/);
+    expect(costSummaryCss).toMatch(/\.assets-hero\s*\{[^}]*border:\s*0/);
+    expect(costSummaryCss).not.toContain(".assets-hero-mark");
+    expect(themeManageSource).not.toContain("matrixColorTheme");
+    expect(themeManageSource).not.toContain("cyber-glitch");
+    expect(themeManageSource).not.toContain("divergence-flux");
+    expect(themeManageSource).not.toContain("darkDepth");
   });
 });

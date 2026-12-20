@@ -5,11 +5,11 @@ import { t } from "@/i18n";
 // 共享的图表配色。LoadChart 按指标 (cpu/memory/…) 取色，PingChart 按 task 循环取色；
 // 两者都取自这一处单一来源，避免 hex 值在两个图表间漂移。
 export const CHART_PALETTE = {
-  cpu: "#5d88ff",
-  memory: "#a35cf5",
-  disk: "#f1873d",
-  success: "#61c08f",
-  warning: "#d4a54a",
+  cpu: "#0071e3",
+  memory: "#5856d6",
+  disk: "#ff9500",
+  success: "#34c759",
+  warning: "#ff9f0a",
 } as const;
 
 // 备用定性色板（仅缺少总数时用）；正常走下面的 OKLCH 生成。
@@ -54,8 +54,8 @@ export function colorForSeries(index: number, total?: number): string {
 // uPlot 图表的坐标轴网格/文字颜色。单一来源，避免 LoadChart 和 PingChart 在 dark/light 字面量上漂移。
 export function getAxisColors(isDark: boolean): { grid: string; text: string } {
   return {
-    grid: isDark ? "rgba(255,255,255,0.065)" : "rgba(0,0,0,0.08)",
-    text: isDark ? "#a5a5aa" : "#52525b",
+    grid: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+    text: isDark ? "#86868b" : "#6e6e73",
   };
 }
 
