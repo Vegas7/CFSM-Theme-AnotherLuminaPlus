@@ -570,6 +570,13 @@ const LEGACY_DEFAULT_PING_LATENCY_SETS: readonly PingLatencyColors[] = [
     excellent: "#10b981",
     good: "#84cc16",
     moderate: "#eab308",
+    elevated: "#f59e0b",
+    critical: "#ef4444",
+  },
+  {
+    excellent: "#10b981",
+    good: "#84cc16",
+    moderate: "#eab308",
     elevated: "#f97316",
     critical: "#ef4444",
   },

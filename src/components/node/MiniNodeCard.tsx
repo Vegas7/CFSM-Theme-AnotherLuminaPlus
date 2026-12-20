@@ -309,6 +309,12 @@ function MiniHealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
+  const {
+    pingLatencyThresholds,
+    pingLatencyColors,
+    pingLossThresholds,
+    pingLossColors,
+  } = useThemeSettings();
   const width = Math.max(1, buckets.length * 4 - 1);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -363,7 +369,12 @@ function MiniHealthBars({
         }}
       >
         {buckets.map((bucket, index) => {
-          const slot = healthBarSlotModel(bucket, kind);
+          const slot = healthBarSlotModel(bucket, kind, {
+            latencyThresholds: pingLatencyThresholds,
+            latencyColors: pingLatencyColors,
+            lossThresholds: pingLossThresholds,
+            lossColors: pingLossColors,
+          });
           const barHeight = 16 * slot.heightFraction;
 
           return (

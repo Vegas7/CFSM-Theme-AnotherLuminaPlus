@@ -194,5 +194,7 @@ describe("home responsive layout contracts", () => {
     expect(tokensCss).toContain("--status-success: #28965f;");
     expect(tokensCss).toContain("--status-success: #34a86e;");
     expect(tokensCss).toContain("--latency-good: #5cb88a;");
+    expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
+    expect(miniSource).toContain("latencyColors: pingLatencyColors");
   });
 });

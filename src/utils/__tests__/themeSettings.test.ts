@@ -258,6 +258,18 @@ describe("Apple redesign settings migration & legacy SAO cleanup", () => {
     expect(migrated.pingLatencyColors.good).toBe("#5cb88a");
     expect(migrated.pingLossColors.zero).toBe("#34a86e");
 
+    const migratedOriginalDefault = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f59e0b",
+        critical: "#ef4444",
+      },
+    });
+    expect(migratedOriginalDefault.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migratedOriginalDefault.pingLatencyColors.good).toBe("#5cb88a");
+
     const explicitClassic = normalizeThemeSettings({
       trafficSpectrumMode: "spectrum",
       pingLatencyColors: {
