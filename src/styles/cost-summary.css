@@ -56,10 +56,12 @@
 }
 
 .assets-eyebrow {
+  flex: 0 0 auto;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 680;
   letter-spacing: 0.16em;
+  white-space: nowrap;
 }
 
 .assets-hero-main {
@@ -154,15 +156,18 @@
 
 .assets-section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 4px 4px 0;
 }
 
 .assets-count {
+  flex: 0 0 auto;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 620;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

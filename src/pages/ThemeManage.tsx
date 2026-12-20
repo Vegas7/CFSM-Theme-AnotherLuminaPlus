@@ -2517,12 +2517,16 @@ export function ThemeManage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {STATUS_BAR_PRESETS.map((preset) => {
+                        const spectrumMatches =
+                          preset.mode === "apple"
+                            ? draft.trafficSpectrumMode === "apple"
+                            : draft.trafficSpectrumMode === "spectrum" &&
+                              draft.trafficSpectrumColors.start === preset.colors.start &&
+                              draft.trafficSpectrumColors.mid === preset.colors.mid &&
+                              draft.trafficSpectrumColors.high === preset.colors.high &&
+                              draft.trafficSpectrumColors.end === preset.colors.end;
                         const isSelected =
-                          draft.trafficSpectrumMode === preset.mode &&
-                          draft.trafficSpectrumColors.start === preset.colors.start &&
-                          draft.trafficSpectrumColors.mid === preset.colors.mid &&
-                          draft.trafficSpectrumColors.high === preset.colors.high &&
-                          draft.trafficSpectrumColors.end === preset.colors.end &&
+                          spectrumMatches &&
                           draft.pingLatencyColors.excellent === preset.latencyColors.excellent &&
                           draft.pingLatencyColors.good === preset.latencyColors.good &&
                           draft.pingLatencyColors.moderate === preset.latencyColors.moderate &&

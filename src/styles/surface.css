@@ -1015,15 +1015,18 @@
   display: inline-flex;
   margin-left: auto;
   max-width: 100%;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
 }
 
-.theme-manage-toolbar-actions::-webkit-scrollbar {
-  display: none;
+@media (max-width: 640px) {
+  .theme-manage-toolbar-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }
 
 .setting-subhead {
