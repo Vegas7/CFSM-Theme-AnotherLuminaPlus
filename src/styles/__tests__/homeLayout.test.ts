@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const tokensCss = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+const indexCss = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 const homeCss = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 const homeSkeletonSource = readFileSync(
   new URL("../../components/shell/HomeSkeleton.tsx", import.meta.url),
@@ -171,5 +172,12 @@ describe("home responsive layout contracts", () => {
     expect(canvasStripSource).toContain('"--progress-cpu": "#0071e3"');
     expect(canvasStripSource).toContain('"--progress-cpu": "#2997ff"');
     expect(canvasStripSource).not.toContain('"--progress-cpu": "#3b82f6"');
+  });
+
+  it("extends top nav fill across the root scrollbar gutter and toggles Light/Dark directly", () => {
+    expect(indexCss).toContain(":root::-webkit-scrollbar-track");
+    expect(indexCss).toContain("var(--nav-bg)");
+    expect(controlsSource).not.toContain("跟随系统");
+    expect(controlsSource).not.toContain("Monitor");
   });
 });

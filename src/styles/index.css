@@ -46,10 +46,31 @@ body {
 html {
   scrollbar-gutter: stable;
   background-color: var(--bg-0);
-  background-image: var(--canvas-glow, none);
+  /* 根滚动条槽位（含 scrollbar-gutter: stable）位于 body 之外，固定铺出与顶栏同高的
+     磨砂底色与 1px 底边发丝线，避免顶栏最右侧出现纯黑/纯白缺口。 */
+  background-image: linear-gradient(
+    to bottom,
+    var(--nav-bg) 0px,
+    var(--nav-bg) calc(env(safe-area-inset-top, 0px) + 52px),
+    var(--hairline) calc(env(safe-area-inset-top, 0px) + 52px),
+    var(--hairline) calc(env(safe-area-inset-top, 0px) + 53px),
+    transparent calc(env(safe-area-inset-top, 0px) + 53px)
+  );
+  background-attachment: fixed;
   background-repeat: no-repeat;
-  background-size: 100% 100vh;
-  background-position: center top;
+}
+
+@media (max-width: 639px) {
+  html {
+    background-image: linear-gradient(
+      to bottom,
+      var(--nav-bg) 0px,
+      var(--nav-bg) calc(env(safe-area-inset-top, 0px) + 48px),
+      var(--hairline) calc(env(safe-area-inset-top, 0px) + 48px),
+      var(--hairline) calc(env(safe-area-inset-top, 0px) + 49px),
+      transparent calc(env(safe-area-inset-top, 0px) + 49px)
+    );
+  }
 }
 
 body {
@@ -116,4 +137,32 @@ html.theme-flip *::after {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+:root::-webkit-scrollbar-track {
+  background:
+    linear-gradient(
+      to bottom,
+      var(--nav-bg) 0px,
+      var(--nav-bg) calc(env(safe-area-inset-top, 0px) + 52px),
+      var(--hairline) calc(env(safe-area-inset-top, 0px) + 52px),
+      var(--hairline) calc(env(safe-area-inset-top, 0px) + 53px),
+      transparent calc(env(safe-area-inset-top, 0px) + 53px)
+    ),
+    var(--bg-0);
+}
+
+@media (max-width: 639px) {
+  :root::-webkit-scrollbar-track {
+    background:
+      linear-gradient(
+        to bottom,
+        var(--nav-bg) 0px,
+        var(--nav-bg) calc(env(safe-area-inset-top, 0px) + 48px),
+        var(--hairline) calc(env(safe-area-inset-top, 0px) + 48px),
+        var(--hairline) calc(env(safe-area-inset-top, 0px) + 49px),
+        transparent calc(env(safe-area-inset-top, 0px) + 49px)
+      ),
+      var(--bg-0);
+  }
 }
