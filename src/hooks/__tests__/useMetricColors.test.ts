@@ -1,24 +1,37 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_DARK_DEPTH,
-  normalizeDarkDepth,
-  readDarkDepthFromSettings,
+  DEFAULT_METRIC_COLORS,
+  isMetricColorOverridden,
+  pickPaletteOverrides,
+  pickPaletteSettings,
 } from "@/hooks/useMetricColors";
 
-describe("dark depth settings", () => {
-  it("keeps the existing gray-black palette as the default", () => {
-    expect(readDarkDepthFromSettings(undefined)).toBe(DEFAULT_DARK_DEPTH);
-    expect(readDarkDepthFromSettings({})).toBe(0);
+describe("Apple Developer default metric colors & darkDepth retirement", () => {
+  it("unifies standard resource progress bar defaults to Apple Blue in light and dark modes", () => {
+    for (const key of ["cpu", "memory", "disk", "load", "swap"] as const) {
+      expect(DEFAULT_METRIC_COLORS.light[key]).toBe("#0071e3");
+      expect(DEFAULT_METRIC_COLORS.dark[key]).toBe("#2997ff");
+    }
+    expect(DEFAULT_METRIC_COLORS.light.trafficUp).toBe("#0071e3");
+    expect(DEFAULT_METRIC_COLORS.dark.trafficUp).toBe("#2997ff");
+    expect(DEFAULT_METRIC_COLORS.light.trafficDown).toBe("#6e6e73");
+    expect(DEFAULT_METRIC_COLORS.dark.trafficDown).toBe("#a1a1a6");
   });
 
-  it("rounds and clamps the persisted depth to the safe 0-100 range", () => {
-    expect(normalizeDarkDepth(42.6)).toBe(43);
-    expect(normalizeDarkDepth(-20)).toBe(0);
-    expect(normalizeDarkDepth(180)).toBe(100);
+  it("silently ignores legacy darkDepth and never exports it", () => {
+    expect(pickPaletteSettings({ darkDepth: 60 }, {})).toEqual({});
+    expect(pickPaletteSettings({ darkDepth: 60 }, { darkDepth: 80 })).toEqual({});
+    expect(
+      pickPaletteOverrides(
+        { colors: {}, darkDepth: 80 },
+        { colors: {}, darkDepth: 0 },
+      ),
+    ).toEqual({});
   });
 
-  it("falls back for invalid values and accepts a numeric stored string", () => {
-    expect(readDarkDepthFromSettings({ darkDepth: "75" })).toBe(75);
-    expect(readDarkDepthFromSettings({ darkDepth: "black" })).toBe(0);
+  it("detects whether a specific metric key has an explicit custom color override", () => {
+    expect(isMetricColorOverridden({}, "cpu")).toBe(false);
+    expect(isMetricColorOverridden({ cpu: "#ff0000" }, "cpu")).toBe(true);
+    expect(isMetricColorOverridden({ cpu: "#ff0000" }, "memory")).toBe(false);
   });
 });

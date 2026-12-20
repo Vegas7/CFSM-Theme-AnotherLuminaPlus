@@ -53,41 +53,48 @@ type MetricColors = Partial<Record<MetricColorKey, string>>;
 
 const SETTINGS_KEY = "metricColors";
 const DARK_DEPTH_SETTINGS_KEY = "darkDepth";
-const DARK_DEPTH_CACHE_KEY = "cfsm-luminaplus:dark-depth";
 const HEX = /^#[0-9a-f]{6}$/;
 /** 本机覆盖里「这个颜色不用站点色、回到主题默认色」的写法。 */
 const UNSET_COLOR = "";
 
 export const DEFAULT_METRIC_COLORS: Record<"light" | "dark", Record<MetricColorKey, string>> = {
   light: {
-    cpu: "#3b82f6",
-    memory: "#8b5cf6",
-    disk: "#e97b35",
-    load: "#ec4899",
-    swap: "#6366f1",
-    speedIdle: "#3aa76a",
-    speedLow: "#d9992b",
-    speedHigh: "#e07a35",
-    speedMax: "#d6463d",
-    trafficUp: "#3b82f6",
-    trafficDown: "#2f9e65",
+    cpu: "#0071e3",
+    memory: "#0071e3",
+    disk: "#0071e3",
+    load: "#0071e3",
+    swap: "#0071e3",
+    speedIdle: "#6e6e73",
+    speedLow: "#0071e3",
+    speedHigh: "#f56300",
+    speedMax: "#ff3037",
+    trafficUp: "#0071e3",
+    trafficDown: "#6e6e73",
   },
   dark: {
-    cpu: "#3b82f6",
-    memory: "#8b5cf6",
-    disk: "#f97316",
-    load: "#ec4899",
-    swap: "#6366f1",
-    speedIdle: "#10b981",
-    speedLow: "#f59e0b",
-    speedHigh: "#f97316",
-    speedMax: "#ef4444",
-    trafficUp: "#3b82f6",
-    trafficDown: "#10b981",
+    cpu: "#2997ff",
+    memory: "#2997ff",
+    disk: "#2997ff",
+    load: "#2997ff",
+    swap: "#2997ff",
+    speedIdle: "#a1a1a6",
+    speedLow: "#2997ff",
+    speedHigh: "#ff9f0a",
+    speedMax: "#ff453a",
+    trafficUp: "#2997ff",
+    trafficDown: "#a1a1a6",
   },
 };
 
 export const DEFAULT_DARK_DEPTH = 0;
+
+export function isMetricColorOverridden(
+  colors: Partial<Record<MetricColorKey, string>> | undefined,
+  key: MetricColorKey,
+): boolean {
+  const value = colors?.[key];
+  return typeof value === "string" && HEX.test(value.toLowerCase());
+}
 
 export interface PaletteDraft {
   colors: MetricColors;
@@ -175,20 +182,12 @@ export function pickPaletteSettings(
   site: Record<string, unknown> | undefined,
   local?: Record<string, unknown>,
 ): Record<string, unknown> {
-  const { colors, darkDepth } = resolvePalette(site, local);
+  const { colors } = resolvePalette(site, local);
   const out: Record<string, unknown> = {};
   if (Object.keys(colors).length > 0) out[SETTINGS_KEY] = colors;
-  if (darkDepth !== DEFAULT_DARK_DEPTH) out[DARK_DEPTH_SETTINGS_KEY] = darkDepth;
   return out;
 }
 
-/**
- * 编辑后的配色里哪些要落成本机覆盖：只留和站点预设不一样的颜色与暗色深度，一样的跟着站点走
- * （站长以后改站点配色，没动过那个颜色的设备才跟得上）。
- *
- * 暗色深度要和站点值比、不能和主题默认值比：站点预设是 60（深黑）时选「灰黑」(= 默认 0)，
- * 和默认值比会被判成「无需覆盖」而删掉本机键，值又弹回 60，表现为「灰黑点不上」。
- */
 export function pickPaletteOverrides(
   next: PaletteDraft,
   site: PaletteDraft,
@@ -202,14 +201,13 @@ export function pickPaletteOverrides(
   }
   const out: Record<string, unknown> = {};
   if (Object.keys(colors).length > 0) out[SETTINGS_KEY] = colors;
-  if (next.darkDepth !== site.darkDepth) out[DARK_DEPTH_SETTINGS_KEY] = next.darkDepth;
   return out;
 }
 
 // ---- 已应用配色：写 CSS 变量 + 维护 version 让 canvas 卡片即时重绘 ----
 let version = 0;
 let appliedSig = "__init__";
-let appliedDarkDepth: number | null = null;
+let appliedOverrides: ReadonlySet<MetricColorKey> = new Set();
 let rafId: number | null = null;
 const listeners = new Set<() => void>();
 
@@ -231,37 +229,24 @@ function applyMetricColors(colors: MetricColors) {
   const sig = JSON.stringify(colors ?? {});
   if (sig === appliedSig) return;
   appliedSig = sig;
+  const nextOverrides = new Set<MetricColorKey>();
   const root = document.documentElement;
   for (const { key, cssVar } of METRIC_COLOR_META) {
     const v = colors[key];
-    if (v) root.style.setProperty(cssVar, v);
-    else root.style.removeProperty(cssVar);
+    if (v) {
+      root.style.setProperty(cssVar, v);
+      nextOverrides.add(key);
+    } else {
+      root.style.removeProperty(cssVar);
+    }
   }
+  appliedOverrides = nextOverrides;
   clearCssColorCache();
   bumpVersionThrottled();
-}
-
-/** 只设置强度变量；亮色 token 不引用它，因此调整不会污染浅色模式。 */
-function applyDarkDepth(value: number) {
-  const depth = normalizeDarkDepth(value);
-  if (depth === appliedDarkDepth) return;
-  appliedDarkDepth = depth;
-  const root = document.documentElement;
-  if (depth === DEFAULT_DARK_DEPTH) root.style.removeProperty("--dark-depth");
-  else root.style.setProperty("--dark-depth", String(depth));
-  clearCssColorCache();
-  bumpVersionThrottled();
-  try {
-    if (depth === DEFAULT_DARK_DEPTH) localStorage.removeItem(DARK_DEPTH_CACHE_KEY);
-    else localStorage.setItem(DARK_DEPTH_CACHE_KEY, String(depth));
-  } catch {
-    // 首帧缓存失败不影响当前预览与后端设置。
-  }
 }
 
 function applyPalette(palette: PaletteDraft) {
   applyMetricColors(palette.colors);
-  applyDarkDepth(palette.darkDepth);
 }
 
 /** 供 canvas 卡片（NodeCard）订阅：配色变化时拼进 redrawKey 触发重绘。 */
@@ -273,6 +258,18 @@ export function useMetricColorsVersion(): number {
     },
     () => version,
     () => version,
+  );
+}
+
+/** 返回当前站点+本机显式覆盖了自定义色的指标 key 集合（未覆盖的指标按阈值自动着色）。 */
+export function useOverriddenMetricColors(): ReadonlySet<MetricColorKey> {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
+    () => appliedOverrides,
+    () => appliedOverrides,
   );
 }
 
