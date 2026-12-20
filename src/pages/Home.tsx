@@ -6,6 +6,10 @@ import { FloatingControls } from "@/components/shell/FloatingControls";
 import { Spinner } from "@/components/ui/Spinner";
 import { useNodeStoreStatus } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
+import {
+  clearHomeReturnTransition,
+  hasPendingHomeReturnTransition,
+} from "@/utils/routeTransition";
 import { safeLazy } from "@/utils/safeLazy";
 import { useLang } from "@/i18n";
 
@@ -15,9 +19,16 @@ const ThemeManage = safeLazy(() =>
 
 function HomeDashboard() {
   const [controlsExpanded, setControlsExpanded] = useState(false);
+  const [animateReturn] = useState(() => hasPendingHomeReturnTransition());
   const themeSettings = useThemeSettings();
   const { hydrated: storeHydrated } = useNodeStoreStatus();
   const homeReady = themeSettings.isReady && storeHydrated;
+
+  useEffect(() => {
+    if (animateReturn && homeReady) {
+      clearHomeReturnTransition();
+    }
+  }, [animateReturn, homeReady]);
 
   useEffect(() => {
     document.body.classList.toggle("is-nav-controls-expanded", controlsExpanded);
@@ -31,8 +42,10 @@ function HomeDashboard() {
       className={`home-dashboard relative${controlsExpanded ? " is-controls-expanded" : ""}`}
     >
       {homeReady && <FloatingControls onExpandedChange={setControlsExpanded} />}
-      <NodeGrid />
-      <SiteFooter />
+      <div className={animateReturn && homeReady ? "page-return-enter" : undefined}>
+        <NodeGrid />
+        <SiteFooter />
+      </div>
     </div>
   );
 }

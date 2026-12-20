@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { CalendarClock, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
@@ -22,6 +22,7 @@ import { getExpireDaysRemaining, LONG_TERM_EXPIRE_DAYS } from "@/utils/format";
 import {
   getRenewalReminders,
 } from "@/utils/renewalReminder";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
 type AssetDetail = ReturnType<typeof calculateCostSummary>["details"][number];
@@ -194,6 +195,10 @@ export function Assets() {
   const { data: me } = useAuth();
   const loggedIn = Boolean(me?.logged_in);
 
+  useEffect(() => {
+    markHomeReturnTransition();
+  }, []);
+
   if (!themeSettings.isReady) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
@@ -255,7 +260,7 @@ export function Assets() {
     sortDirection === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
 
   return (
-    <div className="assets-page flex flex-col gap-4 py-2">
+    <div className="assets-page instance-page-enter flex flex-col gap-4 py-2">
       <div className="flex items-center justify-between gap-3">
         <PageBack />
         <button
@@ -283,9 +288,6 @@ export function Assets() {
       ) : (
         <>
           <section className="assets-hero" aria-label={t("资产汇总")}>
-            <span className="assets-hero-mark" aria-hidden>
-              ¥
-            </span>
             <div className="assets-hero-main">
               <span className="assets-eyebrow" title={t("按各节点账单价格折算的剩余价值，不含收购溢价")}>
                 {t("剩余价值")}

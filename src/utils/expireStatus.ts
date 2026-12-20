@@ -1,33 +1,30 @@
-import { getExpireDaysRemaining, LONG_TERM_EXPIRE_DAYS } from "@/utils/format";
-import { clamp, toHsl } from "@/utils/hsl";
+import { getExpireDaysRemaining } from "@/utils/format";
+import { DEFAULT_RENEWAL_REMINDER_DAYS } from "@/utils/renewalReminder";
 
-const EXPIRE_FULL_DAYS = 180;
+const CRITICAL_EXPIRY_DAYS = 3;
 
-function expireHeatColor(daysRemaining: number): string {
-  if (daysRemaining > LONG_TERM_EXPIRE_DAYS) {
-    return "var(--status-success)";
+function expireHeatColor(daysRemaining: number, warningDays: number): string {
+  if (daysRemaining < 0) {
+    return "var(--status-error)";
   }
 
-  if (daysRemaining <= 0) {
-    return toHsl(6, 84, 53);
+  if (warningDays <= 0 || daysRemaining > warningDays) {
+    return "var(--text-primary)";
   }
 
-  if (daysRemaining <= 7) {
-    const t = clamp(daysRemaining / 7, 0, 1);
-    return toHsl(8 + 24 * t, 84 - 4 * t, 53 - 1 * t);
+  if (daysRemaining <= CRITICAL_EXPIRY_DAYS) {
+    return "var(--status-error)";
   }
 
-  if (daysRemaining <= 30) {
-    const t = clamp((daysRemaining - 7) / 23, 0, 1);
-    return toHsl(32 + 18 * t, 80 - 4 * t, 52);
-  }
-
-  const t = clamp((Math.min(daysRemaining, EXPIRE_FULL_DAYS) - 30) / (EXPIRE_FULL_DAYS - 30), 0, 1);
-  return toHsl(50 + 94 * t, 76 - 10 * t, 52 - 4 * t);
+  return "var(--status-warning)";
 }
 
-export function getExpireTextColor(iso: string | null | undefined, now = Date.now()): string {
+export function getExpireTextColor(
+  iso: string | null | undefined,
+  now = Date.now(),
+  warningDays = DEFAULT_RENEWAL_REMINDER_DAYS,
+): string {
   const daysRemaining = getExpireDaysRemaining(iso, now);
   if (daysRemaining == null) return "var(--text-tertiary)";
-  return expireHeatColor(daysRemaining);
+  return expireHeatColor(daysRemaining, warningDays);
 }

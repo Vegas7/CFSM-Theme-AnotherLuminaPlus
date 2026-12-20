@@ -13,7 +13,7 @@ import {
   MATRIX_RAIN_DELAYS,
   MATRIX_RAIN_TOTAL_STEPS,
 } from "@/utils/matrixPatterns";
-import type { MatrixColorTheme, MatrixBootEffect } from "@/utils/themeSettings";
+import type { MatrixBootEffect } from "@/utils/themeSettings";
 import { t } from "@/i18n";
 
 export interface MatrixPatternEditorProps {
@@ -27,7 +27,6 @@ export interface MatrixPatternEditorProps {
   onApply?: (pattern: number[] | null) => void;
   /** 保存或删除用户预设时触发（精准 1 次同步到云端） */
   onSaveUserPresets?: (presets: UserMatrixPreset[]) => void;
-  colorTheme?: MatrixColorTheme;
   bootEffect?: MatrixBootEffect;
 }
 
@@ -37,7 +36,6 @@ export function MatrixPatternEditor({
   onChange,
   onApply,
   onSaveUserPresets,
-  colorTheme = "default",
   bootEffect = "laser-scan",
 }: MatrixPatternEditorProps) {
   // 当前画板像素点亮集合（纯本地草稿状态，绘制过程绝不自动向云端发请求）
@@ -172,12 +170,6 @@ export function MatrixPatternEditor({
     if (bootEffect === "digital-rain") {
       maxStep = MATRIX_RAIN_TOTAL_STEPS;
       stepInterval = 45;
-    } else if (bootEffect === "cyber-glitch") {
-      maxStep = 18;
-      stepInterval = 42;
-    } else if (bootEffect === "divergence-flux") {
-      maxStep = GRID_COLUMNS;
-      stepInterval = 45;
     }
 
     const interval = setInterval(() => {
@@ -212,36 +204,6 @@ export function MatrixPatternEditor({
         if (headRow < 0) return "is-unlit";
         if (row === headRow) return "is-scan-beam";
         if (row < headRow) return isLit ? "is-lit" : "";
-        return "is-unlit";
-      }
-
-      if (bootEffect === "cyber-glitch") {
-        if (previewCol <= 12) {
-          const noiseSeed = ((index * 19 + previewCol * 23) ^ (row * 7)) % 100;
-          const noiseClass =
-            noiseSeed % 2 === 0 ? "is-cyber-glitch-channel-a" : "is-cyber-glitch-channel-b";
-          if (isLit) {
-            if (previewCol >= 6 && noiseSeed < 70) return "is-lit";
-            if (noiseSeed < 35) return noiseClass;
-            return "is-unlit";
-          }
-          if (noiseSeed < 9) return noiseClass;
-          return "is-unlit";
-        }
-        return isLit ? "is-lit" : "";
-      }
-
-      if (bootEffect === "divergence-flux") {
-        if (col < previewCol) {
-          return isLit ? "is-lit" : "";
-        }
-        if (col === previewCol) {
-          return "is-scan-beam";
-        }
-        const fluxRand = (index * 13 + previewCol * 17 + row * 7) % 5;
-        if (fluxRand === 0) {
-          return "is-flux-jumping";
-        }
         return "is-unlit";
       }
 
@@ -315,8 +277,7 @@ export function MatrixPatternEditor({
 
       {/* 20 × 5 微型像素网格画布 */}
       <div
-        className={`mao-pattern-canvas ${colorTheme === "eva" ? "is-eva" : ""}`}
-        data-palette={colorTheme}
+        className="mao-pattern-canvas"
         role="grid"
         aria-label={t("点阵开屏图案绘制画布")}
       >

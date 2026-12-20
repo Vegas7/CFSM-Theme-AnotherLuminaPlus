@@ -20,9 +20,17 @@ import { clsx } from "clsx";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
+import { useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes } from "@/utils/format";
-import { buildTrafficHeatSpectrum, speedRateColor, speedRateColorFromBytes } from "@/utils/metricTone";
+import {
+  buildTrafficHeatSpectrum,
+  resolveMetricPaint,
+  resolveThresholdColor,
+  resolveTrafficQuotaColor,
+  speedRateColorFromBytes,
+  speedRateValueColor,
+} from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import { PingSparklineChart } from "./PingSparkline";
@@ -32,7 +40,7 @@ import {
   formatCompactBillingCycle,
   formatCompactExpire,
   formatCompactPercent,
-  formatCompactUptime,
+  formatCompactUptimeParts,
   healthBarSlotModel,
   joinTagTitle,
   nodeDetailLinkLabels,
@@ -73,6 +81,7 @@ function CompactGauge({
   detail,
   color,
   fraction,
+  alertValueColor,
 }: {
   icon: ReactNode;
   label: string;
@@ -80,6 +89,7 @@ function CompactGauge({
   detail?: string;
   color: string;
   fraction: number;
+  alertValueColor?: string;
 }) {
   // 单元素分段条:填充用一个 hard-stop 渐变到 fraction 处,再叠一个重复 mask 打出
   // 18 个段间空隙。替代了 18 个逐段 <span>(每卡 ×4 个 gauge)—— 那些 span 在每个
@@ -103,7 +113,7 @@ function CompactGauge({
           {icon}
           <span>{label}</span>
         </span>
-        <strong className="tabular">{value}</strong>
+        <strong className="tabular" style={alertValueColor ? { color: alertValueColor } : undefined}>{value}</strong>
       </div>
       <div className="compact-node-gauge-track" aria-hidden />
     </div>
@@ -180,15 +190,23 @@ function CompactInfoRow({
   label,
   value,
   unit,
-  color,
+  iconColor,
+  valueColor,
 }: {
   icon: ReactNode;
   label?: string;
   value: string;
   unit?: string;
-  color?: string;
+  iconColor?: string;
+  valueColor?: string;
 }) {
-  const style = color ? ({ "--compact-info-row-color": color } as CSSProperties) : undefined;
+  const style =
+    iconColor || valueColor
+      ? ({
+          ...(iconColor ? { "--compact-info-icon-color": iconColor } : {}),
+          ...(valueColor ? { "--compact-info-value-color": valueColor } : {}),
+        } as CSSProperties)
+      : undefined;
 
   return (
     <span className="compact-node-info-row" style={style}>
@@ -211,6 +229,12 @@ function HealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
+  const {
+    pingLatencyThresholds,
+    pingLatencyColors,
+    pingLossThresholds,
+    pingLossColors,
+  } = useThemeSettings();
   const bars = buckets.slice(-HEALTH_BAR_COUNT);
   const containerRef = useRef<HTMLDivElement>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -293,7 +317,12 @@ function HealthBars({
         </span>
       )}
       {bars.map((bucket, index) => {
-        const slot = healthBarSlotModel(bucket, kind);
+        const slot = healthBarSlotModel(bucket, kind, {
+          latencyThresholds: pingLatencyThresholds,
+          latencyColors: pingLatencyColors,
+          lossThresholds: pingLossThresholds,
+          lossColors: pingLossColors,
+        });
         const style = {
           "--compact-health-height": `${slot.heightFraction * 100}%`,
           "--compact-health-color": slot.color,
@@ -435,10 +464,19 @@ function CompactNodeChips({
 function CompactNodeVitals({
   node,
   loadFraction,
+  overriddenColors,
 }: {
   node: CompactNode;
   loadFraction: number;
+  overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
+  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
+  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
+  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
+  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
   return (
     <div className="compact-node-vitals">
       <CompactGauge
@@ -446,24 +484,27 @@ function CompactNodeVitals({
         label="CPU"
         value={formatCompactPercent(node.cpuPct)}
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={node.cpuPct / 100}
-        color="var(--progress-cpu)"
+        fraction={cpuFrac}
+        color={cpuPaint}
+        alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
       />
       <CompactGauge
         icon={<MemoryStick size={12} />}
         label={t("内存")}
         value={formatCompactPercent(node.ramPct)}
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
-        color="var(--progress-memory)"
+        fraction={ramFrac}
+        color={ramPaint}
+        alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
       />
       <CompactGauge
         icon={<HardDrive size={12} />}
         label={t("磁盘")}
         value={formatCompactPercent(node.diskPct)}
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
-        color="var(--progress-disk)"
+        fraction={diskFrac}
+        color={diskPaint}
+        alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
       />
       <CompactGauge
         icon={<Gauge size={12} />}
@@ -471,7 +512,8 @@ function CompactNodeVitals({
         value={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
-        color="var(--progress-load)"
+        color={loadPaint}
+        alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
       />
     </div>
   );
@@ -512,19 +554,19 @@ function CompactNodeInfoStrip({
     >
       <CompactInfoTile
         label={t("实时速率")}
-        color="var(--progress-cpu)"
+        color="var(--accent-500)"
       >
         <CompactInfoRow
           icon={<ArrowUp size={12} strokeWidth={2.3} />}
           value={upRate.value}
           unit={upRate.unit}
-          color={speedRateColor(upRate.unit)}
+          valueColor={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <CompactInfoRow
           icon={<ArrowDown size={12} strokeWidth={2.3} />}
           value={downRate.value}
           unit={downRate.unit}
-          color={speedRateColor(downRate.unit)}
+          valueColor={speedRateValueColor(downRate.unit, node.netDown)}
         />
         <CompactTrafficPulse up={trafficTrend.up} down={trafficTrend.down} />
       </CompactInfoTile>
@@ -532,7 +574,7 @@ function CompactNodeInfoStrip({
         <CompactInfoTile
           // 本计费周期的用量（按重置日清零），和下面流量进度条同一口径，不是开机以来的累计。
           label={t("本期流量")}
-          color="var(--text-primary)"
+          color="var(--accent-500)"
         >
           <CompactInfoRow
             icon={(
@@ -559,37 +601,36 @@ function CompactNodeInfoStrip({
       {showBilling && (
         <CompactInfoTile
           label={t("费用到期")}
-          color="var(--status-success)"
+          color="var(--accent-500)"
         >
           <CompactInfoRow
             icon={<Calendar size={12} strokeWidth={2.1} />}
             value={formatCompactExpire(expire)}
-            color={expireColor}
+            valueColor={expireColor}
           />
           {isPriceVisible ? (
             <CompactInfoRow
               icon={<CircleDollarSign size={12} strokeWidth={2.2} />}
               // 官方数据规范：0 或 -1 为免费，空白表示未设置（未设置时显示破折号或留空）。
               value={renewalPrice || (node.price === 0 || node.price === -1 ? t("免费") : "—")}
-              color={renewalPrice || node.price === 0 || node.price === -1 ? "var(--status-success)" : "var(--text-tertiary)"}
+              valueColor={renewalPrice || node.price === 0 || node.price === -1 ? undefined : "var(--text-tertiary)"}
             />
           ) : (
             <CompactInfoRow
               icon={<RefreshCw size={11} strokeWidth={2.2} />}
               // 当价格不可见时（未向访客公开或管理员临时隐藏），第二行显示极简付费周期（如 年付/月付）
               value={formatCompactBillingCycle(node.billing_cycle, node.price)}
-              color="var(--text-tertiary)"
+              valueColor="var(--text-tertiary)"
             />
           )}
         </CompactInfoTile>
       )}
       {showConnections && (
-        <CompactInfoTile label={t("连接数")} color="var(--progress-network)">
+        <CompactInfoTile label={t("连接数")} color="var(--accent-500)">
           <CompactInfoRow
             icon={<Network size={12} strokeWidth={2.1} />}
             label="TCP"
             value={node.connectionsTcp.toLocaleString()}
-            color="var(--progress-network)"
           />
           <CompactInfoRow
             icon={<Network size={12} strokeWidth={2.1} />}
@@ -606,12 +647,14 @@ function CompactNodeInfoStrip({
 // 用单元素热力填充(无 canvas、无逐段 span)复用 gauge 轨道,保持每 tick 低开销。
 function CompactTrafficBar({
   traffic,
-  uptimeLabel,
+  uptime,
   trafficHeatSpectrum,
+  trafficIconColor,
 }: {
   traffic: TrafficDisplay;
-  uptimeLabel: string;
+  uptime: { label: string; value: string; full: string } | null;
   trafficHeatSpectrum?: string;
+  trafficIconColor?: string;
 }) {
   // 用量非零但极小时,下限填充"一段的 TRAFFIC_SLIVER_RATIO"(段内一道细边),而不是整段——
   // 否则低用量节点(如 0.01%)会被夸张成快 5.6%。fraction 为 0 时保持全灭。
@@ -619,28 +662,44 @@ function CompactTrafficBar({
     traffic.fraction > 0
       ? Math.max(clamp01(traffic.fraction), TRAFFIC_SLIVER_RATIO / 18)
       : 0;
+  const usedAlertColor =
+    traffic.fraction >= 0.8 ? resolveThresholdColor(traffic.fraction) : undefined;
   const style = {
-    "--compact-gauge-color": traffic.color,
+    "--compact-gauge-color": trafficIconColor ?? traffic.color,
     "--compact-gauge-fill": `${fillFraction * 100}%`,
     ...(trafficHeatSpectrum ? { "--traffic-heat-spectrum": trafficHeatSpectrum } : {}),
   } as CSSProperties;
+  const usageNode = (
+    <span className="compact-node-traffic-value">
+      <strong
+        className="compact-node-traffic-used"
+        style={usedAlertColor ? { color: usedAlertColor } : undefined}
+      >
+        {traffic.usedLabel}
+      </strong>
+      {` / ${traffic.limitLabel}`}
+    </span>
+  );
 
   return (
     <div
       className="compact-node-traffic"
       style={style}
-      title={`${t("流量")} · ${traffic.typeLabel} · ${traffic.detail}${uptimeLabel ? ` · ${uptimeLabel}` : ""}`}
+      title={`${t("流量")} · ${traffic.typeLabel} · ${traffic.detail}${uptime ? ` · ${uptime.full}` : ""}`}
     >
-      <div className={clsx("compact-node-traffic-body", uptimeLabel && "has-uptime")}>
-        {uptimeLabel ? (
+      <div className={clsx("compact-node-traffic-body", uptime && "has-uptime")}>
+        {uptime ? (
           <>
             <span className="compact-node-traffic-label">
               <Database size={12} strokeWidth={2.1} />
               <span>{t("流量")}</span>
             </span>
             <div className="compact-node-gauge-track" aria-hidden />
-            <span className="compact-node-traffic-uptime">{uptimeLabel}</span>
-            <span className="compact-node-traffic-value">{traffic.detail}</span>
+            <span className="compact-node-traffic-uptime">
+              <span className="compact-node-traffic-uptime-label">{uptime.label}</span>
+              <span>{uptime.value}</span>
+            </span>
+            {usageNode}
           </>
         ) : (
           <>
@@ -649,7 +708,7 @@ function CompactTrafficBar({
                 <Database size={12} strokeWidth={2.1} />
                 <span>{t("流量")}</span>
               </span>
-              <span className="compact-node-traffic-value">{traffic.detail}</span>
+              {usageNode}
             </div>
             <div className="compact-node-gauge-track" aria-hidden />
           </>
@@ -733,15 +792,30 @@ export const CompactNodeCard = memo(function CompactNodeCard({
   uuid: string;
 }) {
   useLang();
+  const overriddenColors = useOverriddenMetricColors();
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HEALTH_BAR_COUNT,
     includeMultiPing: true,
   });
   const themeSettings = useThemeSettings();
-  const trafficHeatSpectrum = useMemo(
-    () => buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors),
-    [themeSettings.trafficSpectrumColors],
+  const trafficFraction = model.node ? model.traffic.fraction : 0;
+  const trafficQuota = useMemo(
+    () =>
+      resolveTrafficQuotaColor(
+        trafficFraction,
+        themeSettings.trafficSpectrumMode,
+        themeSettings.trafficSpectrumColors,
+      ),
+    [trafficFraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode],
   );
+  const trafficHeatSpectrum = useMemo(() => {
+    if (trafficQuota.kind === "spectrum") {
+      return buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors);
+    }
+    return `linear-gradient(to right, ${trafficQuota.color}, ${trafficQuota.color})`;
+  }, [trafficQuota, themeSettings.trafficSpectrumColors]);
+  const trafficIconColor =
+    trafficQuota.kind === "solid" ? trafficQuota.color : undefined;
 
   if (!model.node) {
     return <div className="compact-node-card animate-pulse" aria-busy />;
@@ -776,7 +850,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
   const showUptime = themeSettings.isReady && themeSettings.compactShowUptime;
   const showConnections = themeSettings.isReady && themeSettings.showConnections;
   // 开关关闭或节点离线时,完全跳过格式化工作。
-  const uptimeLabel = showUptime && !isOffline ? formatCompactUptime(node.uptime) : "";
+  const uptimeParts = showUptime && !isOffline ? formatCompactUptimeParts(node.uptime) : null;
 
 
   return (
@@ -791,7 +865,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         />
         <CompactNodeChips subtitle={subtitle} tags={footerTags} ipv4={node.ipv4} ipv6={node.ipv6} />
       </NodeCardHead>
-      <CompactNodeVitals node={node} loadFraction={loadFraction} />
+      <CompactNodeVitals node={node} loadFraction={loadFraction} overriddenColors={overriddenColors} />
       <CompactNodeInfoStrip
         node={node}
         trafficTrend={trafficTrend}
@@ -807,8 +881,9 @@ export const CompactNodeCard = memo(function CompactNodeCard({
       />
       <CompactTrafficBar
         traffic={traffic}
-        uptimeLabel={uptimeLabel}
+        uptime={uptimeParts}
         trafficHeatSpectrum={trafficHeatSpectrum}
+        trafficIconColor={trafficIconColor}
       />
       {homepagePingLines.length > 0 ? (
         <MultiPingStatus

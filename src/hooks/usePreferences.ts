@@ -105,12 +105,12 @@ function markThemeFlip() {
   }, 140);
 }
 
-function applyResolvedAppearance(resolvedAppearance: ResolvedAppearance) {
+export function applyResolvedAppearance(resolvedAppearance: ResolvedAppearance) {
   const root = document.documentElement;
   root.dataset.appearance = resolvedAppearance;
   root.style.colorScheme = resolvedAppearance;
   const isDark = resolvedAppearance === "dark";
-  const color = isDark ? "#09090b" : "#f4f5f7";
+  const color = isDark ? "#000000" : "#ffffff";
 
   root.style.backgroundColor = color;
   if (document.body) {
@@ -118,14 +118,8 @@ function applyResolvedAppearance(resolvedAppearance: ResolvedAppearance) {
     document.body.style.colorScheme = resolvedAppearance;
   }
 
-  // Directly update the sticky navbar so Safari can immediately sample the
-  // correct solid background colour for the status-bar / Dynamic Island tint.
-  const navBar = document.querySelector<HTMLElement>(".mao-top-nav-bar");
-  if (navBar) {
-    navBar.style.backgroundColor = color;
-  }
-
-  // Keep theme-color meta in sync for Android Chrome / older Safari.
+  // Keep theme-color meta in sync for Android Chrome / Safari status bar tint
+  // while leaving .mao-top-nav-bar background to CSS var(--nav-bg) frosted glass.
   const existingMetas = document.querySelectorAll('meta[name="theme-color"]');
   existingMetas.forEach((el) => el.remove());
   const meta = document.createElement("meta");

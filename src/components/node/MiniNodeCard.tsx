@@ -23,8 +23,9 @@ import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { MetricDetailTip, useMetricDetailTip } from "./MetricDetailTip";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
+import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
-import { speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import {
   healthBarSlotModel,
@@ -120,6 +121,7 @@ function MiniMetricBar({
   detail,
   fraction,
   paint,
+  alertValueColor,
 }: {
   icon: ReactNode;
   label: string;
@@ -129,6 +131,7 @@ function MiniMetricBar({
   detail: string;
   fraction: number;
   paint: string;
+  alertValueColor?: string;
 }) {
   const clamped = Math.max(0, Math.min(1, fraction));
   const fullValue = `${valueText}${unit ?? ""}`;
@@ -151,7 +154,11 @@ function MiniMetricBar({
           {icon}
           {label}
         </span>
-        <span className="mini-metric-value tabular" aria-label={`${label} ${fullValue}`}>
+        <span
+          className="mini-metric-value tabular"
+          aria-label={`${label} ${fullValue}`}
+          style={alertValueColor ? { color: alertValueColor } : undefined}
+        >
           <strong>{valueText}</strong>
           {unit && <small>{unit}</small>}
         </span>
@@ -168,6 +175,14 @@ function MiniVitals({
   node: MiniNode;
   loadFraction: number;
 }) {
+  const overriddenColors = useOverriddenMetricColors();
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
+  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
+  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
+  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
+  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
   return (
     <div className="mini-node-vitals">
       <MiniMetricBar
@@ -176,8 +191,9 @@ function MiniVitals({
         valueText={node.cpuPct.toFixed(node.cpuPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={node.cpuPct / 100}
-        paint="var(--progress-cpu)"
+        fraction={cpuFrac}
+        paint={cpuPaint}
+        alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
       />
       <MiniMetricBar
         icon={<MemoryStick size={12} strokeWidth={2} />}
@@ -185,8 +201,9 @@ function MiniVitals({
         valueText={node.ramPct.toFixed(node.ramPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
-        paint="var(--progress-memory)"
+        fraction={ramFrac}
+        paint={ramPaint}
+        alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
       />
       <MiniMetricBar
         icon={<HardDrive size={12} strokeWidth={2} />}
@@ -194,8 +211,9 @@ function MiniVitals({
         valueText={node.diskPct.toFixed(node.diskPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
-        paint="var(--progress-disk)"
+        fraction={diskFrac}
+        paint={diskPaint}
+        alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
       />
       <MiniMetricBar
         icon={<Gauge size={12} strokeWidth={2} />}
@@ -203,7 +221,8 @@ function MiniVitals({
         valueText={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
-        paint="var(--progress-load)"
+        paint={loadPaint}
+        alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
       />
     </div>
   );
@@ -213,19 +232,19 @@ function MiniFlowRow({
   icon,
   value,
   unit,
-  color,
+  valueColor,
   title,
 }: {
   icon: ReactNode;
   value: string;
   unit?: string;
-  color?: string;
+  valueColor?: string;
   title: string;
 }) {
   return (
     <span
       className="mini-node-flow-row"
-      style={color ? { color } : undefined}
+      style={valueColor ? ({ "--mini-flow-value-color": valueColor } as CSSProperties) : undefined}
       title={title}
       aria-label={`${title} ${value}${unit ?? ""}`}
     >
@@ -256,14 +275,14 @@ function MiniFlow({
           icon={<ArrowUp size={12} strokeWidth={2.4} />}
           value={upRate.value}
           unit={upRate.unit}
-          color={speedRateColor(upRate.unit)}
+          valueColor={speedRateValueColor(upRate.unit, node.netUp)}
           title={t("实时上行")}
         />
         <MiniFlowRow
           icon={<ArrowDown size={12} strokeWidth={2.4} />}
           value={downRate.value}
           unit={downRate.unit}
-          color={speedRateColor(downRate.unit)}
+          valueColor={speedRateValueColor(downRate.unit, node.netDown)}
           title={t("实时下行")}
         />
       </div>
@@ -290,6 +309,12 @@ function MiniHealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
+  const {
+    pingLatencyThresholds,
+    pingLatencyColors,
+    pingLossThresholds,
+    pingLossColors,
+  } = useThemeSettings();
   const width = Math.max(1, buckets.length * 4 - 1);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -344,7 +369,12 @@ function MiniHealthBars({
         }}
       >
         {buckets.map((bucket, index) => {
-          const slot = healthBarSlotModel(bucket, kind);
+          const slot = healthBarSlotModel(bucket, kind, {
+            latencyThresholds: pingLatencyThresholds,
+            latencyColors: pingLatencyColors,
+            lossThresholds: pingLossThresholds,
+            lossColors: pingLossColors,
+          });
           const barHeight = 16 * slot.heightFraction;
 
           return (

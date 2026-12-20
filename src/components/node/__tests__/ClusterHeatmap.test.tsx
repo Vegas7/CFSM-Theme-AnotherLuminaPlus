@@ -66,7 +66,7 @@ describe("ClusterHeatmap Component", () => {
     expect(html).toContain("机架 100 槽");
   });
 
-  it("renders with EVA Unit-01 palette when colorTheme is eva", () => {
+  it("renders Apple minimalist cluster matrix without legacy anime palette attributes", () => {
     const nodes: HomeNodeSummary[] = [
       createMockNode({ uuid: "node-1", online: true, netDown: 50 * 1024 }),
     ];
@@ -77,14 +77,13 @@ describe("ClusterHeatmap Component", () => {
         onlineNodes={1}
         offlineNodes={0}
         totalNodes={1}
-        colorTheme="eva"
       />,
     );
 
-    expect(html).toContain('data-palette="eva"');
+    expect(html).not.toContain("data-palette=");
+    expect(html).not.toContain("初号机紫");
     expect(html).toContain("空闲");
     expect(html).toContain("高吞吐");
-    expect(html).toContain("初号机紫");
   });
 
   it("fills empty slots with simulated data when mockFill is true", () => {

@@ -1,30 +1,17 @@
-/* 大卡、小卡与迷你卡共用的运维面板基底：纯白卡片镶嵌在灰色大卡片容器中 */
-/* 卡片底色放进 --node-card-bg（悬停、离线时跟着换）：小卡流量条要用一层和卡片同色的不透明底
-   盖住未用部分的色谱，见 compact-node-card.css 的 .compact-node-traffic 轨道。 */
+/* Apple Developer 无边框节点卡片基底：纯色阶分层，零外边框、零阴影。 */
 .server-card,
 .compact-node-card,
 .mini-node-card {
-  --node-card-bg: #ffffff;
+  --node-card-bg: var(--surface-a);
   position: relative;
   background: var(--node-card-bg);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 18px;
+  min-width: 0;
   content-visibility: auto;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+  box-shadow: none;
   overflow: hidden;
-  transition:
-    border-color 180ms ease,
-    background 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-:root[data-appearance="dark"] .server-card,
-:root[data-appearance="dark"] .compact-node-card,
-:root[data-appearance="dark"] .mini-node-card {
-  --node-card-bg: #1c1c1f;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.25);
+  transition: background-color 180ms ease;
 }
 
 .server-card {
@@ -40,43 +27,23 @@
 .server-card:hover,
 .compact-node-card:hover,
 .mini-node-card:hover {
-  border-color: rgba(0, 0, 0, 0.14);
-  --node-card-bg: #ffffff;
-  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
-}
-
-:root[data-appearance="dark"] .server-card:hover,
-:root[data-appearance="dark"] .compact-node-card:hover,
-:root[data-appearance="dark"] .mini-node-card:hover {
-  --node-card-bg: #27272a;
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.6);
+  --node-card-bg: var(--hover-bg-a);
 }
 
 .server-card.is-offline,
 .compact-node-card.is-offline,
 .mini-node-card.is-offline {
-  --node-card-bg: #f9fafb;
-  border-color: rgba(0, 0, 0, 0.05);
+  --node-card-bg: var(--surface-sunken);
   box-shadow: none;
-  filter: grayscale(1);
-  opacity: 0.72;
-  transition: opacity 160ms ease, filter 160ms ease, border-color 160ms ease;
-}
-
-:root[data-appearance="dark"] .server-card.is-offline,
-:root[data-appearance="dark"] .compact-node-card.is-offline,
-:root[data-appearance="dark"] .mini-node-card.is-offline {
-  --node-card-bg: #141416;
-  border-color: rgba(255, 255, 255, 0.04);
+  filter: saturate(0.15);
+  opacity: 0.58;
+  transition: opacity 160ms ease, filter 160ms ease;
 }
 
 .server-card.is-offline:hover,
 .compact-node-card.is-offline:hover,
 .mini-node-card.is-offline:hover {
-  opacity: 0.88;
-  border-color: var(--border-strong);
+  opacity: 0.78;
 }
 
 .server-card-content {
@@ -186,7 +153,7 @@
   gap: 6px;
 }
 
-/* V4/V6 双栈标识药丸：仅字样（不显示真实 IP）。data-tag="green" 复用绿色标签的 token，与标签统一 */
+/* V4/V6 双栈标识药丸：档位 1 去彩，收敛为无边框中性浅灰胶囊。 */
 .ip-stack-badge {
   box-sizing: border-box;
   display: inline-flex;
@@ -197,14 +164,14 @@
   min-height: 22px;
   max-height: 22px;
   padding: 0 0.5rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--tag-fg) 14%, transparent);
-  background: var(--tag-bg);
-  color: var(--tag-fg);
+  border-radius: 7px;
+  border: 0;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .server-card-stack {
@@ -305,10 +272,14 @@
 }
 
 .traffic-stat-value {
-  flex: 0 0 auto;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
 
 .traffic-stat-trend {
@@ -381,9 +352,18 @@
   letter-spacing: 0.01em;
 }
 
+.server-card-meta-label svg {
+  color: var(--accent-500);
+}
+
 .traffic-stat-foot {
   color: var(--text-secondary);
   font-size: 12px;
+}
+
+.traffic-stat-foot > .tabular {
+  color: var(--text-primary);
+  font-weight: 650;
 }
 
 .traffic-stat-total-label {
@@ -446,6 +426,11 @@
   font-weight: 560;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.traffic-quota-used {
+  color: var(--text-primary);
+  font-weight: 680;
 }
 
 .traffic-quota-track {
@@ -790,26 +775,22 @@
 }
 
 .dstatus-price-chip {
-  /* 用可收缩(非 0 0 auto)配合 min-width:0 + overflow:hidden,让窄行优雅裁剪它,
-     而不是被父级 overflow:hidden 切成一块没内容的背景块。 */
   flex: 0 1 auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  /* 先 rgba() 兜底、后 color-mix() 覆盖:不支持 color-mix() 的浏览器(老 WebKit)
-     仍得到可读的绿色 pill,现代浏览器则用主题自适应的 mix。 */
-  border: 1px solid rgba(47, 158, 101, 0.22);
-  border: 1px solid color-mix(in srgb, var(--status-success) 22%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--status-success);
-  padding: 0.38rem 0.62rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  padding: 0.35rem 0.58rem;
   font-size: 11px;
   line-height: 1.15;
-  font-weight: 720;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dstatus-price-chip svg {
@@ -856,4 +837,28 @@
 .compact-node-card:not(.is-offline) .node-card-head:hover:not(:has([data-detail-click="off"]:hover)) .compact-node-title,
 .mini-node-card:not(.is-offline) .node-card-head:hover:not(:has([data-detail-click="off"]:hover)) .mini-node-title {
   color: var(--progress-cpu);
+}
+
+/* 桌面端点击卡片可点头部时给一个极克制的按下回弹（仅合成层 transform，不干扰触摸滑动或延迟条点击） */
+@media (any-hover: hover) {
+  .server-card,
+  .compact-node-card,
+  .mini-node-card {
+    transition: background-color 180ms ease, transform 90ms ease;
+  }
+
+  .server-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))),
+  .compact-node-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))),
+  .mini-node-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))) {
+    transform: scale(0.988);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-card,
+  .compact-node-card,
+  .mini-node-card {
+    transition: background-color 180ms ease;
+    transform: none !important;
+  }
 }

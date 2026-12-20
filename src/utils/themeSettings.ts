@@ -1,11 +1,13 @@
 import type {
   HomepagePingStyle,
+  MatrixBootEffect,
   PingLatencyColors,
   PingLatencyThresholds,
   PingLossColors,
   PingLossThresholds,
   ThemeSettings,
   TrafficSpectrumColors,
+  TrafficSpectrumMode,
   UserMatrixPreset,
 } from "@/types/cfsm";
 import {
@@ -45,30 +47,11 @@ import {
 export type Appearance = "system" | "light" | "dark";
 export type NodeViewMode = "large" | "compact" | "mini" | "list";
 export type ClusterOverviewMode = "classic" | "nodes";
-export type MatrixColorTheme =
-  | "default"
-  | "eva"
-  | "cyberpunk"
-  | "divergence";
-
-export const MATRIX_COLOR_THEMES: readonly MatrixColorTheme[] = [
-  "default",
-  "eva",
-  "cyberpunk",
-  "divergence",
-] as const;
-
-export type MatrixBootEffect =
-  | "laser-scan"
-  | "digital-rain"
-  | "cyber-glitch"
-  | "divergence-flux";
+export type { MatrixBootEffect, TrafficSpectrumMode };
 
 export const MATRIX_BOOT_EFFECTS: readonly MatrixBootEffect[] = [
   "laser-scan",
   "digital-rain",
-  "cyber-glitch",
-  "divergence-flux",
 ] as const;
 
 
@@ -80,11 +63,11 @@ export const DEFAULT_PING_LATENCY_THRESHOLDS: PingLatencyThresholds = {
 };
 
 export const DEFAULT_PING_LATENCY_COLORS: PingLatencyColors = {
-  excellent: "#10b981",
-  good: "#84cc16",
-  moderate: "#eab308",
-  elevated: "#f59e0b",
-  critical: "#ef4444",
+  excellent: "#34a86e",
+  good: "#5cb88a",
+  moderate: "#d9a441",
+  elevated: "#e8833a",
+  critical: "#e5484d",
 };
 
 export const DEFAULT_PING_LOSS_THRESHOLDS: PingLossThresholds = {
@@ -93,15 +76,16 @@ export const DEFAULT_PING_LOSS_THRESHOLDS: PingLossThresholds = {
 };
 
 export const DEFAULT_PING_LOSS_COLORS: PingLossColors = {
-  zero: "#10b981",
-  low: "#eab308",
-  medium: "#f97316",
-  high: "#ef4444",
+  zero: "#34a86e",
+  low: "#d9a441",
+  medium: "#e8833a",
+  high: "#e5484d",
 };
 
 export interface StatusBarPreset {
   id: string;
   name: string;
+  mode: TrafficSpectrumMode;
   colors: TrafficSpectrumColors;
   latencyColors: PingLatencyColors;
   lossColors: PingLossColors;
@@ -109,17 +93,46 @@ export interface StatusBarPreset {
 
 export type TrafficSpectrumPreset = StatusBarPreset;
 
-export const DEFAULT_TRAFFIC_SPECTRUM_COLORS: TrafficSpectrumColors = {
+/** 旧版默认 4 色彩虹流量条，老站点升级后自动归并到 Apple 极简单色阈值模式。 */
+export const LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS: TrafficSpectrumColors = {
   start: "#10b981",
   mid: "#eab308",
   high: "#f97316",
   end: "#ef4444",
 };
 
+export const DEFAULT_TRAFFIC_SPECTRUM_COLORS: TrafficSpectrumColors =
+  LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS;
+
+export function isLegacyDefaultTrafficSpectrum(
+  colors: Partial<TrafficSpectrumColors> | null | undefined,
+): boolean {
+  if (!colors || typeof colors !== "object") return true;
+  const s = typeof colors.start === "string" ? colors.start.trim().toLowerCase() : "";
+  const m = typeof colors.mid === "string" ? colors.mid.trim().toLowerCase() : "";
+  const h = typeof colors.high === "string" ? colors.high.trim().toLowerCase() : "";
+  const e = typeof colors.end === "string" ? colors.end.trim().toLowerCase() : "";
+  return (
+    s === LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS.start &&
+    m === LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS.mid &&
+    h === LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS.high &&
+    e === LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS.end
+  );
+}
+
 export const STATUS_BAR_PRESETS: readonly StatusBarPreset[] = [
+  {
+    id: "apple",
+    name: "Apple 极简 (按占比单色阈值 · 蓝 / 橙 / 红)",
+    mode: "apple",
+    colors: { start: "#0071e3", mid: "#0071e3", high: "#ff9f0a", end: "#ff453a" },
+    latencyColors: DEFAULT_PING_LATENCY_COLORS,
+    lossColors: DEFAULT_PING_LOSS_COLORS,
+  },
   {
     id: "classic",
     name: "经典运维 (翡翠绿 · 琥珀黄 · 警示橙 · 熔岩红)",
+    mode: "spectrum",
     colors: { start: "#10b981", mid: "#eab308", high: "#f97316", end: "#ef4444" },
     latencyColors: {
       excellent: "#10b981",
@@ -138,6 +151,7 @@ export const STATUS_BAR_PRESETS: readonly StatusBarPreset[] = [
   {
     id: "icefire",
     name: "深邃冰火 (冰川蓝 · 暮光紫 · 烈焰橙 · 绝境红)",
+    mode: "spectrum",
     colors: { start: "#06b6d4", mid: "#8b5cf6", high: "#f97316", end: "#ef4444" },
     latencyColors: {
       excellent: "#06b6d4",
@@ -156,6 +170,7 @@ export const STATUS_BAR_PRESETS: readonly StatusBarPreset[] = [
   {
     id: "marine",
     name: "深海青翠 (薄荷青 · 蔚蓝海 · 暖杏黄 · 珊瑚红)",
+    mode: "spectrum",
     colors: { start: "#14b8a6", mid: "#0284c7", high: "#f59e0b", end: "#ef4444" },
     latencyColors: {
       excellent: "#14b8a6",
@@ -180,7 +195,6 @@ export interface ResolvedThemeSettings {
   desktopNodeViewMode: NodeViewMode;
   mobileNodeViewMode: NodeViewMode;
   clusterOverviewMode: ClusterOverviewMode;
-  matrixColorTheme: MatrixColorTheme;
   matrixMockFill: boolean;
   matrixBootAnimation: boolean;
   matrixBootEffect: MatrixBootEffect;
@@ -200,6 +214,7 @@ export interface ResolvedThemeSettings {
   pingLatencyColors: PingLatencyColors;
   pingLossThresholds: PingLossThresholds;
   pingLossColors: PingLossColors;
+  trafficSpectrumMode: TrafficSpectrumMode;
   trafficSpectrumColors: TrafficSpectrumColors;
   showHomeOverview: boolean;
   /** 顶部总览里的「资产概览」卡（把每月花多少钱亮给所有访客，单独给个开关）。 */
@@ -251,7 +266,6 @@ export const DEFAULT_THEME_SETTINGS: ResolvedThemeSettings = {
   desktopNodeViewMode: "large",
   mobileNodeViewMode: "compact",
   clusterOverviewMode: "classic",
-  matrixColorTheme: "default",
   matrixMockFill: false,
   matrixBootAnimation: true,
   matrixBootEffect: "laser-scan",
@@ -270,6 +284,7 @@ export const DEFAULT_THEME_SETTINGS: ResolvedThemeSettings = {
   pingLatencyColors: DEFAULT_PING_LATENCY_COLORS,
   pingLossThresholds: DEFAULT_PING_LOSS_THRESHOLDS,
   pingLossColors: DEFAULT_PING_LOSS_COLORS,
+  trafficSpectrumMode: "apple",
   trafficSpectrumColors: DEFAULT_TRAFFIC_SPECTRUM_COLORS,
   showHomeOverview: true,
   showAssetOverview: true,
@@ -385,17 +400,6 @@ function normalizeClusterOverviewMode(
   if (value === "traffic") return "classic";
   if (value === "carousel") return "nodes";
   return isClusterOverviewMode(value) ? value : fallback;
-}
-
-export function isMatrixColorTheme(value: unknown): value is MatrixColorTheme {
-  return typeof value === "string" && (MATRIX_COLOR_THEMES as readonly string[]).includes(value);
-}
-
-function normalizeMatrixColorTheme(
-  value: unknown,
-  fallback: MatrixColorTheme = DEFAULT_THEME_SETTINGS.matrixColorTheme,
-): MatrixColorTheme {
-  return isMatrixColorTheme(value) ? value : fallback;
 }
 
 function normalizeMatrixMockFill(value: unknown): boolean {
@@ -549,6 +553,68 @@ export function normalizeTrafficSpectrumColors(val: unknown): TrafficSpectrumCol
   };
 }
 
+export function normalizeTrafficSpectrumMode(
+  mode: unknown,
+  rawColors: unknown,
+): TrafficSpectrumMode {
+  if (mode === "apple" || mode === "spectrum") return mode;
+  // 老配置没有 trafficSpectrumMode 字段：未配或等于旧默认 4 色时自动迁移为 Apple 单色阈值模式；
+  // 只有显式配置过非默认色谱（如 icefire / marine / 自定义色）才保留 spectrum 模式。
+  if (!rawColors || typeof rawColors !== "object") return "apple";
+  const normalized = normalizeTrafficSpectrumColors(rawColors);
+  return isLegacyDefaultTrafficSpectrum(normalized) ? "apple" : "spectrum";
+}
+
+const LEGACY_DEFAULT_PING_LATENCY_SETS: readonly PingLatencyColors[] = [
+  {
+    excellent: "#10b981",
+    good: "#84cc16",
+    moderate: "#eab308",
+    elevated: "#f59e0b",
+    critical: "#ef4444",
+  },
+  {
+    excellent: "#10b981",
+    good: "#84cc16",
+    moderate: "#eab308",
+    elevated: "#f97316",
+    critical: "#ef4444",
+  },
+  {
+    excellent: "#30d158",
+    good: "#84cc16",
+    moderate: "#eab308",
+    elevated: "#ff9f0a",
+    critical: "#ff453a",
+  },
+];
+
+const LEGACY_DEFAULT_PING_LOSS_SETS: readonly PingLossColors[] = [
+  { zero: "#10b981", low: "#eab308", medium: "#f97316", high: "#ef4444" },
+  { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
+];
+
+function isLegacyDefaultPingLatencyColors(colors: PingLatencyColors): boolean {
+  return LEGACY_DEFAULT_PING_LATENCY_SETS.some(
+    (set) =>
+      colors.excellent === set.excellent &&
+      colors.good === set.good &&
+      colors.moderate === set.moderate &&
+      colors.elevated === set.elevated &&
+      colors.critical === set.critical,
+  );
+}
+
+function isLegacyDefaultPingLossColors(colors: PingLossColors): boolean {
+  return LEGACY_DEFAULT_PING_LOSS_SETS.some(
+    (set) =>
+      colors.zero === set.zero &&
+      colors.low === set.low &&
+      colors.medium === set.medium &&
+      colors.high === set.high,
+  );
+}
+
 export function normalizeThemeSettings(
   settings: (ThemeSettings & Record<string, unknown>) | null | undefined,
 ): ResolvedThemeSettings {
@@ -556,6 +622,21 @@ export function normalizeThemeSettings(
     settings?.homepageMultiPingTaskIds == null
       ? [...DEFAULT_HOMEPAGE_MULTI_PING_TASK_IDS]
       : normalizeHomepageMultiPingTaskIds(settings.homepageMultiPingTaskIds);
+  const trafficSpectrumColors = normalizeTrafficSpectrumColors(settings?.trafficSpectrumColors);
+  const trafficSpectrumMode = normalizeTrafficSpectrumMode(
+    settings?.trafficSpectrumMode,
+    settings?.trafficSpectrumColors,
+  );
+  const rawLatencyColors = normalizePingLatencyColors(settings?.pingLatencyColors);
+  const rawLossColors = normalizePingLossColors(settings?.pingLossColors);
+  const pingLatencyColors =
+    trafficSpectrumMode === "apple" && isLegacyDefaultPingLatencyColors(rawLatencyColors)
+      ? { ...DEFAULT_PING_LATENCY_COLORS }
+      : rawLatencyColors;
+  const pingLossColors =
+    trafficSpectrumMode === "apple" && isLegacyDefaultPingLossColors(rawLossColors)
+      ? { ...DEFAULT_PING_LOSS_COLORS }
+      : rawLossColors;
   return {
     defaultAppearance: normalizeAppearance(settings?.defaultAppearance),
     desktopNodeViewMode: normalizeNodeViewMode(
@@ -567,7 +648,6 @@ export function normalizeThemeSettings(
       DEFAULT_THEME_SETTINGS.mobileNodeViewMode,
     ),
     clusterOverviewMode: normalizeClusterOverviewMode(settings?.clusterOverviewMode),
-    matrixColorTheme: normalizeMatrixColorTheme(settings?.matrixColorTheme),
     matrixMockFill: normalizeMatrixMockFill(settings?.matrixMockFill),
     matrixBootAnimation: normalizeMatrixBootAnimation(settings?.matrixBootAnimation),
     matrixBootEffect: normalizeMatrixBootEffect(settings?.matrixBootEffect),
@@ -585,10 +665,11 @@ export function normalizeThemeSettings(
     homepagePingLineOverrides: normalizePingLineOverridesByNode(settings?.homepagePingLineOverrides),
     fakePingForUnbound: settings?.fakePingForUnbound === true,
     pingLatencyThresholds: normalizePingLatencyThresholds(settings?.pingLatencyThresholds),
-    pingLatencyColors: normalizePingLatencyColors(settings?.pingLatencyColors),
+    pingLatencyColors,
     pingLossThresholds: normalizePingLossThresholds(settings?.pingLossThresholds),
-    pingLossColors: normalizePingLossColors(settings?.pingLossColors),
-    trafficSpectrumColors: normalizeTrafficSpectrumColors(settings?.trafficSpectrumColors),
+    pingLossColors,
+    trafficSpectrumMode,
+    trafficSpectrumColors,
     showHomeOverview: enabledUnlessFalse(settings?.showHomeOverview),
     showAssetOverview: enabledUnlessFalse(settings?.showAssetOverview),
     showConnectionsOverview: enabledUnlessFalse(settings?.showConnectionsOverview),

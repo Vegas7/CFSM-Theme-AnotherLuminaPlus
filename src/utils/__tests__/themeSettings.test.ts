@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   changedThemeSettings,
+  LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS,
   normalizeThemeSettings,
   resolveThemeSettings,
+  STATUS_BAR_PRESETS,
 } from "@/utils/themeSettings";
 
 describe("normalizeThemeSettings", () => {
@@ -197,5 +199,98 @@ describe("homepage ping style", () => {
       normalizeThemeSettings({ homepagePingStyle: "wave" } as unknown as Parameters<typeof normalizeThemeSettings>[0])
         .homepagePingStyle,
     ).toBe("bars");
+  });
+});
+
+describe("Apple redesign settings migration & legacy SAO cleanup", () => {
+  it("silently strips legacy matrixColorTheme and falls back deprecated matrixBootEffect to laser-scan", () => {
+    const normalized = normalizeThemeSettings({
+      matrixColorTheme: "eva",
+      matrixBootEffect: "cyber-glitch",
+    } as never);
+    expect("matrixColorTheme" in normalized).toBe(false);
+    expect(normalized.matrixBootEffect).toBe("laser-scan");
+
+    const divergence = normalizeThemeSettings({
+      matrixBootEffect: "divergence-flux",
+    } as never);
+    expect(divergence.matrixBootEffect).toBe("laser-scan");
+  });
+
+  it("auto-migrates legacy default 4-color trafficSpectrumColors to Apple solid threshold mode", () => {
+    const empty = normalizeThemeSettings({});
+    expect(empty.trafficSpectrumMode).toBe("apple");
+
+    const legacySaved = normalizeThemeSettings({
+      trafficSpectrumColors: { ...LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS },
+    });
+    expect(legacySaved.trafficSpectrumMode).toBe("apple");
+
+    const customSaved = normalizeThemeSettings({
+      trafficSpectrumColors: { start: "#06b6d4", mid: "#8b5cf6", high: "#f97316", end: "#ef4444" },
+    });
+    expect(customSaved.trafficSpectrumMode).toBe("spectrum");
+
+    const explicitClassic = normalizeThemeSettings({
+      trafficSpectrumMode: "spectrum",
+      trafficSpectrumColors: { ...LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS },
+    });
+    expect(explicitClassic.trafficSpectrumMode).toBe("spectrum");
+  });
+
+  it("leads STATUS_BAR_PRESETS with the apple preset while keeping classic/icefire/marine selectable", () => {
+    expect(STATUS_BAR_PRESETS[0]?.id).toBe("apple");
+    expect(STATUS_BAR_PRESETS.map((p) => p.id)).toEqual(["apple", "classic", "icefire", "marine"]);
+  });
+
+  it("auto-upgrades legacy default ping latency/loss colors in apple mode without touching explicit spectrum or custom colors", () => {
+    const migrated = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+      pingLossColors: { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
+    });
+    expect(migrated.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migrated.pingLatencyColors.good).toBe("#5cb88a");
+    expect(migrated.pingLossColors.zero).toBe("#34a86e");
+
+    const migratedOriginalDefault = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f59e0b",
+        critical: "#ef4444",
+      },
+    });
+    expect(migratedOriginalDefault.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migratedOriginalDefault.pingLatencyColors.good).toBe("#5cb88a");
+
+    const explicitClassic = normalizeThemeSettings({
+      trafficSpectrumMode: "spectrum",
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+    });
+    expect(explicitClassic.pingLatencyColors.excellent).toBe("#10b981");
+
+    const custom = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#00aa88",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+    });
+    expect(custom.pingLatencyColors.excellent).toBe("#00aa88");
   });
 });

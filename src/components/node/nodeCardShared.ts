@@ -57,6 +57,21 @@ export function formatCompactUptime(seconds: number) {
   return t("在线：{value}", { value: `${uptime.value}${uptime.unit}` });
 }
 
+/** 拆分成前缀标签 + 数值，方便标签用次要灰、数值用高对比主色。 */
+export function formatCompactUptimeParts(
+  seconds: number,
+): { label: string; value: string; full: string } | null {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const uptime = formatUptimeDays(seconds);
+  const value = `${uptime.value}${uptime.unit}`;
+  const label = t("在线：");
+  return {
+    label,
+    value,
+    full: t("在线：{value}", { value }),
+  };
+}
+
 /** 区分已绑定但无样本与未配置 Ping。 */
 export function pingEmptyLabels(
   hasHomepagePingBinding: boolean,

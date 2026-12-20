@@ -10,7 +10,6 @@ import {
   Layers,
   Network,
   Pencil,
-  Server,
   Sparkles,
   Timer,
   X,
@@ -63,7 +62,7 @@ import { OverviewTrafficChart } from "./OverviewTrafficChart";
 import { NodeListView } from "./NodeListView";
 import { RegionTabs } from "./RegionTabs";
 import { RenewalReminder } from "./RenewalReminder";
-import type { NodeViewMode, ClusterOverviewMode, MatrixColorTheme, MatrixBootEffect } from "@/utils/themeSettings";
+import type { NodeViewMode, ClusterOverviewMode, MatrixBootEffect } from "@/utils/themeSettings";
 import { getRenewalReminders, type RenewalReminderSource } from "@/utils/renewalReminder";
 import { DiaTextReveal } from "@/components/ui/DiaTextReveal";
 import { t, useLang } from "@/i18n";
@@ -241,7 +240,6 @@ function HomeOverviewCards({
   visibleNodes,
   nameByUuid,
   clusterOverviewMode = "classic",
-  matrixColorTheme = "default",
   matrixMockFill = false,
   matrixBootAnimation = true,
   matrixBootEffect = "laser-scan",
@@ -267,7 +265,6 @@ function HomeOverviewCards({
   visibleNodes: HomeNodeSummary[];
   nameByUuid: Map<string, string>;
   clusterOverviewMode?: ClusterOverviewMode;
-  matrixColorTheme?: MatrixColorTheme;
   matrixMockFill?: boolean;
   matrixBootAnimation?: boolean;
   matrixBootEffect?: MatrixBootEffect;
@@ -367,7 +364,6 @@ function HomeOverviewCards({
       className={`mao-dashboard-hero home-overview${dense ? " is-dense" : ""}`}
       aria-label={t("首页总览")}
       data-stat-cards={statCardCount}
-      data-palette={matrixColorTheme || "default"}
     >
       {/* 左侧主要区域：问候语 + 6 宫格指标小卡片 */}
       <div className="mao-hero-main">
@@ -391,12 +387,12 @@ function HomeOverviewCards({
                     if (e.key === "Escape") setIsEditingName(false);
                   }}
                   placeholder={t("输入昵称 (如 jerry)")}
-                  className="px-2 py-0.5 text-base rounded bg-(--input-bg,rgba(0,0,0,0.3)) border border-(--accent) text-(--text-primary) focus:outline-none w-36"
+                  className="px-2 py-0.5 text-base rounded bg-(--surface-sunken) border border-(--accent-500) text-(--text-primary) focus:outline-none w-36"
                 />
                 <button
                   type="button"
                   onClick={handleSaveName}
-                  className="p-1 rounded bg-(--accent) text-white font-medium hover:opacity-90 transition-opacity"
+                  className="p-1 rounded bg-(--accent-strong) text-white font-medium hover:opacity-90 transition-opacity"
                   title={t("保存")}
                 >
                   <Check size={14} />
@@ -404,7 +400,7 @@ function HomeOverviewCards({
                 <button
                   type="button"
                   onClick={() => setIsEditingName(false)}
-                  className="p-1 rounded bg-white/10 text-(--text-muted) hover:text-(--text-primary) transition-colors"
+                  className="p-1 rounded bg-(--ctrl-bg) text-(--text-tertiary) hover:text-(--text-primary) transition-colors"
                   title={t("取消")}
                 >
                   <X size={14} />
@@ -412,7 +408,7 @@ function HomeOverviewCards({
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1.5 group ${loggedIn ? "cursor-pointer" : ""}`}
+                className={`inline-flex items-center gap-1.5 min-w-0 max-w-full group ${loggedIn ? "cursor-pointer" : ""}`}
                 onClick={loggedIn ? handleStartEdit : undefined}
                 title={loggedIn ? t("点击快速修改管理员昵称") : undefined}
               >
@@ -420,7 +416,7 @@ function HomeOverviewCards({
                 {loggedIn && (
                   <Pencil
                     size={13}
-                    className="text-(--text-muted) opacity-0 group-hover:opacity-80 hover:text-(--accent) transition-all"
+                    className="shrink-0 text-(--text-tertiary) opacity-0 group-hover:opacity-80 hover:text-(--accent-500) transition-all"
                   />
                 )}
               </span>
@@ -597,14 +593,11 @@ function HomeOverviewCards({
 
       {/* 右侧集群状态区域 */}
       <div className="mao-hero-side">
-        <div
-          className="mao-progress-container"
-          data-palette={matrixColorTheme || "default"}
-        >
+        <div className="mao-progress-container">
           <div className="mao-progress-head">
             <div className="mao-progress-title-wrap">
               <h3 className="mao-progress-title">
-                <Activity size={17} className="text-(--text-primary)" />
+                <Activity size={17} className="text-(--accent-500)" />
                 <span>{t("集群状态")}</span>
               </h3>
               <p className="mao-progress-subtitle">
@@ -717,7 +710,6 @@ function HomeOverviewCards({
                   onlineNodes={overview.onlineNodes}
                   offlineNodes={overview.offlineNodes}
                   totalNodes={overview.totalNodes}
-                  colorTheme={matrixColorTheme}
                   mockFill={matrixMockFill}
                   bootAnimation={matrixBootAnimation}
                   bootEffect={matrixBootEffect}
@@ -1130,20 +1122,10 @@ export function NodeGrid() {
       {cards}
     </div>
   );
-  // 迷你与列表档的控件栏借用小卡列宽，避免跟随密集内容列而被压窄。
-  const borrowControlsGrid = isMini || isList;
-  // 排序控件在这条栏里（没开顶部总览时）就占最后一列，分组标签只占到它前面；否则标签可占满整行。
-  const sortInControlsBar = !showHomeOverview && showHomeSort;
   const controlsWrapClassName = clsx(
-    borrowControlsGrid ? "grid gap-3" : gridWrapClassName,
-    "home-controls-bar mb-4",
-    sortInControlsBar && "has-sort",
+    "home-controls-bar",
+    showHomeSort && "has-sort",
   );
-  const controlsStyle = borrowControlsGrid
-    ? {
-      gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${GRID_LAYOUT.compact.minColumnWidth}px), 1fr))`,
-    }
-    : gridStyle;
 
   if (!themeSettings.isReady || !storeHydrated) {
     if (!nodeInfoError) return null;
@@ -1190,7 +1172,6 @@ export function NodeGrid() {
           visibleNodes={visibleNodes}
           nameByUuid={nameByUuid}
           clusterOverviewMode={themeSettings.clusterOverviewMode}
-          matrixColorTheme={themeSettings.matrixColorTheme}
           matrixMockFill={themeSettings.matrixMockFill}
           matrixBootAnimation={themeSettings.matrixBootAnimation}
           matrixBootEffect={themeSettings.matrixBootEffect}
@@ -1218,40 +1199,41 @@ export function NodeGrid() {
       <section
         className="mao-cluster-card"
         aria-label={t("服务器集群与监控列表")}
-        data-palette={themeSettings.matrixColorTheme || "default"}
       >
-        {showHomeOverview && (
+        {showHomeOverview ? (
           <div className="mao-section-header">
-            <div className="mao-section-top-row">
-              <div className="mao-badge">
-                <Server size={12} className="text-(--text-primary)" />
-                <span>{t("服务器集群")}</span>
-              </div>
-              {showHomeSort && (
-                <div className="mao-section-header-actions">
-                  <HomeSortControl state={sort} />
-                </div>
-              )}
-            </div>
             <div className="mao-section-title-wrap">
               <h2 className="mao-section-title">{t("服务器矩阵与实时监控")}</h2>
               <p className="mao-section-sub">
                 {t("实时监控服务器负载、资源占用、网络吞吐与在线状态。")}
               </p>
             </div>
-          </div>
-        )}
-        {(sortInControlsBar || showGroupTabs) && (
-          <div className={controlsWrapClassName} style={controlsStyle}>
-            {showGroupTabs && (
-              <GroupTabs
-                groups={groupOptions}
-                selectedGroup={selectedGroup}
-                onSelectGroup={setSelectedGroup}
-              />
+            {(showGroupTabs || showHomeSort) && (
+              <div className="mao-section-header-actions">
+                {showGroupTabs && (
+                  <GroupTabs
+                    groups={groupOptions}
+                    selectedGroup={selectedGroup}
+                    onSelectGroup={setSelectedGroup}
+                  />
+                )}
+                {showHomeSort && <HomeSortControl state={sort} />}
+              </div>
             )}
-            {sortInControlsBar && <HomeSortControl state={sort} />}
           </div>
+        ) : (
+          (showGroupTabs || showHomeSort) && (
+            <div className={controlsWrapClassName}>
+              {showGroupTabs && (
+                <GroupTabs
+                  groups={groupOptions}
+                  selectedGroup={selectedGroup}
+                  onSelectGroup={setSelectedGroup}
+                />
+              )}
+              {showHomeSort && <HomeSortControl state={sort} />}
+            </div>
+          )
         )}
         {showRegionBar && (
           <RegionTabs

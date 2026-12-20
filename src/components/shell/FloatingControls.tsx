@@ -10,7 +10,6 @@ import {
   Languages,
   LayoutGrid,
   List,
-  Monitor,
   Palette,
   Settings,
   SlidersHorizontal,
@@ -32,8 +31,9 @@ import {
   columnVisibleCount,
 } from "@/utils/duoSideColumn";
 import { getAdminUrl } from "@/services/cfsm/config";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { setLang, useLang } from "@/i18n";
-import type { NodeViewMode, Appearance } from "@/utils/themeSettings";
+import type { NodeViewMode } from "@/utils/themeSettings";
 import { clsx } from "clsx";
 import { t } from "@/i18n";
 
@@ -50,19 +50,9 @@ const VIEW_MODE_META: Record<NodeViewMode, { icon: typeof LayoutGrid; label: str
   list: { icon: List, label: "列表视图" },
 };
 
-const NEXT_APPEARANCE: Record<Appearance, Appearance> = {
-  system: "light",
-  light: "dark",
-  dark: "system",
-};
-
-const APPEARANCE_META: Record<
-  Appearance,
-  { icon: typeof Sun; label: string; nextLabel: string }
-> = {
-  light: { icon: Sun, label: "浅色", nextLabel: "深色" },
-  dark: { icon: Moon, label: "深色", nextLabel: "跟随系统" },
-  system: { icon: Monitor, label: "跟随系统", nextLabel: "浅色" },
+const RESOLVED_APPEARANCE_META = {
+  light: { icon: Sun, label: "浅色", next: "dark" as const, nextLabel: "深色" },
+  dark: { icon: Moon, label: "深色", next: "light" as const, nextLabel: "浅色" },
 };
 
 interface ControlAction {
@@ -95,7 +85,7 @@ export function FloatingControls({
   /** 是否显示只作用于首页卡片的按钮（切换卡片视图、隐藏价格与资产）；详情页用不上。 */
   homeActions?: boolean;
 }) {
-  const { appearance, setAppearance } = usePreferences();
+  const { resolvedAppearance, setAppearance } = usePreferences();
   const { mode, nextMode, toggleMode } = useViewMode();
   const { data: me } = useAuth();
   const themeSettings = useThemeSettings();
@@ -132,10 +122,10 @@ export function FloatingControls({
   const showSyncWarning = failureStreak >= 2;
   const showBack = inSideColumn && Boolean(backTo);
   const hiddenTabIndex = collapsed ? -1 : undefined;
-  const currentAppearance = APPEARANCE_META[appearance] ?? APPEARANCE_META.system;
+  const currentAppearance = RESOLVED_APPEARANCE_META[resolvedAppearance];
 
-  const cycleAppearance = () => {
-    setAppearance(NEXT_APPEARANCE[appearance] ?? "system");
+  const toggleAppearance = () => {
+    setAppearance(currentAppearance.next);
   };
 
   // 只要不在最宽松的大卡默认态,就视为"已切换"，按钮保持高亮。
@@ -153,8 +143,7 @@ export function FloatingControls({
         from: t(currentAppearance.label),
         to: t(currentAppearance.nextLabel),
       }),
-      active: appearance !== "system",
-      onSelect: cycleAppearance,
+      onSelect: toggleAppearance,
     });
     if (homeActions) {
       actions.push({
@@ -423,6 +412,9 @@ export function FloatingControls({
               aria-label={t("返回")}
               title={t("返回")}
               className="control-button floating-controls-back grid h-9 w-9 place-items-center"
+              onClick={() => {
+                if (backTo === "/") markHomeReturnTransition();
+              }}
             >
               <ChevronLeft size={16} />
             </Link>

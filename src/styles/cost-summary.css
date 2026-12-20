@@ -5,19 +5,18 @@
   height: 32px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--ctrl-bg);
   color: var(--text-secondary);
   transition:
     background 160ms ease,
-    border-color 160ms ease,
     color 160ms ease,
     transform 160ms ease;
 }
 
 .cost-summary-action:hover {
-  border-color: color-mix(in srgb, var(--border-strong) 56%, transparent);
-  background: var(--hover-bg);
+  background: var(--ctrl-hover);
   color: var(--text-primary);
 }
 
@@ -29,44 +28,25 @@
 .cost-summary-action.is-direction {
   width: 30px;
   height: 30px;
-  background: color-mix(in srgb, var(--surface-elev) 70%, transparent);
+  background: var(--surface-a);
 }
 
 .cost-summary-action.is-spinning svg {
   animation: cost-summary-spin 900ms linear infinite;
 }
 
-/* 报表头:剩余价值大数 + 右侧账目分行。 */
+/* 报表头: 无边框 Apple 卡片，剩余价值大数 + 右侧账目分行。 */
 .assets-hero {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.8fr);
   gap: 18px 40px;
   overflow: hidden;
-  border: 1px solid var(--hairline);
+  border: 0;
   border-radius: 18px;
-  background:
-    linear-gradient(
-      130deg,
-      color-mix(in srgb, var(--accent-500) 5%, transparent) 0%,
-      transparent 46%
-    ),
-    var(--surface-a);
+  background: var(--surface-a);
+  box-shadow: none;
   padding: 24px 28px;
-}
-
-.assets-hero-mark {
-  position: absolute;
-  right: -16px;
-  bottom: -62px;
-  z-index: 0;
-  color: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  font-size: 220px;
-  font-weight: 800;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-  transform: rotate(-6deg);
 }
 
 .assets-hero-main,
@@ -76,10 +56,12 @@
 }
 
 .assets-eyebrow {
+  flex: 0 0 auto;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 680;
   letter-spacing: 0.16em;
+  white-space: nowrap;
 }
 
 .assets-hero-main {
@@ -174,15 +156,18 @@
 
 .assets-section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 4px 4px 0;
 }
 
 .assets-count {
+  flex: 0 0 auto;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 620;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -218,12 +203,12 @@
   width: min(190px, 100%);
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   overflow-x: auto;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 42%, transparent);
-  border-radius: 12px;
-  background: var(--surface);
-  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-a);
+  padding: 3px;
 }
 
 .cost-summary-sort-tab {
@@ -231,42 +216,21 @@
   min-width: 0;
   min-height: 26px;
   overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 7px;
   color: var(--text-secondary);
   padding: 0 9px;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+  transition: background 160ms ease, color 160ms ease;
 }
 
-/* 描边+浮起阴影与首页分组 tab 共享,见 home.css 的激活 tab 组选择器;这里只保留
-   本抽屉的背景与文字色(硬编码固定色,暗色沿用共享的浅色阴影,维持既有观感)。 */
 .cost-summary-sort-tab[data-active="true"] {
-  background:
-    linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #f4f4f5 100%
-    );
-  color: #18181b;
-}
-
-[data-appearance="dark"] .cost-summary-sort-tab[data-active="true"] {
-  background:
-    linear-gradient(
-      180deg,
-      #18181b 0%,
-      #111113 100%
-    );
-  color: #e4e4e7;
+  background: var(--surface-elev);
+  color: var(--text-primary);
 }
 
 .cost-summary-detail-item {
@@ -274,11 +238,12 @@
   min-width: 0;
   flex-direction: column;
   gap: 7px;
-  border: 1px solid color-mix(in srgb, var(--hairline) 84%, transparent);
-  border-radius: 14px;
-  background: var(--surface-elev);
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-a);
+  box-shadow: none;
   color: var(--text-primary);
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 
 .cost-summary-detail-item[data-counted="false"] {
@@ -294,8 +259,7 @@
 }
 
 .cost-summary-detail-item[data-renewal-tone] {
-  border-color: color-mix(in srgb, var(--assets-renewal-color) 32%, var(--hairline));
-  background: color-mix(in srgb, var(--assets-renewal-color) 4%, var(--surface-elev));
+  background: color-mix(in srgb, var(--assets-renewal-color) 6%, var(--surface-a));
 }
 
 .cost-summary-detail-head {
@@ -363,12 +327,13 @@
 .cost-summary-price-chip {
   display: inline-flex;
   flex: 0 0 auto;
+  border: 0;
   border-radius: 6px;
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: #2563eb;
-  padding: 2px 6px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  padding: 2px 7px;
   font-size: 11px;
-  font-weight: 680;
+  font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -411,9 +376,9 @@
 }
 
 .cost-summary-rate-details {
-  border: 1px solid color-mix(in srgb, var(--hairline) 82%, transparent);
-  border-radius: 12px;
-  background: var(--surface-elev);
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-a);
 }
 
 .cost-summary-rate-details summary {
@@ -487,22 +452,19 @@
   height: 36px;
   align-items: center;
   justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 50%, transparent);
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-a) 90%, transparent);
-  box-shadow:
-    0 12px 28px -22px rgba(0, 0, 0, 0.74),
-    inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
-  color: var(--status-success);
+  background: var(--ctrl-bg);
+  box-shadow: none;
+  color: var(--text-primary);
   opacity: 0;
   pointer-events: none;
   transform: scale(0);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
   transition:
     opacity 220ms ease,
     color 160ms ease,
-    border-color 160ms ease,
     background 160ms ease,
     transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -514,10 +476,9 @@
 }
 
 .cost-summary-ball:hover {
-  border-color: color-mix(in srgb, var(--status-success) 44%, var(--border-strong));
-  background: color-mix(in srgb, var(--surface-elev-a) 88%, var(--status-success) 8%);
-  color: color-mix(in srgb, var(--status-success) 88%, var(--text-primary) 12%);
-  transform: scale(1.08);
+  background: var(--ctrl-hover);
+  color: var(--text-primary);
+  transform: scale(1.06);
 }
 
 .cost-summary-ball-icon {
@@ -541,9 +502,10 @@
 
 .assets-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 18px;
   background: var(--surface-a);
+  box-shadow: none;
 }
 
 .assets-table {
@@ -554,7 +516,7 @@
 }
 
 .assets-table td {
-  border-bottom: 1px solid color-mix(in srgb, var(--hairline) 72%, transparent);
+  border-bottom: 1px solid var(--hairline);
   padding: 11px 14px;
   text-align: left;
   white-space: nowrap;
@@ -565,8 +527,7 @@
   padding: 0;
   text-align: left;
   white-space: nowrap;
-  /* double 双细线:账本表头签名 */
-  border-bottom: 3px double color-mix(in srgb, var(--text-tertiary) 30%, transparent);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .assets-table th button {
@@ -705,18 +666,12 @@
     padding: 20px;
   }
 
-  .assets-hero-mark {
-    right: -22px;
-    bottom: -50px;
-    font-size: 180px;
-  }
-
   .assets-ledger-row {
     padding: 8px 0;
   }
 
   .assets-ledger-row:first-child {
-    border-top: 1px solid color-mix(in srgb, var(--hairline) 90%, transparent);
+    border-top: 1px solid var(--hairline);
   }
 }
 

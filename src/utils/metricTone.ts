@@ -6,6 +6,7 @@ import type {
   PingLossColors,
   PingLossThresholds,
   TrafficSpectrumColors,
+  TrafficSpectrumMode,
 } from "@/types/cfsm";
 import {
   DEFAULT_PING_LATENCY_COLORS,
@@ -198,6 +199,29 @@ export function speedRateColorFromBytes(bytesPerSec: number): string {
   return speedRateColor(formatByteRate(bytesPerSec).unit);
 }
 
+/**
+ * 方案 B 实时速率数字色：空闲（0 B/s）淡灰、常规活跃纯白/纯黑主色，仅 MB/s 以上突发亮暖橙/红。
+ */
+export function speedRateValueColor(unit: string, bytesPerSec?: number): string {
+  if (bytesPerSec != null && (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0)) {
+    return "var(--text-tertiary)";
+  }
+  switch (unit) {
+    case "MB/s":
+      return "var(--speed-high)";
+    case "GB/s":
+    case "TB/s":
+    case "PB/s":
+      return "var(--speed-max)";
+    case "B/s":
+      return bytesPerSec != null && bytesPerSec > 0 ? "var(--text-primary)" : "var(--text-tertiary)";
+    case "KB/s":
+      return "var(--text-primary)";
+    default:
+      return "var(--text-tertiary)";
+  }
+}
+
 export function resolveCustomLossColor(
   pct: number | null | undefined,
   thresholds?: PingLossThresholds,
@@ -219,4 +243,40 @@ export function lossHeatColor(pct: number | null | undefined): string {
     return "var(--text-tertiary)";
   }
   return heatRamp(pct, [1, 3, 5, 10], 20);
+}
+
+/** 档位 1 阈值着色：<80% Apple 蓝、80–89% Apple 橙、>=90% Apple 红。 */
+export function resolveThresholdColor(fraction: number): string {
+  const f = Number.isFinite(fraction) ? fraction : 0;
+  if (f >= 0.9) return "var(--status-error)";
+  if (f >= 0.8) return "var(--status-warning)";
+  return "var(--accent-500)";
+}
+
+/** 指标进度条着色：站长显式覆盖过则尊重自定义色，否则按 80%/90% 阈值自动着色。 */
+export function resolveMetricPaint(
+  cssVar: string,
+  fraction: number,
+  hasOverride: boolean,
+): string {
+  if (hasOverride) return `var(${cssVar})`;
+  return resolveThresholdColor(fraction);
+}
+
+/** 月流量配额条着色：apple 模式按已用占比单色阈值填充，spectrum 模式走 18 段色谱。 */
+export function resolveTrafficQuotaColor(
+  fraction: number,
+  mode: TrafficSpectrumMode,
+  spectrumColors?: TrafficSpectrumColors,
+): { kind: "solid"; color: string } | { kind: "spectrum"; colors: string[] } {
+  if (mode === "spectrum") {
+    return {
+      kind: "spectrum",
+      colors: buildTrafficQuotaSegmentColors(spectrumColors),
+    };
+  }
+  return {
+    kind: "solid",
+    color: resolveThresholdColor(fraction),
+  };
 }

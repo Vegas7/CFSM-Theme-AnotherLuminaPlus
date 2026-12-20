@@ -117,10 +117,11 @@ describe("站点预设与本机覆盖的合并口径", () => {
     expect(normalizeThemeSettings({ clusterOverviewMode: "invalid" as never }).clusterOverviewMode).toBe("classic");
   });
 
-  it("normalizes matrixColorTheme correctly", () => {
-    expect(normalizeThemeSettings({ matrixColorTheme: "default" }).matrixColorTheme).toBe("default");
-    expect(normalizeThemeSettings({ matrixColorTheme: "eva" }).matrixColorTheme).toBe("eva");
-    expect(normalizeThemeSettings({ matrixColorTheme: "invalid" as never }).matrixColorTheme).toBe("default");
+  it("silently ignores legacy matrixColorTheme and normalizes trafficSpectrumMode", () => {
+    const resolved = normalizeThemeSettings({ matrixColorTheme: "eva" } as never);
+    expect("matrixColorTheme" in resolved).toBe(false);
+    expect(resolved.trafficSpectrumMode).toBe("apple");
+    expect(normalizeThemeSettings({ trafficSpectrumMode: "spectrum" }).trafficSpectrumMode).toBe("spectrum");
   });
 
   it("normalizes matrixMockFill correctly", () => {

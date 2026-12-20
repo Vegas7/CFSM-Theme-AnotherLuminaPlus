@@ -19,12 +19,15 @@ import {
 } from "lucide-react";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
-import { useMetricColorsVersion } from "@/hooks/useMetricColors";
+import { useMetricColorsVersion, useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes } from "@/utils/format";
 import {
-  buildTrafficQuotaSegmentColors,
+  resolveMetricPaint,
+  resolveThresholdColor,
+  resolveTrafficQuotaColor,
   speedRateColor,
+  speedRateValueColor,
   trafficQuotaSegmentColor,
 } from "@/utils/metricTone";
 import { Flag } from "@/components/ui/Flag";
@@ -63,13 +66,30 @@ export const NodeCard = memo(function NodeCard({
   const { resolvedAppearance } = usePreferences();
   // 自定义配色改动时 version 自增，拼进 redrawKey 让 canvas 进度条即时重画（含离线静态卡）。
   const colorsVersion = useMetricColorsVersion();
+  const overriddenColors = useOverriddenMetricColors();
   const redrawKey = `${resolvedAppearance}:${colorsVersion}`;
   const themeSettings = useThemeSettings();
-  const trafficSegmentColors = useMemo(
-    () => buildTrafficQuotaSegmentColors(themeSettings.trafficSpectrumColors),
-    [themeSettings.trafficSpectrumColors],
-  );
   const model = useNodeCardModel(uuid, { includeMultiPing: true });
+
+  const trafficFraction = model.node ? model.traffic.fraction : 0;
+  // 按阈值档位分桶：apple 模式下同档位内的微幅波动不重建 quotaColor 对象，保持 memo(NodeTrafficQuota) 生效。
+  const trafficBandFraction =
+    themeSettings.trafficSpectrumMode === "apple"
+      ? trafficFraction >= 0.9
+        ? 0.95
+        : trafficFraction >= 0.8
+          ? 0.85
+          : 0.5
+      : 0;
+  const quotaColor = useMemo(
+    () =>
+      resolveTrafficQuotaColor(
+        trafficBandFraction,
+        themeSettings.trafficSpectrumMode,
+        themeSettings.trafficSpectrumColors,
+      ),
+    [trafficBandFraction, themeSettings.trafficSpectrumMode, themeSettings.trafficSpectrumColors],
+  );
 
   if (!model.node) {
     return (
@@ -130,6 +150,7 @@ export const NodeCard = memo(function NodeCard({
             node={node}
             loadFraction={loadFraction}
             redrawKey={redrawKey}
+            overriddenColors={overriddenColors}
           />
 
           <NodeTrafficSection
@@ -144,9 +165,11 @@ export const NodeCard = memo(function NodeCard({
           <NodeTrafficQuota
             litCount={trafficQuotaLitCount(traffic.fraction)}
             remainingLabel={traffic.remainingLabel}
-            detail={traffic.detail}
+            usedLabel={traffic.usedLabel}
+            limitLabel={traffic.limitLabel}
+            usedAlertColor={traffic.fraction >= 0.8 ? resolveThresholdColor(traffic.fraction) : undefined}
             typeLabel={traffic.typeLabel}
-            segmentColors={trafficSegmentColors}
+            quotaColor={quotaColor}
           />
 
           {showConnections && (
@@ -155,13 +178,13 @@ export const NodeCard = memo(function NodeCard({
                 icon={<Network size={13} strokeWidth={2} />}
                 label={t("TCP 连接")}
                 value={node.connectionsTcp.toLocaleString()}
-                color="var(--progress-network)"
+                color="var(--text-primary)"
               />
               <FooterStat
                 icon={<Network size={13} strokeWidth={2} />}
                 label={t("UDP 连接")}
                 value={node.connectionsUdp.toLocaleString()}
-                color="var(--progress-network)"
+                color="var(--text-primary)"
               />
             </div>
           )}
@@ -254,11 +277,25 @@ function NodeMetricSection({
   node,
   loadFraction,
   redrawKey,
+  overriddenColors,
 }: {
   node: NodeCardNode;
   loadFraction: number;
   redrawKey: string;
+  overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
+  const cpuHasOverride = overriddenColors.has("cpu");
+  const ramHasOverride = overriddenColors.has("memory");
+  const diskHasOverride = overriddenColors.has("disk");
+  const loadHasOverride = overriddenColors.has("load");
+  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, cpuHasOverride);
+  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, ramHasOverride);
+  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, diskHasOverride);
+  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, loadHasOverride);
+
   return (
     <div className="card-metric-section server-metric-grid">
       <MetricBar
@@ -267,9 +304,10 @@ function NodeMetricSection({
         valueText={node.cpuPct.toFixed(2)}
         unit="%"
         detailText={t("{n} 核", { n: node.cpu_cores || 0 })}
-        fraction={node.cpuPct / 100}
+        fraction={cpuFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-cpu)"
+        paint={cpuPaint}
+        alertValueColor={!cpuHasOverride && cpuFrac >= 0.8 ? cpuPaint : undefined}
       />
       <MetricBar
         icon={<MemoryStick size={13} strokeWidth={2} />}
@@ -277,9 +315,10 @@ function NodeMetricSection({
         valueText={node.ramPct.toFixed(2)}
         unit="%"
         detailText={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
+        fraction={ramFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-memory)"
+        paint={ramPaint}
+        alertValueColor={!ramHasOverride && ramFrac >= 0.8 ? ramPaint : undefined}
       />
       <MetricBar
         icon={<HardDrive size={13} strokeWidth={2} />}
@@ -287,9 +326,10 @@ function NodeMetricSection({
         valueText={node.diskPct.toFixed(1)}
         unit="%"
         detailText={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
+        fraction={diskFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-disk)"
+        paint={diskPaint}
+        alertValueColor={!diskHasOverride && diskFrac >= 0.8 ? diskPaint : undefined}
       />
       <MetricBar
         icon={<Gauge size={13} strokeWidth={2} />}
@@ -299,7 +339,8 @@ function NodeMetricSection({
         detailText={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
         redrawKey={redrawKey}
-        paint="var(--progress-load)"
+        paint={loadPaint}
+        alertValueColor={!loadHasOverride && loadFraction >= 0.8 ? loadPaint : undefined}
       />
     </div>
   );
@@ -326,6 +367,7 @@ function NodeTrafficSection({
         direction="上行"
         totalLabel="出站"
         rate={upRate}
+        rateBytes={node.netUp}
         // 本计费周期的用量（按重置日清零，和下面流量进度条同一口径），不是开机以来的累计。
         total={formatBytes(node.trafficUpMonthly)}
         samples={trafficTrend.up}
@@ -339,6 +381,7 @@ function NodeTrafficSection({
         direction="下行"
         totalLabel="入站"
         rate={downRate}
+        rateBytes={node.netDown}
         total={formatBytes(node.trafficDownMonthly)}
         samples={trafficTrend.down}
         live={isOnline}
@@ -385,18 +428,25 @@ function trafficQuotaLitCount(fraction: number) {
 const NodeTrafficQuota = memo(function NodeTrafficQuota({
   litCount,
   remainingLabel,
-  detail,
+  usedLabel,
+  limitLabel,
+  usedAlertColor,
   typeLabel,
-  segmentColors,
+  quotaColor,
 }: {
   litCount: number;
   remainingLabel: string;
-  detail: string;
+  usedLabel: string;
+  limitLabel: string;
+  usedAlertColor?: string;
   typeLabel: string;
-  segmentColors?: string[];
+  quotaColor: ReturnType<typeof resolveTrafficQuotaColor>;
 }) {
   useLang();
-  const colors = segmentColors ?? TRAFFIC_QUOTA_SEGMENT_COLORS;
+  const colors =
+    quotaColor.kind === "spectrum"
+      ? quotaColor.colors
+      : Array.from({ length: TRAFFIC_QUOTA_SEGMENTS }, () => quotaColor.color);
   return (
     <div
       className="card-metric-section traffic-quota"
@@ -404,14 +454,26 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
     >
       <div className="traffic-quota-head">
         <span className="traffic-quota-label">
-          <Database size={13} strokeWidth={2} />
+          <Database
+            size={13}
+            strokeWidth={2}
+            style={{ color: quotaColor.kind === "solid" ? quotaColor.color : "var(--accent-500)" }}
+          />
           <span>{t("剩余流量")}</span>
           <strong className="traffic-quota-remain">{remainingLabel}</strong>
         </span>
-        <span className="traffic-quota-usage">{detail}</span>
+        <span className="traffic-quota-usage">
+          <strong
+            className="traffic-quota-used"
+            style={usedAlertColor ? { color: usedAlertColor } : undefined}
+          >
+            {usedLabel}
+          </strong>
+          {` / ${limitLabel}`}
+        </span>
       </div>
       <div className="traffic-quota-track" aria-hidden>
-        {colors.map((color, i) => {
+        {(colors.length ? colors : TRAFFIC_QUOTA_SEGMENT_COLORS).map((color, i) => {
           // litCount === -1:哨兵值,第 0 段画成段内一道细边(细边宽度 = TRAFFIC_SLIVER_RATIO),
           // 而不是点亮/熄灭一整段。见 trafficQuotaLitCount 顶部注释。
           const background =
@@ -731,7 +793,7 @@ function NodeCardFooter({
           label={t("在线")}
           value={uptime.value}
           unit={uptime.unit}
-          color="var(--progress-cpu)"
+          color="var(--text-primary)"
         />
         <FooterStat
           icon={<Calendar size={13} strokeWidth={2} />}
@@ -765,6 +827,7 @@ function TrafficStat({
   direction,
   totalLabel,
   rate,
+  rateBytes,
   total,
   samples,
   live,
@@ -776,6 +839,7 @@ function TrafficStat({
   direction: "下行" | "上行";
   totalLabel: "入站" | "出站";
   rate: ByteRateDisplay;
+  rateBytes: number;
   total: string;
   samples: TrafficTrendSample[];
   live: boolean;
@@ -784,16 +848,17 @@ function TrafficStat({
   color: string;
   icon: ReactNode;
 }) {
-  // 按当前速率单位档取热力色:文字/圆点/实时点都随速度量级变色,图标仍用方向色(color)区分上下行。
+  // 方案 B：图标统一 Apple 蓝，标签中性灰，速率数字常规白/空闲灰/高突发橙红，脉冲圆点随速率量级着色。
   const speedColor = speedRateColor(rate.unit);
+  const valueColor = speedRateValueColor(rate.unit, rateBytes);
   return (
     <div className="traffic-stat">
       <div className="traffic-stat-head">
         <div className="traffic-stat-label">
           <span style={{ color }}>{icon}</span>
-          <span style={{ color: speedColor }}>{t(direction)}</span>
+          <span>{t(direction)}</span>
         </div>
-        <span className="traffic-stat-value tabular" style={{ color: speedColor }}>
+        <span className="traffic-stat-value tabular" style={{ color: valueColor }}>
           {rate.value}
           <span className="traffic-stat-unit">{rate.unit}</span>
         </span>

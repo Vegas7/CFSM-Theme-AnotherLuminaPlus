@@ -6,9 +6,9 @@ import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
-import { useMetricColorsVersion } from "@/hooks/useMetricColors";
+import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { formatBytes } from "@/utils/format";
-import { speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
@@ -106,12 +106,14 @@ function ListGauge({
   paint,
   redrawKey,
   unit = "%",
+  alertValueColor,
 }: {
   value: string;
   fraction: number;
   paint: string;
   redrawKey: string;
   unit?: string;
+  alertValueColor?: string;
 }) {
   const activeSegments = clamp01(fraction) * GAUGE_SEGMENTS;
   const draw = useCallback(
@@ -138,7 +140,10 @@ function ListGauge({
   );
   return (
     <div className="node-list-gauge">
-      <span className="node-list-gauge-value tabular">
+      <span
+        className="node-list-gauge-value tabular"
+        style={alertValueColor ? { color: alertValueColor } : undefined}
+      >
         {value}
         {unit && <small>{unit}</small>}
       </span>
@@ -147,7 +152,7 @@ function ListGauge({
   );
 }
 
-// 一格两行的小堆叠(实时速率/在线到期共用):每行「值 + 可选单位」,可单独着色。
+// 一格两行的小堆叠(实时速率/在线到期共用):图标统一 Apple 蓝,数值默认主色或按语义着色。
 function StackLine({
   icon,
   value,
@@ -160,9 +165,9 @@ function StackLine({
   color?: string;
 }) {
   return (
-    <span className="node-list-line" style={color ? { color } : undefined}>
+    <span className="node-list-line">
       {icon && <span className="node-list-line-icon">{icon}</span>}
-      <span className="node-list-line-value tabular">
+      <span className="node-list-line-value tabular" style={color ? { color } : undefined}>
         {value}
         {unit && <small>{unit}</small>}
       </span>
@@ -241,6 +246,8 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
   useLang();
   const { resolvedAppearance } = usePreferences();
   const colorsVersion = useMetricColorsVersion();
+  const overriddenColors = useOverriddenMetricColors();
+  const themeSettings = useThemeSettings();
   const redrawKey = `${resolvedAppearance}:${colorsVersion}`;
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HOMEPAGE_PING_BUCKET_COUNT,
@@ -340,38 +347,70 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
         </span>
       </div>
 
-      <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.cpuPct)} fraction={node.cpuPct / 100} paint="var(--progress-cpu)" redrawKey={redrawKey} />
-      </div>
-      <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.ramPct)} fraction={node.ramPct / 100} paint="var(--progress-memory)" redrawKey={redrawKey} />
-      </div>
-      <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.diskPct)} fraction={node.diskPct / 100} paint="var(--progress-disk)" redrawKey={redrawKey} />
-      </div>
+      {(() => {
+        const cpuFrac = node.cpuPct / 100;
+        const ramFrac = node.ramPct / 100;
+        const diskFrac = node.diskPct / 100;
+        const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
+        const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
+        const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
+        const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
+        return (
+          <>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.cpuPct)}
+                fraction={cpuFrac}
+                paint={cpuPaint}
+                alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.ramPct)}
+                fraction={ramFrac}
+                paint={ramPaint}
+                alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.diskPct)}
+                fraction={diskFrac}
+                paint={diskPaint}
+                alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
 
-      <div className="node-list-cell col-load">
-        <ListGauge
-          value={node.load1.toFixed(2)}
-          unit=""
-          fraction={loadFraction}
-          paint="var(--progress-load)"
-          redrawKey={redrawKey}
-        />
-      </div>
+            <div className="node-list-cell col-load">
+              <ListGauge
+                value={node.load1.toFixed(2)}
+                unit=""
+                fraction={loadFraction}
+                paint={loadPaint}
+                alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+          </>
+        );
+      })()}
 
       <div className="node-list-cell col-live node-list-stack">
         <StackLine
           icon={<ArrowUp size={11} strokeWidth={2.4} />}
           value={upRate.value}
           unit={upRate.unit}
-          color={speedRateColor(upRate.unit)}
+          color={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <StackLine
           icon={<ArrowDown size={11} strokeWidth={2.4} />}
           value={downRate.value}
           unit={downRate.unit}
-          color={speedRateColor(downRate.unit)}
+          color={speedRateValueColor(downRate.unit, node.netDown)}
         />
       </div>
 
@@ -384,7 +423,15 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
           <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUpMonthly)} />
           <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDownMonthly)} />
         </div>
-        <span className="node-list-traffic-quota" style={{ color: traffic.color }}>
+        <span
+          className="node-list-traffic-quota"
+          style={{
+            color:
+              themeSettings.trafficSpectrumMode === "apple"
+                ? resolveThresholdColor(traffic.fraction)
+                : traffic.color,
+          }}
+        >
           {usedPct}
         </span>
       </div>
@@ -402,7 +449,7 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
       </div>
 
       <div className="node-list-cell col-life node-list-stack">
-        <StackLine value={uptime.value} unit={uptime.unit} color="var(--progress-cpu)" />
+        <StackLine value={uptime.value} unit={uptime.unit} color="var(--text-primary)" />
         <StackLine value={expire.value} unit={expire.unit} color={expireColor} />
       </div>
     </Link>

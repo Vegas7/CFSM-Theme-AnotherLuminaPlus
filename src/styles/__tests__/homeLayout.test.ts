@@ -1,8 +1,27 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+const tokensCss = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+const indexCss = readFileSync(new URL("../index.css", import.meta.url), "utf8");
 const homeCss = readFileSync(new URL("../home.css", import.meta.url), "utf8");
+const homeSkeletonSource = readFileSync(
+  new URL("../../components/shell/HomeSkeleton.tsx", import.meta.url),
+  "utf8",
+);
+const canvasStripSource = readFileSync(
+  new URL("../../components/node/CanvasStrip.tsx", import.meta.url),
+  "utf8",
+);
 const surfaceCss = readFileSync(new URL("../surface.css", import.meta.url), "utf8");
+const siteFooterCss = readFileSync(new URL("../site-footer.css", import.meta.url), "utf8");
+const nodeCardCss = readFileSync(new URL("../node-card.css", import.meta.url), "utf8");
+const compactNodeCss = readFileSync(new URL("../compact-node-card.css", import.meta.url), "utf8");
+const nodeListCss = readFileSync(new URL("../node-list.css", import.meta.url), "utf8");
+const miniNodeCss = readFileSync(new URL("../mini-node-card.css", import.meta.url), "utf8");
+const nodeCardSource = readFileSync(new URL("../../components/node/NodeCard.tsx", import.meta.url), "utf8");
+const compactCardSource = readFileSync(new URL("../../components/node/CompactNodeCard.tsx", import.meta.url), "utf8");
+const costSummaryCss = readFileSync(new URL("../cost-summary.css", import.meta.url), "utf8");
+const themeManageSource = readFileSync(new URL("../../pages/ThemeManage.tsx", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../../pages/Home.tsx", import.meta.url), "utf8");
 const controlsSource = readFileSync(
   new URL("../../components/shell/FloatingControls.tsx", import.meta.url),
@@ -25,6 +44,7 @@ const appShellSource = readFileSync(
   "utf8",
 );
 const routerSource = readFileSync(new URL("../../router.tsx", import.meta.url), "utf8");
+const instanceSource = readFileSync(new URL("../../pages/Instance.tsx", import.meta.url), "utf8");
 
 describe("home responsive layout contracts", () => {
   it("uses an explicit expanded state through tablet widths without :has()", () => {
@@ -97,5 +117,124 @@ describe("home responsive layout contracts", () => {
     expect(routerSource).toContain('import { Home } from "@/pages/Home"');
     expect(routerSource).not.toMatch(/const Home\s*=\s*lazy/);
     expect(routerSource).toContain("element: <Home />");
+  });
+
+  it("applies Spec A frosted LocalNav, 30px borderless controls, intact Duo side column, and borderless Apple footer", () => {
+    expect(homeCss).toMatch(/\.mao-top-nav-bar\s*\{[\s\S]*backdrop-filter:[\s\S]*var\(--nav-bg\)|\.mao-top-nav-bar\s*\{[\s\S]*var\(--nav-bg\)[\s\S]*backdrop-filter:/);
+    expect(surfaceCss).not.toContain(".floating-controls-appearance");
+    expect(surfaceCss).toContain("--lg-fill:");
+    expect(surfaceCss).toContain("--lg-blur:");
+    expect(surfaceCss).toContain("height: 48px;");
+    expect(siteFooterCss).toMatch(/\.home-footer-capsule\s*\{[\s\S]*border:\s*0;/);
+    expect(siteFooterCss).not.toContain("home-footer-capsule::before");
+  });
+
+  it("removes legacy anime palettes and enforces borderless container-query stat cards with overflow protection", () => {
+    expect(homeCss).not.toContain('data-palette="eva"');
+    expect(homeCss).not.toContain('data-palette="cyberpunk"');
+    expect(homeCss).not.toContain('data-palette="divergence"');
+    expect(homeCss).not.toContain("cyber-glitch");
+    expect(homeCss).not.toContain("divergence-flux");
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*container-type:\s*inline-size/);
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*border:\s*0/);
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*overflow:\s*hidden/);
+    expect(homeCss).toMatch(/\.mao-stat-card\.is-popover-open\s*\{[^}]*overflow:\s*visible/);
+    expect(homeCss).toMatch(/\.dia-text-reveal-container\s*\{[^}]*max-width:\s*100%/);
+  });
+
+  it("enforces borderless Apple styling and Tier 1 threshold coloring across all node views", () => {
+    expect(nodeCardCss).toMatch(/\.server-card,\s*\.compact-node-card,\s*\.mini-node-card\s*\{[^}]*border:\s*0/);
+    expect(nodeCardCss).toMatch(/\.server-card,\s*\.compact-node-card,\s*\.mini-node-card\s*\{[^}]*border-radius:\s*18px/);
+    expect(nodeCardCss).toMatch(/\.ip-stack-badge\s*\{[^}]*border:\s*0/);
+    expect(nodeListCss).toMatch(/\.node-list\s*\{[^}]*border:\s*0/);
+    expect(miniNodeCss).toMatch(/\.mini-node-price-tag\s*\{[^}]*border:\s*0/);
+    expect(nodeCardSource).toContain("resolveMetricPaint");
+    expect(nodeCardSource).toContain("resolveTrafficQuotaColor");
+    expect(compactCardSource).toContain("resolveMetricPaint");
+    expect(compactCardSource).toContain("resolveTrafficQuotaColor");
+  });
+
+  it("applies borderless Apple styling to subpages and removes legacy SAO settings UI", () => {
+    expect(surfaceCss).toMatch(/\.instance-panel\s*\{[^}]*border:\s*0/);
+    expect(costSummaryCss).toMatch(/\.assets-hero\s*\{[^}]*border:\s*0/);
+    expect(costSummaryCss).not.toContain(".assets-hero-mark");
+    expect(themeManageSource).not.toContain("matrixColorTheme");
+    expect(themeManageSource).not.toContain("cyber-glitch");
+    expect(themeManageSource).not.toContain("divergence-flux");
+    expect(themeManageSource).not.toContain("darkDepth");
+  });
+
+  it("defines --accent-tint, constrains DiaTextReveal wrapper, and removes stale CSS vars & fallbacks", () => {
+    expect(tokensCss.match(/--accent-tint:/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(nodeGridSource).toContain("inline-flex items-center gap-1.5 min-w-0 max-w-full");
+    expect(homeSkeletonSource).not.toContain("bg-(--bg-card)");
+    expect(homeSkeletonSource).not.toContain("border-(--border-subtle)");
+    expect(homeCss).not.toContain("var(--bg-card)");
+    expect(homeCss).not.toContain("var(--theme-accent");
+    expect(canvasStripSource).toContain('"--progress-cpu": "#0071e3"');
+    expect(canvasStripSource).toContain('"--progress-cpu": "#2997ff"');
+    expect(canvasStripSource).not.toContain('"--progress-cpu": "#3b82f6"');
+  });
+
+  it("extends top nav fill across the root scrollbar gutter and toggles Light/Dark directly", () => {
+    expect(indexCss).toContain(":root::-webkit-scrollbar-track");
+    expect(indexCss).toContain("var(--nav-bg)");
+    expect(controlsSource).not.toContain("跟随系统");
+    expect(controlsSource).not.toContain("Monitor");
+  });
+
+  it("applies Scheme B card hierarchy: Apple Blue icons, primary text values, neutral labels, and dynamic speed/expiry alerts", () => {
+    const overviewChartSource = readFileSync(
+      new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(homeCss).toMatch(/\.mao-stat-icon-hud\s*\{[^}]*color:\s*var\(--accent-500\)/);
+    expect(overviewChartSource).toContain('color={isDark ? "#6e6cf0" : "#5856d6"}');
+    expect(compactNodeCss).toMatch(/\.compact-node-info-row-label\s*\{[^}]*color:\s*var\(--text-secondary\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-info-row-label svg\s*\{[^}]*var\(--accent-500\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime\s*\{[^}]*color:\s*var\(--text-primary\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime-label\s*\{[^}]*color:\s*var\(--text-secondary\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-traffic-used\s*\{[^}]*color:\s*var\(--text-primary\)/);
+    expect(compactCardSource).toContain("speedRateValueColor");
+    expect(compactCardSource).not.toContain('color="var(--status-success)"');
+    expect(compactCardSource).not.toContain('"var(--status-success)"');
+    expect(nodeCardSource).toContain("speedRateValueColor");
+    expect(miniSource).toContain("speedRateValueColor");
+  });
+
+  it("styles .instance-page-back as a borderless Apple pill and applies Option A soft emerald tokens", () => {
+    expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*border-radius:\s*980px/);
+    expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*background:\s*var\(--surface-a\)/);
+    expect(tokensCss).toContain("--status-success: #28965f;");
+    expect(tokensCss).toContain("--status-success: #34a86e;");
+    expect(tokensCss).toContain("--latency-good: #5cb88a;");
+    expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
+    expect(miniSource).toContain("latencyColors: pingLatencyColors");
+  });
+
+  it("applies compositor-only Apple Crisp Lift enter/return transitions respecting reduced motion", () => {
+    const pageBackSource = readFileSync(
+      new URL("../../components/shell/PageBack.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-in");
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-return");
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-return-slide");
+    expect(surfaceCss).toContain(".instance-page-enter");
+    expect(surfaceCss).toContain(".page-return-enter > .mao-dashboard-hero");
+    expect(surfaceCss).toContain(".page-return-enter > .mao-cluster-card");
+    expect(surfaceCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.instance-page-enter[\s\S]*\.page-return-enter > \*/);
+    expect(instanceSource).toContain("instance-page-enter");
+    expect(homeSource).toContain("page-return-enter");
+    expect(controlsSource).toContain("markHomeReturnTransition");
+    expect(pageBackSource).toContain("markHomeReturnTransition");
+  });
+
+  it("uses Option 1 Apple Developer compact cluster header with inline group/sort controls and flat hairline region pills", () => {
+    expect(nodeGridSource).not.toContain("mao-section-top-row");
+    expect(homeCss).toMatch(/\.mao-section-header\s*\{[^}]*align-items:\s*flex-end/);
+    expect(homeCss).toMatch(/\.mao-section-header \+ \.home-region-bar[\s\S]*border-top:\s*1px solid var\(--hairline\)/);
+    expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
+    expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
   });
 });

@@ -12,6 +12,8 @@ interface MetricBarProps {
   fraction: number; // 0..1
   redrawKey?: string;
   paint: string; // 填充色 (CSS color)
+  /** 高负载 (>=80%) 时同步高亮数值文字 */
+  alertValueColor?: string;
 }
 
 export function MetricBar({
@@ -23,6 +25,7 @@ export function MetricBar({
   fraction,
   redrawKey,
   paint,
+  alertValueColor,
 }: MetricBarProps) {
   const clamped = Math.max(0, Math.min(1, fraction));
   const activeSegments = clamped * METRIC_SEGMENT_COUNT;
@@ -67,7 +70,10 @@ export function MetricBar({
           <span>{icon}</span>
           <span className="text-[11px] font-medium tracking-[0.02em]">{label}</span>
         </div>
-        <div className="tabular text-[13px] text-(--text-primary) whitespace-nowrap overflow-hidden text-ellipsis max-w-full text-right">
+        <div
+          className="tabular text-[13px] text-(--text-primary) whitespace-nowrap overflow-hidden text-ellipsis max-w-full text-right"
+          style={alertValueColor ? { color: alertValueColor } : undefined}
+        >
           <span className="font-semibold">{valueText}</span>
           {unit && (
             <span className="ml-[1px] text-[11px] text-(--text-tertiary)">{unit}</span>

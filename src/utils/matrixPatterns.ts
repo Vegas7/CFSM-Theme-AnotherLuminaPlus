@@ -17,28 +17,16 @@ export interface PatternPreset {
 }
 
 export const PATTERN_PRESETS: Record<string, PatternPreset> = {
-  sao: {
-    id: "sao",
-    name: "SAO",
+  wave: {
+    id: "wave",
+    name: "〰️ 几何波纹",
     indices: [
-      // S
-      2, 3, 4, 5, 22, 42, 43, 44, 45, 65, 82, 83, 84, 85,
-      // A
-      8, 9, 10, 27, 31, 47, 48, 49, 50, 51, 67, 71, 87, 91,
-      // O
-      14, 15, 16, 33, 37, 53, 57, 73, 77, 94, 95, 96,
-    ],
-  },
-  eva: {
-    id: "eva",
-    name: "EVA",
-    indices: [
-      // E (cols 2..5)
-      2, 3, 4, 5, 22, 42, 43, 44, 45, 62, 82, 83, 84, 85,
-      // V (cols 8..12)
-      8, 12, 28, 32, 48, 52, 69, 71, 90,
-      // A (cols 14..17)
-      15, 16, 34, 37, 54, 55, 56, 57, 74, 77, 94, 97,
+      // 对称居中菱形 + 两侧流线点阵（Apple 克制几何风格）
+      9, 10,
+      28, 29, 30, 31,
+      43, 44, 47, 48, 49, 50, 51, 52, 55, 56,
+      68, 69, 70, 71,
+      89, 90,
     ],
   },
   ping: {
@@ -142,7 +130,7 @@ export const PATTERN_PRESETS: Record<string, PatternPreset> = {
   },
 };
 
-export const DEFAULT_PATTERN = PATTERN_PRESETS.sao.indices;
+export const DEFAULT_PATTERN = PATTERN_PRESETS.wave.indices;
 export const DEFAULT_PATTERN_SET = new Set<number>(DEFAULT_PATTERN);
 
 import type { UserMatrixPreset } from "@/types/cfsm";

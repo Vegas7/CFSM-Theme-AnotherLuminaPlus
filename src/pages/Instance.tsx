@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
 // 档位里不再有 10 / 30 分钟：负载默认「实时」（底下只拉最近 10 分钟打底），Ping 默认最短的 1 小时。
@@ -35,6 +36,10 @@ export function Instance() {
   const [loadHours, setLoadHours] = useState(0);
   const [pingHours, setPingHours] = useState(DEFAULT_PING_HOURS);
   const chartsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    markHomeReturnTransition();
+  }, []);
 
   // 后端最长支持 7 天；未登录访客查询超过 24 小时会被拒绝，所以直接不显示更长的档位。
   const maxHistoryHours = me?.logged_in
@@ -93,7 +98,7 @@ export function Instance() {
         ? t("节点列表加载失败，系统正在自动重试。")
         : null;
     return (
-      <div className="flex flex-col gap-5 py-2">
+      <div className="instance-page-enter flex flex-col gap-5 py-2">
         <PageBack homeActions={false} />
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center">
           {message ? (
@@ -112,7 +117,7 @@ export function Instance() {
   }
 
   return (
-    <div className="flex flex-col gap-5 py-2">
+    <div className="instance-page-enter flex flex-col gap-5 py-2">
       {/* 详情页用不上首页卡片的视图切换、隐藏价格两个按钮 */}
       <PageBack homeActions={false} />
       <InstanceDetails uuid={uuid} onNodeReady={alignCharts} />
