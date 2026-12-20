@@ -65,8 +65,11 @@ export function buildSiteThemeOptions({
       ...draftSettings,
     }) as ThemeSettings & Record<string, unknown>,
   );
+  const { trafficSpectrumColors, ...normalizedBase } = normalized;
   return {
-    ...normalized,
+    ...normalizedBase,
+    // 默认 Apple 单色阈值模式不回写旧 4 色色谱对象；仅显式 spectrum 模式才持久化。
+    ...(normalized.trafficSpectrumMode === "spectrum" ? { trafficSpectrumColors } : {}),
     // 本机换过的行压过站点已存的那份（见 mergePingLineOverridesByNode）。
     homepagePingLineOverrides: mergePingLineOverridesByNode(
       normalized.homepageMultiPingTaskIds,

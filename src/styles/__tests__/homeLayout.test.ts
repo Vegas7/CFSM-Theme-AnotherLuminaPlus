@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+const tokensCss = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
 const homeCss = readFileSync(new URL("../home.css", import.meta.url), "utf8");
+const homeSkeletonSource = readFileSync(
+  new URL("../../components/shell/HomeSkeleton.tsx", import.meta.url),
+  "utf8",
+);
+const canvasStripSource = readFileSync(
+  new URL("../../components/node/CanvasStrip.tsx", import.meta.url),
+  "utf8",
+);
 const surfaceCss = readFileSync(new URL("../surface.css", import.meta.url), "utf8");
 const siteFooterCss = readFileSync(new URL("../site-footer.css", import.meta.url), "utf8");
 const nodeCardCss = readFileSync(new URL("../node-card.css", import.meta.url), "utf8");
@@ -150,5 +159,17 @@ describe("home responsive layout contracts", () => {
     expect(themeManageSource).not.toContain("cyber-glitch");
     expect(themeManageSource).not.toContain("divergence-flux");
     expect(themeManageSource).not.toContain("darkDepth");
+  });
+
+  it("defines --accent-tint, constrains DiaTextReveal wrapper, and removes stale CSS vars & fallbacks", () => {
+    expect(tokensCss.match(/--accent-tint:/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(nodeGridSource).toContain("inline-flex items-center gap-1.5 min-w-0 max-w-full");
+    expect(homeSkeletonSource).not.toContain("bg-(--bg-card)");
+    expect(homeSkeletonSource).not.toContain("border-(--border-subtle)");
+    expect(homeCss).not.toContain("var(--bg-card)");
+    expect(homeCss).not.toContain("var(--theme-accent");
+    expect(canvasStripSource).toContain('"--progress-cpu": "#0071e3"');
+    expect(canvasStripSource).toContain('"--progress-cpu": "#2997ff"');
+    expect(canvasStripSource).not.toContain('"--progress-cpu": "#3b82f6"');
   });
 });

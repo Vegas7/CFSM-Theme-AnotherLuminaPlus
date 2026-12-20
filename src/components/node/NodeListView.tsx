@@ -106,12 +106,14 @@ function ListGauge({
   paint,
   redrawKey,
   unit = "%",
+  alertValueColor,
 }: {
   value: string;
   fraction: number;
   paint: string;
   redrawKey: string;
   unit?: string;
+  alertValueColor?: string;
 }) {
   const activeSegments = clamp01(fraction) * GAUGE_SEGMENTS;
   const draw = useCallback(
@@ -138,7 +140,10 @@ function ListGauge({
   );
   return (
     <div className="node-list-gauge">
-      <span className="node-list-gauge-value tabular">
+      <span
+        className="node-list-gauge-value tabular"
+        style={alertValueColor ? { color: alertValueColor } : undefined}
+      >
         {value}
         {unit && <small>{unit}</small>}
       </span>
@@ -342,40 +347,57 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
         </span>
       </div>
 
-      <div className="node-list-cell col-metric">
-        <ListGauge
-          value={pctText(node.cpuPct)}
-          fraction={node.cpuPct / 100}
-          paint={resolveMetricPaint("--progress-cpu", node.cpuPct / 100, overriddenColors.has("cpu"))}
-          redrawKey={redrawKey}
-        />
-      </div>
-      <div className="node-list-cell col-metric">
-        <ListGauge
-          value={pctText(node.ramPct)}
-          fraction={node.ramPct / 100}
-          paint={resolveMetricPaint("--progress-memory", node.ramPct / 100, overriddenColors.has("memory"))}
-          redrawKey={redrawKey}
-        />
-      </div>
-      <div className="node-list-cell col-metric">
-        <ListGauge
-          value={pctText(node.diskPct)}
-          fraction={node.diskPct / 100}
-          paint={resolveMetricPaint("--progress-disk", node.diskPct / 100, overriddenColors.has("disk"))}
-          redrawKey={redrawKey}
-        />
-      </div>
+      {(() => {
+        const cpuFrac = node.cpuPct / 100;
+        const ramFrac = node.ramPct / 100;
+        const diskFrac = node.diskPct / 100;
+        const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
+        const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
+        const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
+        const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
+        return (
+          <>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.cpuPct)}
+                fraction={cpuFrac}
+                paint={cpuPaint}
+                alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.ramPct)}
+                fraction={ramFrac}
+                paint={ramPaint}
+                alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+            <div className="node-list-cell col-metric">
+              <ListGauge
+                value={pctText(node.diskPct)}
+                fraction={diskFrac}
+                paint={diskPaint}
+                alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
 
-      <div className="node-list-cell col-load">
-        <ListGauge
-          value={node.load1.toFixed(2)}
-          unit=""
-          fraction={loadFraction}
-          paint={resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"))}
-          redrawKey={redrawKey}
-        />
-      </div>
+            <div className="node-list-cell col-load">
+              <ListGauge
+                value={node.load1.toFixed(2)}
+                unit=""
+                fraction={loadFraction}
+                paint={loadPaint}
+                alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
+                redrawKey={redrawKey}
+              />
+            </div>
+          </>
+        );
+      })()}
 
       <div className="node-list-cell col-live node-list-stack">
         <StackLine

@@ -64,6 +64,7 @@
 
   --accent-500: #0071e3;
   --accent-strong: #0066cc;
+  --accent-tint: rgba(0, 113, 227, 0.1);
 
   --speed-idle: #6e6e73;
   --speed-low: #0071e3;
@@ -193,6 +194,7 @@
 
   --accent-500: #2997ff;
   --accent-strong: #0071e3;
+  --accent-tint: rgba(41, 151, 255, 0.16);
 
   --speed-idle: #a1a1a6;
   --speed-low: #2997ff;

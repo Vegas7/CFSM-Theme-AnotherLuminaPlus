@@ -149,7 +149,7 @@ function readPaletteDraft(settings: Record<string, unknown> | undefined): Palett
  * 站点设的其它颜色就整个被盖掉；某个颜色点「恢复」也回不到站点色，只能回到主题默认色。
  * 暗色深度是单个数，本机设过就用本机的。
  */
-function resolvePalette(
+export function resolvePalette(
   site: Record<string, unknown> | undefined,
   local: Record<string, unknown> | undefined,
 ): PaletteDraft {
@@ -232,9 +232,8 @@ function applyMetricColors(colors: MetricColors) {
   const nextOverrides = new Set<MetricColorKey>();
   const root = document.documentElement;
   for (const { key, cssVar } of METRIC_COLOR_META) {
-    const v = colors[key];
-    if (v) {
-      root.style.setProperty(cssVar, v);
+    if (isMetricColorOverridden(colors, key)) {
+      root.style.setProperty(cssVar, colors[key]!);
       nextOverrides.add(key);
     } else {
       root.style.removeProperty(cssVar);
@@ -243,6 +242,17 @@ function applyMetricColors(colors: MetricColors) {
   appliedOverrides = nextOverrides;
   clearCssColorCache();
   bumpVersionThrottled();
+}
+
+/** 测试用：同步写入自定义指标色并刷新覆盖集合。 */
+export function syncMetricColorsForTest(colors: MetricColors): void {
+  appliedSig = "__test__";
+  applyMetricColors(colors);
+}
+
+/** 读取当前已应用的自定义指标覆盖集合。 */
+export function getAppliedMetricColorOverrides(): ReadonlySet<MetricColorKey> {
+  return appliedOverrides;
 }
 
 function applyPalette(palette: PaletteDraft) {
@@ -325,10 +335,10 @@ export function useMetricColorsEditor({ syncsToSite = false }: { syncsToSite?: b
     () => readMetricColorsFromSettings(localSettings),
     [localSettings],
   );
-  // 访客：「全部重置」只看本机有没有存过配色 / 暗色深度覆盖（跟随站点预设时不该亮）。
+  // 访客：「全部重置」只看本机有没有存过配色覆盖（忽略已废弃的 darkDepth）。
   const hasLocalPaletteOverrides = useMemo(() => {
     const l = localSettings as Record<string, unknown> | undefined;
-    return l?.[SETTINGS_KEY] != null || l?.[DARK_DEPTH_SETTINGS_KEY] != null;
+    return l?.[SETTINGS_KEY] != null;
   }, [localSettings]);
   const syncsToSiteRef = useRef(syncsToSite);
   syncsToSiteRef.current = syncsToSite;

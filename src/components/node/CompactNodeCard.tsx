@@ -80,6 +80,7 @@ function CompactGauge({
   detail,
   color,
   fraction,
+  alertValueColor,
 }: {
   icon: ReactNode;
   label: string;
@@ -87,6 +88,7 @@ function CompactGauge({
   detail?: string;
   color: string;
   fraction: number;
+  alertValueColor?: string;
 }) {
   // 单元素分段条:填充用一个 hard-stop 渐变到 fraction 处,再叠一个重复 mask 打出
   // 18 个段间空隙。替代了 18 个逐段 <span>(每卡 ×4 个 gauge)—— 那些 span 在每个
@@ -110,7 +112,7 @@ function CompactGauge({
           {icon}
           <span>{label}</span>
         </span>
-        <strong className="tabular">{value}</strong>
+        <strong className="tabular" style={alertValueColor ? { color: alertValueColor } : undefined}>{value}</strong>
       </div>
       <div className="compact-node-gauge-track" aria-hidden />
     </div>
@@ -451,6 +453,10 @@ function CompactNodeVitals({
   const cpuFrac = node.cpuPct / 100;
   const ramFrac = node.ramPct / 100;
   const diskFrac = node.diskPct / 100;
+  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
+  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
+  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
+  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
   return (
     <div className="compact-node-vitals">
       <CompactGauge
@@ -459,7 +465,8 @@ function CompactNodeVitals({
         value={formatCompactPercent(node.cpuPct)}
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
         fraction={cpuFrac}
-        color={resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"))}
+        color={cpuPaint}
+        alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
       />
       <CompactGauge
         icon={<MemoryStick size={12} />}
@@ -467,7 +474,8 @@ function CompactNodeVitals({
         value={formatCompactPercent(node.ramPct)}
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
         fraction={ramFrac}
-        color={resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"))}
+        color={ramPaint}
+        alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
       />
       <CompactGauge
         icon={<HardDrive size={12} />}
@@ -475,7 +483,8 @@ function CompactNodeVitals({
         value={formatCompactPercent(node.diskPct)}
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
         fraction={diskFrac}
-        color={resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"))}
+        color={diskPaint}
+        alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
       />
       <CompactGauge
         icon={<Gauge size={12} />}
@@ -483,7 +492,8 @@ function CompactNodeVitals({
         value={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
-        color={resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"))}
+        color={loadPaint}
+        alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
       />
     </div>
   );

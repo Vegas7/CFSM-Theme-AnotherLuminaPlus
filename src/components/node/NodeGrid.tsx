@@ -388,12 +388,12 @@ function HomeOverviewCards({
                     if (e.key === "Escape") setIsEditingName(false);
                   }}
                   placeholder={t("输入昵称 (如 jerry)")}
-                  className="px-2 py-0.5 text-base rounded bg-(--input-bg,rgba(0,0,0,0.3)) border border-(--accent) text-(--text-primary) focus:outline-none w-36"
+                  className="px-2 py-0.5 text-base rounded bg-(--surface-sunken) border border-(--accent-500) text-(--text-primary) focus:outline-none w-36"
                 />
                 <button
                   type="button"
                   onClick={handleSaveName}
-                  className="p-1 rounded bg-(--accent) text-white font-medium hover:opacity-90 transition-opacity"
+                  className="p-1 rounded bg-(--accent-strong) text-white font-medium hover:opacity-90 transition-opacity"
                   title={t("保存")}
                 >
                   <Check size={14} />
@@ -401,7 +401,7 @@ function HomeOverviewCards({
                 <button
                   type="button"
                   onClick={() => setIsEditingName(false)}
-                  className="p-1 rounded bg-white/10 text-(--text-muted) hover:text-(--text-primary) transition-colors"
+                  className="p-1 rounded bg-(--ctrl-bg) text-(--text-tertiary) hover:text-(--text-primary) transition-colors"
                   title={t("取消")}
                 >
                   <X size={14} />
@@ -409,7 +409,7 @@ function HomeOverviewCards({
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1.5 group ${loggedIn ? "cursor-pointer" : ""}`}
+                className={`inline-flex items-center gap-1.5 min-w-0 max-w-full group ${loggedIn ? "cursor-pointer" : ""}`}
                 onClick={loggedIn ? handleStartEdit : undefined}
                 title={loggedIn ? t("点击快速修改管理员昵称") : undefined}
               >
@@ -417,7 +417,7 @@ function HomeOverviewCards({
                 {loggedIn && (
                   <Pencil
                     size={13}
-                    className="text-(--text-muted) opacity-0 group-hover:opacity-80 hover:text-(--accent) transition-all"
+                    className="shrink-0 text-(--text-tertiary) opacity-0 group-hover:opacity-80 hover:text-(--accent-500) transition-all"
                   />
                 )}
               </span>

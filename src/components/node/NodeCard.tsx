@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import {
@@ -68,6 +68,26 @@ export const NodeCard = memo(function NodeCard({
   const redrawKey = `${resolvedAppearance}:${colorsVersion}`;
   const themeSettings = useThemeSettings();
   const model = useNodeCardModel(uuid, { includeMultiPing: true });
+
+  const trafficFraction = model.node ? model.traffic.fraction : 0;
+  // 按阈值档位分桶：apple 模式下同档位内的微幅波动不重建 quotaColor 对象，保持 memo(NodeTrafficQuota) 生效。
+  const trafficBandFraction =
+    themeSettings.trafficSpectrumMode === "apple"
+      ? trafficFraction >= 0.9
+        ? 0.95
+        : trafficFraction >= 0.8
+          ? 0.85
+          : 0.5
+      : 0;
+  const quotaColor = useMemo(
+    () =>
+      resolveTrafficQuotaColor(
+        trafficBandFraction,
+        themeSettings.trafficSpectrumMode,
+        themeSettings.trafficSpectrumColors,
+      ),
+    [trafficBandFraction, themeSettings.trafficSpectrumMode, themeSettings.trafficSpectrumColors],
+  );
 
   if (!model.node) {
     return (
@@ -145,11 +165,7 @@ export const NodeCard = memo(function NodeCard({
             remainingLabel={traffic.remainingLabel}
             detail={traffic.detail}
             typeLabel={traffic.typeLabel}
-            quotaColor={resolveTrafficQuotaColor(
-              traffic.fraction,
-              themeSettings.trafficSpectrumMode,
-              themeSettings.trafficSpectrumColors,
-            )}
+            quotaColor={quotaColor}
           />
 
           {showConnections && (

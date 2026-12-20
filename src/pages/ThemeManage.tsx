@@ -1219,7 +1219,7 @@ export function ThemeManage() {
         const pct = ((index + 1) / 18) * 100;
         if (pct >= 90) return "var(--status-error)";
         if (pct >= 80) return "var(--status-warning)";
-        return "var(--accent-strong)";
+        return "var(--accent-500)";
       });
     }
     return buildTrafficQuotaSegmentColors(draft.trafficSpectrumColors);
@@ -1635,17 +1635,17 @@ export function ThemeManage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-5 right-5 z-9999 flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-2xl border border-emerald-500/35 bg-(--bg-card)/95 backdrop-blur-md text-xs font-semibold text-emerald-600 dark:text-emerald-400 pointer-events-auto"
+          className="fixed top-5 right-5 z-9999 flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-lg bg-(--nav-bg) backdrop-blur-md text-xs font-semibold text-(--status-success) pointer-events-auto"
         >
           <span className="flex h-2 w-2 relative shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-(--status-success) opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-(--status-success)"></span>
           </span>
           <span>{toastMessage}</span>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="ml-1 text-(--text-muted) hover:text-(--text-primary) transition-colors text-xs leading-none"
+            className="ml-1 text-(--text-tertiary) hover:text-(--text-primary) transition-colors text-xs leading-none"
             title={t("关闭通知")}
           >
             ✕
@@ -1866,7 +1866,7 @@ export function ThemeManage() {
                             BOOT INTRO
                           </span>
                         </div>
-                        <p className="text-[11px] text-(--text-muted) mt-0.5">
+                        <p className="text-[11px] text-(--text-tertiary) mt-0.5">
                           {t("进入首页时播放光效开屏动画，随后载入数据。")}
                         </p>
                       </div>
@@ -1901,7 +1901,7 @@ export function ThemeManage() {
                                   );
                                 })()}
                               </div>
-                              <p className="text-[11px] text-(--text-muted) mt-0.5">
+                              <p className="text-[11px] text-(--text-tertiary) mt-0.5">
                                 {t("选择开屏画面的入场动效样式。")}
                               </p>
                             </div>
@@ -1926,7 +1926,7 @@ export function ThemeManage() {
                                           {t(opt.label)}
                                         </span>
                                       </div>
-                                      <span className="text-[10px] text-(--text-muted) block truncate mt-0.5">
+                                      <span className="text-[10px] text-(--text-tertiary) block truncate mt-0.5">
                                         {t(opt.desc)}
                                       </span>
                                     </div>
@@ -1970,7 +1970,7 @@ export function ThemeManage() {
                             MOCK FILL
                           </span>
                         </div>
-                        <p className="text-[11px] text-(--text-muted) mt-0.5">
+                        <p className="text-[11px] text-(--text-tertiary) mt-0.5">
                           {t("开启后，机架方格矩阵中未接入服务器的闲置插槽将使用模拟数据填满，并在运行期间周期性随机变幻「空闲待机」、「活跃传输」与「高吞吐」状态及吞吐速率，令机架方格更显生机灵动。")}
                         </p>
                       </div>
@@ -2010,7 +2010,7 @@ export function ThemeManage() {
                                 className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded ${
                                   field.isBadge
                                     ? "bg-(--accent-500)/15 text-(--accent-400) border border-(--accent-500)/30"
-                                    : "bg-white/5 text-(--text-muted) border border-white/10"
+                                    : "bg-white/5 text-(--text-tertiary) border border-white/10"
                                 }`}
                               >
                                 {field.isBadge && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />}
@@ -2031,7 +2031,7 @@ export function ThemeManage() {
                         </div>
 
                         <div className="flex flex-col gap-1.5 mt-auto pt-1">
-                          <div className="flex items-center justify-between text-[11px] text-(--text-muted)">
+                          <div className="flex items-center justify-between text-[11px] text-(--text-tertiary)">
                             <span>{t("自定义分级词")}</span>
                             {!ratingEnabled && <span className="opacity-70">{t("(已停用)")}</span>}
                           </div>
@@ -2538,7 +2538,7 @@ export function ThemeManage() {
                           draft.pingLossColors.high === preset.lossColors.high;
                         const gradient =
                           preset.mode === "apple"
-                            ? "linear-gradient(to right, #0071e3 0% 78%, #ff9500 78% 89%, #ff3b30 89% 100%)"
+                            ? "linear-gradient(to right, var(--accent-500) 0% 78%, var(--status-warning) 78% 89%, var(--status-error) 89% 100%)"
                             : `linear-gradient(to right, ${preset.colors.start}, ${preset.colors.mid}, ${preset.colors.high}, ${preset.colors.end})`;
                         return (
                           <button
@@ -2585,22 +2585,33 @@ export function ThemeManage() {
                             : t("从用量充裕到即将耗尽，呈现平滑过渡色谱。")}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={resetTrafficSpectrum}
-                        className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
-                        title={t("恢复为默认的 Apple 单色阈值方案")}
-                      >
-                        <RotateCcw size={13} />
-                        {t("重置色彩")}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {draft.trafficSpectrumMode === "apple" && (
+                          <button
+                            type="button"
+                            onClick={() => patch("trafficSpectrumMode", "spectrum")}
+                            className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
+                          >
+                            {t("自定义 4 色色谱")}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={resetTrafficSpectrum}
+                          className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
+                          title={t("恢复为默认的 Apple 单色阈值方案")}
+                        >
+                          <RotateCcw size={13} />
+                          {t("重置色彩")}
+                        </button>
+                      </div>
                     </div>
 
                     {/* 就近实时预览：18 段光柱效果（置顶呈现） */}
                     <div className="flex flex-col gap-2.5 rounded-[12px] bg-(--surface-elev) p-3.5">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
-                          <Sparkles size={13} className="text-(--accent-strong)" />
+                          <Sparkles size={13} className="text-(--accent-500)" />
                           {t("流量光柱实时效果 (18 段)")}
                         </span>
                         <span className="text-[11px] text-(--text-tertiary)">
@@ -2612,8 +2623,16 @@ export function ThemeManage() {
 
                       <div className="flex flex-col gap-1 rounded-md bg-(--surface-sunken) p-2.5">
                         <div className="flex items-center justify-between text-[11px] text-(--text-tertiary) mb-1">
-                          <span>{t("18 段发光光柱色谱全貌：")}</span>
-                          <span className="font-mono">{t("从轻载平滑过渡至警戒红")}</span>
+                          <span>
+                            {draft.trafficSpectrumMode === "apple"
+                              ? t("按占比自动变色：")
+                              : t("18 段发光光柱色谱全貌：")}
+                          </span>
+                          <span className="font-mono">
+                            {draft.trafficSpectrumMode === "apple"
+                              ? t("<80% 蓝 · 80–89% 橙 · ≥90% 红")
+                              : t("从轻载平滑过渡至警戒红")}
+                          </span>
                         </div>
                         <div className="traffic-quota-track" aria-hidden>
                           {previewTrafficSegmentColors.map((color, i) => (
@@ -2623,72 +2642,74 @@ export function ThemeManage() {
                       </div>
                     </div>
 
-                    {/* 4 锚点 HEX 输入网格 */}
-                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                      {TRAFFIC_SPECTRUM_ANCHOR_CONFIG.map(({ key, label, stage, hint, defaultColor }) => {
-                        const currentColor = draft.trafficSpectrumColors[key];
-                        const isEnd = key === "end";
-                        return (
-                          <div
-                            key={key}
-                            className="flex flex-col justify-between gap-2.5 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[13px] font-semibold text-(--text-primary)">
-                                {t(label)}
-                              </span>
-                              <span
-                                className={clsx(
-                                  "text-[10px] px-1.5 py-0.5 rounded border font-mono font-medium",
-                                  isEnd
-                                    ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                                    : "bg-(--bg-primary) text-(--text-tertiary) border-(--hairline)",
-                                )}
-                              >
-                                {t(stage)}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <label className="relative flex items-center justify-center shrink-0 cursor-pointer">
+                    {/* 4 锚点 HEX 输入网格（仅在 spectrum 模式下展开；Apple 单色模式折叠隐藏） */}
+                    {draft.trafficSpectrumMode === "spectrum" && (
+                      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        {TRAFFIC_SPECTRUM_ANCHOR_CONFIG.map(({ key, label, stage, hint, defaultColor }) => {
+                          const currentColor = draft.trafficSpectrumColors[key];
+                          const isEnd = key === "end";
+                          return (
+                            <div
+                              key={key}
+                              className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-[13px] font-semibold text-(--text-primary)">
+                                  {t(label)}
+                                </span>
                                 <span
-                                  className="inline-block h-7 w-7 rounded-full border-2 border-white/40 shadow-sm"
-                                  style={{ backgroundColor: currentColor }}
-                                />
+                                  className={clsx(
+                                    "text-[10px] px-1.5 py-0.5 rounded font-mono font-medium",
+                                    isEnd
+                                      ? "bg-rose-500/10 text-rose-500"
+                                      : "bg-(--chip-bg) text-(--text-tertiary)",
+                                  )}
+                                >
+                                  {t(stage)}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <label className="relative flex items-center justify-center shrink-0 cursor-pointer">
+                                  <span
+                                    className="inline-block h-7 w-7 rounded-full border-2 border-white/40 shadow-sm"
+                                    style={{ backgroundColor: currentColor }}
+                                  />
+                                  <input
+                                    type="color"
+                                    value={currentColor}
+                                    onChange={(e) => patchTrafficSpectrumColor(key, e.target.value)}
+                                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                    title={t("选取{name}", { name: t(label) })}
+                                  />
+                                </label>
                                 <input
-                                  type="color"
+                                  type="text"
+                                  maxLength={7}
                                   value={currentColor}
                                   onChange={(e) => patchTrafficSpectrumColor(key, e.target.value)}
-                                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                                  title={t("选取{name}", { name: t(label) })}
+                                  className="surface-inset px-2.5 py-1 text-[12px] font-mono uppercase text-(--text-primary) w-full outline-none"
+                                  placeholder={defaultColor}
                                 />
-                              </label>
-                              <input
-                                type="text"
-                                maxLength={7}
-                                value={currentColor}
-                                onChange={(e) => patchTrafficSpectrumColor(key, e.target.value)}
-                                className="surface-inset px-2.5 py-1 text-[12px] font-mono uppercase text-(--text-primary) w-full outline-none"
-                                placeholder={defaultColor}
-                              />
-                            </div>
+                              </div>
 
-                            <p className="text-[11px] text-(--text-tertiary) leading-tight">
-                              {t(hint)}
-                            </p>
+                              <p className="text-[11px] text-(--text-tertiary) leading-tight">
+                                {t(hint)}
+                              </p>
 
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--hairline)">
-                              <span className="text-[11px] text-(--text-secondary) shrink-0">
-                                {isEnd ? t("末端特性") : t("阶段定位")}
-                              </span>
-                              <span className="text-[11px] font-mono text-(--text-tertiary)">
-                                {isEnd ? t("严格警报红守护") : t("平滑色谱锚点")}
-                              </span>
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--hairline)">
+                                <span className="text-[11px] text-(--text-secondary) shrink-0">
+                                  {isEnd ? t("末端特性") : t("阶段定位")}
+                                </span>
+                                <span className="text-[11px] font-mono text-(--text-tertiary)">
+                                  {isEnd ? t("严格警报红守护") : t("平滑色谱锚点")}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* 2. 延迟评级标准与色彩设置 */}
@@ -2712,7 +2733,7 @@ export function ThemeManage() {
                     </div>
 
                     {/* 就近实时预览：延迟光柱 */}
-                    <div className="flex flex-col gap-2 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3">
+                    <div className="flex flex-col gap-2 rounded-[12px] bg-(--surface-elev) p-3">
                       <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
                         <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
                           <Activity size={13} className="text-(--status-success)" />
@@ -2722,7 +2743,7 @@ export function ThemeManage() {
                           {t("门槛：")}{draft.pingLatencyThresholds.excellent}ms / {draft.pingLatencyThresholds.good}ms / {draft.pingLatencyThresholds.moderate}ms / {draft.pingLatencyThresholds.elevated}ms
                         </span>
                       </div>
-                      <div className="rounded-md bg-(--bg-primary) p-2 shadow-inner">
+                      <div className="rounded-md bg-(--surface-sunken) p-2">
                         <LatencyBars
                           buckets={PREVIEW_LATENCY_BUCKETS}
                           latencyThresholds={draft.pingLatencyThresholds}
@@ -2743,7 +2764,7 @@ export function ThemeManage() {
                         return (
                           <div
                             key={key}
-                            className="flex flex-col justify-between gap-2.5 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3"
+                            className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
                           >
                             <div className="flex items-center justify-between">
                               <span className="text-[13px] font-semibold text-(--text-primary)">
@@ -2795,7 +2816,7 @@ export function ThemeManage() {
                                         patchPingLatencyThreshold(key, num);
                                       }
                                     }}
-                                    className="w-16 rounded-[5px] border border-(--hairline) bg-(--bg-primary) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:border-(--status-success)"
+                                    className="w-16 rounded-[6px] bg-(--surface-sunken) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:ring-2 focus:ring-(--accent-500)"
                                   />
                                   <span className="text-[11px] text-(--text-tertiary)">ms</span>
                                 </div>
@@ -2832,7 +2853,7 @@ export function ThemeManage() {
                     </div>
 
                     {/* 就近实时预览：丢包光柱 */}
-                    <div className="flex flex-col gap-2 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3">
+                    <div className="flex flex-col gap-2 rounded-[12px] bg-(--surface-elev) p-3">
                       <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
                         <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
                           <Activity size={13} className="text-(--status-warning)" />
@@ -2842,7 +2863,7 @@ export function ThemeManage() {
                           {t("门槛：")}0% / {draft.pingLossThresholds.low}% / {draft.pingLossThresholds.medium}%
                         </span>
                       </div>
-                      <div className="rounded-md bg-(--bg-primary) p-2 shadow-inner">
+                      <div className="rounded-md bg-(--surface-sunken) p-2">
                         <QualityBars
                           buckets={PREVIEW_LOSS_BUCKETS}
                           lossThresholds={draft.pingLossThresholds}
@@ -2866,7 +2887,7 @@ export function ThemeManage() {
                         return (
                           <div
                             key={key}
-                            className="flex flex-col justify-between gap-2.5 rounded-[10px] border border-(--hairline) bg-(--bg-card) p-3"
+                            className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
                           >
                             <div className="flex items-center justify-between">
                               <span className="text-[13px] font-semibold text-(--text-primary)">
@@ -2919,7 +2940,7 @@ export function ThemeManage() {
                                         patchPingLossThreshold(key, num);
                                       }
                                     }}
-                                    className="w-16 rounded-[5px] border border-(--hairline) bg-(--bg-primary) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:border-(--status-success)"
+                                    className="w-16 rounded-[6px] bg-(--surface-sunken) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:ring-2 focus:ring-(--accent-500)"
                                   />
                                   <span className="text-[11px] text-(--text-tertiary)">%</span>
                                 </div>

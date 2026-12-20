@@ -45,4 +45,30 @@ describe("buildSiteThemeOptions", () => {
     expect(snapshot.desktopNodeViewMode).toBe("large");
     expect(snapshot.metricColors).toEqual({ cpu: "#333333", disk: "#222222" });
   });
+
+  it("omits legacy trafficSpectrumColors in default apple mode, but keeps it in spectrum mode", () => {
+    const appleSnapshot = buildSiteThemeOptions({
+      ...base,
+      siteSettings: {
+        trafficSpectrumColors: { start: "#10b981", mid: "#eab308", high: "#f97316", end: "#ef4444" },
+      },
+    });
+    expect(appleSnapshot.trafficSpectrumMode).toBe("apple");
+    expect("trafficSpectrumColors" in appleSnapshot).toBe(false);
+
+    const spectrumSnapshot = buildSiteThemeOptions({
+      ...base,
+      draftSettings: {
+        trafficSpectrumMode: "spectrum",
+        trafficSpectrumColors: { start: "#06b6d4", mid: "#8b5cf6", high: "#f97316", end: "#ef4444" },
+      },
+    });
+    expect(spectrumSnapshot.trafficSpectrumMode).toBe("spectrum");
+    expect(spectrumSnapshot.trafficSpectrumColors).toEqual({
+      start: "#06b6d4",
+      mid: "#8b5cf6",
+      high: "#f97316",
+      end: "#ef4444",
+    });
+  });
 });
