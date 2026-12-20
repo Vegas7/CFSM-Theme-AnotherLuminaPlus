@@ -199,6 +199,29 @@ export function speedRateColorFromBytes(bytesPerSec: number): string {
   return speedRateColor(formatByteRate(bytesPerSec).unit);
 }
 
+/**
+ * 方案 B 实时速率数字色：空闲（0 B/s）淡灰、常规活跃纯白/纯黑主色，仅 MB/s 以上突发亮暖橙/红。
+ */
+export function speedRateValueColor(unit: string, bytesPerSec?: number): string {
+  if (bytesPerSec != null && (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0)) {
+    return "var(--text-tertiary)";
+  }
+  switch (unit) {
+    case "MB/s":
+      return "var(--speed-high)";
+    case "GB/s":
+    case "TB/s":
+    case "PB/s":
+      return "var(--speed-max)";
+    case "B/s":
+      return bytesPerSec != null && bytesPerSec > 0 ? "var(--text-primary)" : "var(--text-tertiary)";
+    case "KB/s":
+      return "var(--text-primary)";
+    default:
+      return "var(--text-tertiary)";
+  }
+}
+
 export function resolveCustomLossColor(
   pct: number | null | undefined,
   thresholds?: PingLossThresholds,

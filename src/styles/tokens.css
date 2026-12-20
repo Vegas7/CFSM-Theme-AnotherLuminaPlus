@@ -72,7 +72,7 @@
   --speed-max: #ff3037;
 
   --traffic-up: #0071e3;
-  --traffic-down: #6e6e73;
+  --traffic-down: #0071e3;
   --status-online: #28965f;
   --status-offline: #86868b;
 
@@ -202,7 +202,7 @@
   --speed-max: #ff453a;
 
   --traffic-up: #2997ff;
-  --traffic-down: #a1a1a6;
+  --traffic-down: #2997ff;
   --status-online: #34a86e;
   --status-offline: #6e6e73;
 

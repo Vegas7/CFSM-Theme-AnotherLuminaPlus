@@ -9,7 +9,7 @@ function expireHeatColor(daysRemaining: number, warningDays: number): string {
   }
 
   if (warningDays <= 0 || daysRemaining > warningDays) {
-    return "var(--accent-500)";
+    return "var(--text-primary)";
   }
 
   if (daysRemaining <= CRITICAL_EXPIRY_DAYS) {

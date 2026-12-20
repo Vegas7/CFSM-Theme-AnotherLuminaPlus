@@ -25,7 +25,7 @@ import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
-import { resolveMetricPaint, speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import {
   healthBarSlotModel,
@@ -232,19 +232,19 @@ function MiniFlowRow({
   icon,
   value,
   unit,
-  color,
+  valueColor,
   title,
 }: {
   icon: ReactNode;
   value: string;
   unit?: string;
-  color?: string;
+  valueColor?: string;
   title: string;
 }) {
   return (
     <span
       className="mini-node-flow-row"
-      style={color ? { color } : undefined}
+      style={valueColor ? ({ "--mini-flow-value-color": valueColor } as CSSProperties) : undefined}
       title={title}
       aria-label={`${title} ${value}${unit ?? ""}`}
     >
@@ -275,14 +275,14 @@ function MiniFlow({
           icon={<ArrowUp size={12} strokeWidth={2.4} />}
           value={upRate.value}
           unit={upRate.unit}
-          color={speedRateColor(upRate.unit)}
+          valueColor={speedRateValueColor(upRate.unit, node.netUp)}
           title={t("实时上行")}
         />
         <MiniFlowRow
           icon={<ArrowDown size={12} strokeWidth={2.4} />}
           value={downRate.value}
           unit={downRate.unit}
-          color={speedRateColor(downRate.unit)}
+          valueColor={speedRateValueColor(downRate.unit, node.netDown)}
           title={t("实时下行")}
         />
       </div>

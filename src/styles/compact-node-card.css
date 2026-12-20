@@ -364,12 +364,18 @@
   min-width: max-content;
   align-items: center;
   justify-content: flex-end;
-  color: var(--accent-500);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 700;
   text-align: right;
   line-height: 1.15;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-node-traffic-uptime-label {
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .compact-node-traffic-body.has-uptime > .compact-node-traffic-value {
@@ -381,13 +387,18 @@
 .compact-node-traffic-value {
   min-width: 0;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font-size: 11px;
-  font-weight: 640;
+  font-weight: 600;
   text-align: right;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+.compact-node-traffic-used {
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .compact-node-info-tile {
@@ -430,20 +441,21 @@
 .compact-node-info-row-label {
   flex: 0 0 auto;
   gap: calc(4px - var(--ci-shrink) * 0.5px);
-  color: var(--compact-info-row-color, var(--compact-info-color));
+  color: var(--text-secondary);
 }
 
-/* 图标随小块一起收缩,以免前导字形挤占了数值的空间。 */
+/* 图标随小块一起收缩,以免前导字形挤占了数值的空间。方案 B：统一 Apple 蓝图标。 */
 .compact-node-info-row-label svg {
   flex: 0 0 auto;
   width: calc(12px - var(--ci-shrink) * 0.6px);
   height: calc(12px - var(--ci-shrink) * 0.6px);
+  color: var(--compact-info-icon-color, var(--compact-info-color, var(--accent-500)));
 }
 
 .compact-node-info-row-value {
   min-width: 0;
   overflow: hidden;
-  color: var(--compact-info-row-color, var(--text-primary));
+  color: var(--compact-info-value-color, var(--text-primary));
   font-size: calc(11.5px - var(--ci-shrink) * 0.6px);
   font-weight: 700;
   letter-spacing: calc(var(--ci-shrink) * -0.012em);

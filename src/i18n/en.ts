@@ -355,6 +355,7 @@ export const EN: Record<string, string> = {
   "半年付": "Semiannual",
   "年付": "Yearly",
   "{n}年付": "{n}-year",
+  "在线：": "Uptime: ",
   "在线：{value}": "Uptime: {value}",
   "{os} · 点击查看详情": "{os} · Click for details",
   "{name}，系统 {os}": "{name}, {os}",

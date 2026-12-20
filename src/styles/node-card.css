@@ -352,9 +352,18 @@
   letter-spacing: 0.01em;
 }
 
+.server-card-meta-label svg {
+  color: var(--accent-500);
+}
+
 .traffic-stat-foot {
   color: var(--text-secondary);
   font-size: 12px;
+}
+
+.traffic-stat-foot > .tabular {
+  color: var(--text-primary);
+  font-weight: 650;
 }
 
 .traffic-stat-total-label {
@@ -417,6 +426,11 @@
   font-weight: 560;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.traffic-quota-used {
+  color: var(--text-primary);
+  font-weight: 680;
 }
 
 .traffic-quota-track {

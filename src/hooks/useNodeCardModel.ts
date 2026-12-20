@@ -290,6 +290,8 @@ export function useNodeCardModel(
       fraction: trafficUsage.fraction,
       color: trafficColor,
       remainingLabel: trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.remaining),
+      usedLabel: trafficUsedLabel,
+      limitLabel: trafficLimitLabel,
       detail: `${trafficUsedLabel} / ${trafficLimitLabel}`,
       typeLabel: trafficTypeLabel(meta.traffic_limit_type),
     };

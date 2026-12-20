@@ -248,10 +248,11 @@
 .node-list-line-icon {
   flex: 0 0 auto;
   display: inline-flex;
-  opacity: 0.85;
+  color: var(--accent-500);
 }
 
 .node-list-line-value {
+  color: var(--text-primary);
   font-weight: 620;
   letter-spacing: -0.02em;
 }

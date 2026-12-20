@@ -8,7 +8,7 @@ import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { formatBytes } from "@/utils/format";
-import { resolveMetricPaint, resolveThresholdColor, speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
@@ -152,7 +152,7 @@ function ListGauge({
   );
 }
 
-// 一格两行的小堆叠(实时速率/在线到期共用):每行「值 + 可选单位」,可单独着色。
+// 一格两行的小堆叠(实时速率/在线到期共用):图标统一 Apple 蓝,数值默认主色或按语义着色。
 function StackLine({
   icon,
   value,
@@ -165,9 +165,9 @@ function StackLine({
   color?: string;
 }) {
   return (
-    <span className="node-list-line" style={color ? { color } : undefined}>
+    <span className="node-list-line">
       {icon && <span className="node-list-line-icon">{icon}</span>}
-      <span className="node-list-line-value tabular">
+      <span className="node-list-line-value tabular" style={color ? { color } : undefined}>
         {value}
         {unit && <small>{unit}</small>}
       </span>
@@ -404,13 +404,13 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
           icon={<ArrowUp size={11} strokeWidth={2.4} />}
           value={upRate.value}
           unit={upRate.unit}
-          color={speedRateColor(upRate.unit)}
+          color={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <StackLine
           icon={<ArrowDown size={11} strokeWidth={2.4} />}
           value={downRate.value}
           unit={downRate.unit}
-          color={speedRateColor(downRate.unit)}
+          color={speedRateValueColor(downRate.unit, node.netDown)}
         />
       </div>
 
@@ -449,7 +449,7 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
       </div>
 
       <div className="node-list-cell col-life node-list-stack">
-        <StackLine value={uptime.value} unit={uptime.unit} color="var(--progress-cpu)" />
+        <StackLine value={uptime.value} unit={uptime.unit} color="var(--text-primary)" />
         <StackLine value={expire.value} unit={expire.unit} color={expireColor} />
       </div>
     </Link>

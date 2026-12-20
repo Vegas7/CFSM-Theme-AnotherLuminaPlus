@@ -24,8 +24,10 @@ import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes } from "@/utils/format";
 import {
   resolveMetricPaint,
+  resolveThresholdColor,
   resolveTrafficQuotaColor,
   speedRateColor,
+  speedRateValueColor,
   trafficQuotaSegmentColor,
 } from "@/utils/metricTone";
 import { Flag } from "@/components/ui/Flag";
@@ -163,7 +165,9 @@ export const NodeCard = memo(function NodeCard({
           <NodeTrafficQuota
             litCount={trafficQuotaLitCount(traffic.fraction)}
             remainingLabel={traffic.remainingLabel}
-            detail={traffic.detail}
+            usedLabel={traffic.usedLabel}
+            limitLabel={traffic.limitLabel}
+            usedAlertColor={traffic.fraction >= 0.8 ? resolveThresholdColor(traffic.fraction) : undefined}
             typeLabel={traffic.typeLabel}
             quotaColor={quotaColor}
           />
@@ -174,13 +178,13 @@ export const NodeCard = memo(function NodeCard({
                 icon={<Network size={13} strokeWidth={2} />}
                 label={t("TCP 连接")}
                 value={node.connectionsTcp.toLocaleString()}
-                color="var(--progress-network)"
+                color="var(--text-primary)"
               />
               <FooterStat
                 icon={<Network size={13} strokeWidth={2} />}
                 label={t("UDP 连接")}
                 value={node.connectionsUdp.toLocaleString()}
-                color="var(--progress-network)"
+                color="var(--text-primary)"
               />
             </div>
           )}
@@ -363,6 +367,7 @@ function NodeTrafficSection({
         direction="上行"
         totalLabel="出站"
         rate={upRate}
+        rateBytes={node.netUp}
         // 本计费周期的用量（按重置日清零，和下面流量进度条同一口径），不是开机以来的累计。
         total={formatBytes(node.trafficUpMonthly)}
         samples={trafficTrend.up}
@@ -376,6 +381,7 @@ function NodeTrafficSection({
         direction="下行"
         totalLabel="入站"
         rate={downRate}
+        rateBytes={node.netDown}
         total={formatBytes(node.trafficDownMonthly)}
         samples={trafficTrend.down}
         live={isOnline}
@@ -422,13 +428,17 @@ function trafficQuotaLitCount(fraction: number) {
 const NodeTrafficQuota = memo(function NodeTrafficQuota({
   litCount,
   remainingLabel,
-  detail,
+  usedLabel,
+  limitLabel,
+  usedAlertColor,
   typeLabel,
   quotaColor,
 }: {
   litCount: number;
   remainingLabel: string;
-  detail: string;
+  usedLabel: string;
+  limitLabel: string;
+  usedAlertColor?: string;
   typeLabel: string;
   quotaColor: ReturnType<typeof resolveTrafficQuotaColor>;
 }) {
@@ -447,12 +457,20 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
           <Database
             size={13}
             strokeWidth={2}
-            style={quotaColor.kind === "solid" ? { color: quotaColor.color } : undefined}
+            style={{ color: quotaColor.kind === "solid" ? quotaColor.color : "var(--accent-500)" }}
           />
           <span>{t("剩余流量")}</span>
           <strong className="traffic-quota-remain">{remainingLabel}</strong>
         </span>
-        <span className="traffic-quota-usage">{detail}</span>
+        <span className="traffic-quota-usage">
+          <strong
+            className="traffic-quota-used"
+            style={usedAlertColor ? { color: usedAlertColor } : undefined}
+          >
+            {usedLabel}
+          </strong>
+          {` / ${limitLabel}`}
+        </span>
       </div>
       <div className="traffic-quota-track" aria-hidden>
         {(colors.length ? colors : TRAFFIC_QUOTA_SEGMENT_COLORS).map((color, i) => {
@@ -775,7 +793,7 @@ function NodeCardFooter({
           label={t("在线")}
           value={uptime.value}
           unit={uptime.unit}
-          color="var(--progress-cpu)"
+          color="var(--text-primary)"
         />
         <FooterStat
           icon={<Calendar size={13} strokeWidth={2} />}
@@ -809,6 +827,7 @@ function TrafficStat({
   direction,
   totalLabel,
   rate,
+  rateBytes,
   total,
   samples,
   live,
@@ -820,6 +839,7 @@ function TrafficStat({
   direction: "下行" | "上行";
   totalLabel: "入站" | "出站";
   rate: ByteRateDisplay;
+  rateBytes: number;
   total: string;
   samples: TrafficTrendSample[];
   live: boolean;
@@ -828,16 +848,17 @@ function TrafficStat({
   color: string;
   icon: ReactNode;
 }) {
-  // 按当前速率单位档取热力色:文字/圆点/实时点都随速度量级变色,图标仍用方向色(color)区分上下行。
+  // 方案 B：图标统一 Apple 蓝，标签中性灰，速率数字常规白/空闲灰/高突发橙红，脉冲圆点随速率量级着色。
   const speedColor = speedRateColor(rate.unit);
+  const valueColor = speedRateValueColor(rate.unit, rateBytes);
   return (
     <div className="traffic-stat">
       <div className="traffic-stat-head">
         <div className="traffic-stat-label">
           <span style={{ color }}>{icon}</span>
-          <span style={{ color: speedColor }}>{t(direction)}</span>
+          <span>{t(direction)}</span>
         </div>
-        <span className="traffic-stat-value tabular" style={{ color: speedColor }}>
+        <span className="traffic-stat-value tabular" style={{ color: valueColor }}>
           {rate.value}
           <span className="traffic-stat-unit">{rate.unit}</span>
         </span>

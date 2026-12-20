@@ -7,6 +7,7 @@ import {
   resolveTrafficQuotaColor,
   speedRateColor,
   speedRateColorFromBytes,
+  speedRateValueColor,
   trafficQuotaSegmentColor,
   trafficUsageColor,
 } from "@/utils/metricTone";
@@ -140,6 +141,14 @@ describe("speedRateColor", () => {
   it("speedRateColorFromBytes routes raw bytes/sec through the unit tier", () => {
     expect(speedRateColorFromBytes(0)).toBe("var(--speed-idle)");
     expect(speedRateColorFromBytes(5 * 1024 * 1024)).toBe("var(--speed-high)");
+  });
+
+  it("speedRateValueColor keeps normal active rates primary white/black, idle muted gray, and MB/s+ semantic alert", () => {
+    expect(speedRateValueColor("B/s", 0)).toBe("var(--text-tertiary)");
+    expect(speedRateValueColor("B/s", 512)).toBe("var(--text-primary)");
+    expect(speedRateValueColor("KB/s", 40_000)).toBe("var(--text-primary)");
+    expect(speedRateValueColor("MB/s", 10 * 1024 * 1024)).toBe("var(--speed-high)");
+    expect(speedRateValueColor("GB/s", 2 * 1024 * 1024 * 1024)).toBe("var(--speed-max)");
   });
 });
 

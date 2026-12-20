@@ -247,12 +247,13 @@
 .mini-node-flow-arrow {
   display: inline-flex;
   flex: 0 0 auto;
-  opacity: 0.9;
+  color: var(--accent-500);
 }
 
 .mini-node-flow-row strong {
   min-width: 0;
   overflow: hidden;
+  color: var(--mini-flow-value-color, var(--text-primary));
   font-size: 12.5px;
   font-weight: 680;
   letter-spacing: -0.02em;
