@@ -1555,23 +1555,17 @@
   box-shadow: none;
   position: relative;
   z-index: 1;
-  gap: 16px;
+  gap: 12px;
 }
 
-/* 下层服务器集群板块标题（顶部徽章与右侧操作按钮并排） */
+/* 方案 1：Apple Developer 紧凑双层标题栏（左侧标题与副标题，右侧齐底并排分组切换与排序） */
 .mao-section-header {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0 0 4px;
-  width: 100%;
-}
-
-.mao-section-top-row {
-  display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 16px;
+  margin: 0;
   width: 100%;
 }
 
@@ -1579,28 +1573,32 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
 }
 
 .mao-section-title-wrap {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .mao-section-title {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--text-primary);
   margin: 0;
 }
 
 .mao-section-sub {
-  font-size: 13px;
-  color: var(--text-tertiary);
+  font-size: 12.5px;
+  color: var(--text-secondary);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .overview-card {
@@ -2443,27 +2441,34 @@
   align-items: center;
   gap: 2px;
   overflow-x: auto;
+  scrollbar-width: none;
   border: 0;
-  border-radius: 999px;
-  background: var(--fill-secondary);
+  border-radius: 980px;
+  background: var(--surface-a);
   padding: 3px;
+  height: 32px;
   box-shadow: none;
+}
+
+.home-group-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .home-group-tabs button {
   display: inline-flex;
-  flex: 1 0 auto;
-  min-height: 28px;
+  flex: 0 0 auto;
+  height: 26px;
+  min-height: 26px;
   max-width: 240px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   border: 0;
-  border-radius: 999px;
+  border-radius: 980px;
   color: var(--text-secondary);
   padding: 0 13px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2579,27 +2584,27 @@
 }
 
 @media (max-width: 560px) {
-  .home-group-tabs {
-    width: 100%;
-    border-radius: 14px;
-  }
-
   .home-group-tabs button {
-    min-height: 30px;
-    max-width: 200px;
-    padding: 0 10px;
-    font-size: 11px;
+    max-width: 180px;
+    padding: 0 11px;
+    font-size: 11.5px;
   }
 }
 
-/* 地区筛选栏：流式胶囊标签组，去除多余内层厚重大框 */
+/* 地区筛选栏：紧跟标题栏下方，以 1px 发丝线区隔，去套娃轻量胶囊 */
 .home-region-bar {
-  margin-bottom: 8px;
+  margin: 0;
   padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.mao-section-header + .home-region-bar,
+.home-controls-bar + .home-region-bar {
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
 }
 
 .home-region-chips {
@@ -2615,14 +2620,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 28px;
   min-height: 28px;
-  padding: 0 11px;
+  padding: 0 10px;
   border: 0;
   border-radius: 980px;
   background: var(--surface-a);
   color: var(--text-secondary);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -2636,9 +2642,9 @@
 }
 
 .home-region-chip[data-active="true"] {
-  background: var(--accent-strong);
-  color: #ffffff;
-  font-weight: 600;
+  background: var(--accent-tint);
+  color: var(--accent-500);
+  font-weight: 650;
   box-shadow: none;
 }
 
@@ -2668,32 +2674,25 @@
   letter-spacing: 0.02em;
 }
 
-/* 数量角标:圆角小胶囊 */
+/* 去套娃数字计数：纯次要灰等宽数字，不再套内层小灰圆 */
 .home-region-chip-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--chip-bg);
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: color 160ms ease, opacity 160ms ease;
 }
 
 .home-region-chip[data-active="true"] .home-region-chip-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: var(--accent-500);
+  opacity: 0.85;
 }
 
 @media (max-width: 560px) {
   .home-region-chip {
+    height: 26px;
     min-height: 26px;
-    padding: 0 8px;
+    padding: 0 9px;
     font-size: 11px;
   }
 }
@@ -2704,30 +2703,27 @@
   padding-top: 0px;
 }
 
-/* 首页控件条复用卡片网格列定义：排序控件钉在最后一列；分组标签从第一列一直占到排序控件前
-   （没有排序控件时占满整行），标签多到整行放不下才横向滚动，而不是一列宽就开始滚。 */
+/* 未开启顶部总览时的独立控件条：分组居左、排序靠右。 */
 .home-controls-bar {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
 }
 
 .home-controls-bar .home-group-tabs {
-  grid-column: 1 / -1;
-  justify-self: start;
+  flex: 0 1 auto;
   max-width: 100%;
-}
-
-.home-controls-bar.has-sort .home-group-tabs {
-  grid-column: 1 / -2;
 }
 
 .home-sort {
   position: relative;
+  flex: 0 0 auto;
 }
 
 .home-controls-bar .home-sort {
-  grid-column: -2 / -1;
-  justify-self: end;
-  align-self: center;
+  margin-inline-start: auto;
 }
 
 .home-sort-trigger {
@@ -2780,23 +2776,21 @@
   color: var(--accent-500);
 }
 
-/* 移动端让分组与排序并排；分组可横向滚动，排序保持在右侧。 */
+/* 移动端让分组与排序齐平排在标题下方；分组可横向滚动，排序保持在右侧。 */
 @media (max-width: 768px) {
-  .home-controls-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .mao-section-header-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
+  .mao-section-header-actions .home-group-tabs,
   .home-controls-bar .home-group-tabs {
-    flex: 1 1 auto;
-    width: auto;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
+  .mao-section-header-actions .home-sort,
   .home-controls-bar .home-sort {
-    grid-column: auto;
-    align-self: auto;
     flex: 0 0 auto;
     margin-inline-start: auto;
   }

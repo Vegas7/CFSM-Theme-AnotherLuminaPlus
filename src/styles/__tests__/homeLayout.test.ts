@@ -229,4 +229,12 @@ describe("home responsive layout contracts", () => {
     expect(controlsSource).toContain("markHomeReturnTransition");
     expect(pageBackSource).toContain("markHomeReturnTransition");
   });
+
+  it("uses Option 1 Apple Developer compact cluster header with inline group/sort controls and flat hairline region pills", () => {
+    expect(nodeGridSource).not.toContain("mao-section-top-row");
+    expect(homeCss).toMatch(/\.mao-section-header\s*\{[^}]*align-items:\s*flex-end/);
+    expect(homeCss).toMatch(/\.mao-section-header \+ \.home-region-bar[\s\S]*border-top:\s*1px solid var\(--hairline\)/);
+    expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
+    expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
+  });
 });

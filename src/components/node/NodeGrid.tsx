@@ -10,7 +10,6 @@ import {
   Layers,
   Network,
   Pencil,
-  Server,
   Sparkles,
   Timer,
   X,
@@ -1123,20 +1122,10 @@ export function NodeGrid() {
       {cards}
     </div>
   );
-  // 迷你与列表档的控件栏借用小卡列宽，避免跟随密集内容列而被压窄。
-  const borrowControlsGrid = isMini || isList;
-  // 排序控件在这条栏里（没开顶部总览时）就占最后一列，分组标签只占到它前面；否则标签可占满整行。
-  const sortInControlsBar = !showHomeOverview && showHomeSort;
   const controlsWrapClassName = clsx(
-    borrowControlsGrid ? "grid gap-3" : gridWrapClassName,
-    "home-controls-bar mb-4",
-    sortInControlsBar && "has-sort",
+    "home-controls-bar",
+    showHomeSort && "has-sort",
   );
-  const controlsStyle = borrowControlsGrid
-    ? {
-      gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${GRID_LAYOUT.compact.minColumnWidth}px), 1fr))`,
-    }
-    : gridStyle;
 
   if (!themeSettings.isReady || !storeHydrated) {
     if (!nodeInfoError) return null;
@@ -1211,38 +1200,40 @@ export function NodeGrid() {
         className="mao-cluster-card"
         aria-label={t("服务器集群与监控列表")}
       >
-        {showHomeOverview && (
+        {showHomeOverview ? (
           <div className="mao-section-header">
-            <div className="mao-section-top-row">
-              <div className="mao-badge">
-                <Server size={12} className="text-(--text-primary)" />
-                <span>{t("服务器集群")}</span>
-              </div>
-              {showHomeSort && (
-                <div className="mao-section-header-actions">
-                  <HomeSortControl state={sort} />
-                </div>
-              )}
-            </div>
             <div className="mao-section-title-wrap">
               <h2 className="mao-section-title">{t("服务器矩阵与实时监控")}</h2>
               <p className="mao-section-sub">
                 {t("实时监控服务器负载、资源占用、网络吞吐与在线状态。")}
               </p>
             </div>
-          </div>
-        )}
-        {(sortInControlsBar || showGroupTabs) && (
-          <div className={controlsWrapClassName} style={controlsStyle}>
-            {showGroupTabs && (
-              <GroupTabs
-                groups={groupOptions}
-                selectedGroup={selectedGroup}
-                onSelectGroup={setSelectedGroup}
-              />
+            {(showGroupTabs || showHomeSort) && (
+              <div className="mao-section-header-actions">
+                {showGroupTabs && (
+                  <GroupTabs
+                    groups={groupOptions}
+                    selectedGroup={selectedGroup}
+                    onSelectGroup={setSelectedGroup}
+                  />
+                )}
+                {showHomeSort && <HomeSortControl state={sort} />}
+              </div>
             )}
-            {sortInControlsBar && <HomeSortControl state={sort} />}
           </div>
+        ) : (
+          (showGroupTabs || showHomeSort) && (
+            <div className={controlsWrapClassName}>
+              {showGroupTabs && (
+                <GroupTabs
+                  groups={groupOptions}
+                  selectedGroup={selectedGroup}
+                  onSelectGroup={setSelectedGroup}
+                />
+              )}
+              {showHomeSort && <HomeSortControl state={sort} />}
+            </div>
+          )
         )}
         {showRegionBar && (
           <RegionTabs
