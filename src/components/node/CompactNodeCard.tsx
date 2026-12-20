@@ -581,7 +581,7 @@ function CompactNodeInfoStrip({
       {showBilling && (
         <CompactInfoTile
           label={t("费用到期")}
-          color="var(--status-success)"
+          color="var(--accent-500)"
         >
           <CompactInfoRow
             icon={<Calendar size={12} strokeWidth={2.1} />}
@@ -593,7 +593,7 @@ function CompactNodeInfoStrip({
               icon={<CircleDollarSign size={12} strokeWidth={2.2} />}
               // 官方数据规范：0 或 -1 为免费，空白表示未设置（未设置时显示破折号或留空）。
               value={renewalPrice || (node.price === 0 || node.price === -1 ? t("免费") : "—")}
-              color={renewalPrice || node.price === 0 || node.price === -1 ? "var(--status-success)" : "var(--text-tertiary)"}
+              color={renewalPrice || node.price === 0 || node.price === -1 ? "var(--accent-500)" : "var(--text-tertiary)"}
             />
           ) : (
             <CompactInfoRow
@@ -630,10 +630,12 @@ function CompactTrafficBar({
   traffic,
   uptimeLabel,
   trafficHeatSpectrum,
+  trafficIconColor,
 }: {
   traffic: TrafficDisplay;
   uptimeLabel: string;
   trafficHeatSpectrum?: string;
+  trafficIconColor?: string;
 }) {
   // 用量非零但极小时,下限填充"一段的 TRAFFIC_SLIVER_RATIO"(段内一道细边),而不是整段——
   // 否则低用量节点(如 0.01%)会被夸张成快 5.6%。fraction 为 0 时保持全灭。
@@ -642,7 +644,7 @@ function CompactTrafficBar({
       ? Math.max(clamp01(traffic.fraction), TRAFFIC_SLIVER_RATIO / 18)
       : 0;
   const style = {
-    "--compact-gauge-color": traffic.color,
+    "--compact-gauge-color": trafficIconColor ?? traffic.color,
     "--compact-gauge-fill": `${fillFraction * 100}%`,
     ...(trafficHeatSpectrum ? { "--traffic-heat-spectrum": trafficHeatSpectrum } : {}),
   } as CSSProperties;
@@ -762,18 +764,23 @@ export const CompactNodeCard = memo(function CompactNodeCard({
   });
   const themeSettings = useThemeSettings();
   const trafficFraction = model.node ? model.traffic.fraction : 0;
+  const trafficQuota = useMemo(
+    () =>
+      resolveTrafficQuotaColor(
+        trafficFraction,
+        themeSettings.trafficSpectrumMode,
+        themeSettings.trafficSpectrumColors,
+      ),
+    [trafficFraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode],
+  );
   const trafficHeatSpectrum = useMemo(() => {
-    if (themeSettings.trafficSpectrumMode === "spectrum") {
+    if (trafficQuota.kind === "spectrum") {
       return buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors);
     }
-    const quota = resolveTrafficQuotaColor(
-      trafficFraction,
-      "apple",
-      themeSettings.trafficSpectrumColors,
-    );
-    const solid = quota.kind === "solid" ? quota.color : "var(--accent-500)";
-    return `linear-gradient(to right, ${solid}, ${solid})`;
-  }, [trafficFraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode]);
+    return `linear-gradient(to right, ${trafficQuota.color}, ${trafficQuota.color})`;
+  }, [trafficQuota, themeSettings.trafficSpectrumColors]);
+  const trafficIconColor =
+    trafficQuota.kind === "solid" ? trafficQuota.color : undefined;
 
   if (!model.node) {
     return <div className="compact-node-card animate-pulse" aria-busy />;
@@ -841,6 +848,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         traffic={traffic}
         uptimeLabel={uptimeLabel}
         trafficHeatSpectrum={trafficHeatSpectrum}
+        trafficIconColor={trafficIconColor}
       />
       {homepagePingLines.length > 0 ? (
         <MultiPingStatus

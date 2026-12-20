@@ -283,7 +283,7 @@ export function useNodeCardModel(
     //（"剩余 ∞" + "2.73 GB / ∞"）。
     const trafficLimitLabel = trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.limit);
     const trafficColor = trafficUsage.unlimited
-      ? "var(--status-success)"
+      ? "var(--accent-500)"
       : trafficUsageColor(trafficUsage.fraction);
     const traffic: TrafficDisplay = {
       fraction: trafficUsage.fraction,

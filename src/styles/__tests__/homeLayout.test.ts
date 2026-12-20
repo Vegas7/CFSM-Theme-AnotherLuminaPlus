@@ -15,6 +15,7 @@ const canvasStripSource = readFileSync(
 const surfaceCss = readFileSync(new URL("../surface.css", import.meta.url), "utf8");
 const siteFooterCss = readFileSync(new URL("../site-footer.css", import.meta.url), "utf8");
 const nodeCardCss = readFileSync(new URL("../node-card.css", import.meta.url), "utf8");
+const compactNodeCss = readFileSync(new URL("../compact-node-card.css", import.meta.url), "utf8");
 const nodeListCss = readFileSync(new URL("../node-list.css", import.meta.url), "utf8");
 const miniNodeCss = readFileSync(new URL("../mini-node-card.css", import.meta.url), "utf8");
 const nodeCardSource = readFileSync(new URL("../../components/node/NodeCard.tsx", import.meta.url), "utf8");
@@ -179,5 +180,11 @@ describe("home responsive layout contracts", () => {
     expect(indexCss).toContain("var(--nav-bg)");
     expect(controlsSource).not.toContain("跟随系统");
     expect(controlsSource).not.toContain("Monitor");
+  });
+
+  it("uses Apple Blue instead of green for compact card uptime, billing price, and traffic icon", () => {
+    expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime\s*\{[^}]*color:\s*var\(--accent-500\)/);
+    expect(compactCardSource).not.toContain('color="var(--status-success)"');
+    expect(compactCardSource).not.toContain('"var(--status-success)"');
   });
 });

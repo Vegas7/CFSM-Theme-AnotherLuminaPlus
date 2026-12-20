@@ -444,7 +444,11 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
     >
       <div className="traffic-quota-head">
         <span className="traffic-quota-label">
-          <Database size={13} strokeWidth={2} />
+          <Database
+            size={13}
+            strokeWidth={2}
+            style={quotaColor.kind === "solid" ? { color: quotaColor.color } : undefined}
+          />
           <span>{t("剩余流量")}</span>
           <strong className="traffic-quota-remain">{remainingLabel}</strong>
         </span>
