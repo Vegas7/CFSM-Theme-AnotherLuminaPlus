@@ -70,6 +70,7 @@ export function useNodeCardModel(
     pingLatencyColors,
     pingLossThresholds,
     pingLossColors,
+    renewalReminderDays,
   } = useThemeSettings();
   const { isPriceVisible } = usePriceVisibility();
   // 后端关掉「输出首页详细 ping/loss」时那三条线一条数据都没有，直接回退单线路，
@@ -208,7 +209,7 @@ export function useNodeCardModel(
       compactFooterTags,
       subtitle: joinDisplayParts(subtitleParts),
       expire: formatExpireDays(meta.expired_at, now),
-      expireColor: getExpireTextColor(meta.expired_at, now),
+      expireColor: getExpireTextColor(meta.expired_at, now, renewalReminderDays),
       // 「卡片显示价格」只作用于大卡片（NodeCard 自己收敛）；小卡片等布局照旧显示，
       // 未填价格显示「免费」。
       // 价格标签受「向访客公开价格与资产」配置及管理员临时隐藏切换管辖。
@@ -219,7 +220,7 @@ export function useNodeCardModel(
       loadBaseline: meta.cpu_cores > 0 ? meta.cpu_cores : 4,
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
-  }, [meta, now, showCardGroup, showCardPrice, isPriceVisible, lang]);
+  }, [meta, now, showCardGroup, showCardPrice, isPriceVisible, renewalReminderDays, lang]);
 
   // ping 派生的颜色只在 ping item 变化时才变。
   const pingModel = useMemo(

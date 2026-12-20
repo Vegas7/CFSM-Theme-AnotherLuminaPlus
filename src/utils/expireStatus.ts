@@ -1,19 +1,30 @@
 import { getExpireDaysRemaining } from "@/utils/format";
+import { DEFAULT_RENEWAL_REMINDER_DAYS } from "@/utils/renewalReminder";
 
-function expireHeatColor(daysRemaining: number): string {
-  if (daysRemaining <= 7) {
+const CRITICAL_EXPIRY_DAYS = 3;
+
+function expireHeatColor(daysRemaining: number, warningDays: number): string {
+  if (daysRemaining < 0) {
     return "var(--status-error)";
   }
 
-  if (daysRemaining <= 30) {
-    return "var(--status-warning)";
+  if (warningDays <= 0 || daysRemaining > warningDays) {
+    return "var(--accent-500)";
   }
 
-  return "var(--accent-500)";
+  if (daysRemaining <= CRITICAL_EXPIRY_DAYS) {
+    return "var(--status-error)";
+  }
+
+  return "var(--status-warning)";
 }
 
-export function getExpireTextColor(iso: string | null | undefined, now = Date.now()): string {
+export function getExpireTextColor(
+  iso: string | null | undefined,
+  now = Date.now(),
+  warningDays = DEFAULT_RENEWAL_REMINDER_DAYS,
+): string {
   const daysRemaining = getExpireDaysRemaining(iso, now);
   if (daysRemaining == null) return "var(--text-tertiary)";
-  return expireHeatColor(daysRemaining);
+  return expireHeatColor(daysRemaining, warningDays);
 }
