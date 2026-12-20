@@ -187,4 +187,12 @@ describe("home responsive layout contracts", () => {
     expect(compactCardSource).not.toContain('color="var(--status-success)"');
     expect(compactCardSource).not.toContain('"var(--status-success)"');
   });
+
+  it("styles .instance-page-back as a borderless Apple pill and applies Option A soft emerald tokens", () => {
+    expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*border-radius:\s*980px/);
+    expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*background:\s*var\(--surface-a\)/);
+    expect(tokensCss).toContain("--status-success: #28965f;");
+    expect(tokensCss).toContain("--status-success: #34a86e;");
+    expect(tokensCss).toContain("--latency-good: #5cb88a;");
+  });
 });

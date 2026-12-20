@@ -1595,13 +1595,28 @@
   display: inline-flex;
   width: fit-content;
   align-items: center;
-  gap: 0.35rem;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px 0 10px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--surface-a);
   color: var(--text-secondary);
-  font-size: 13px;
-  transition: color 160ms ease;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 .instance-page-back:hover {
+  background: var(--hover-bg-a);
   color: var(--text-primary);
+}
+.theme-topbar .instance-page-back {
+  background: var(--ctrl-bg);
+}
+.theme-topbar .instance-page-back:hover {
+  background: var(--ctrl-hover);
 }
 
 .instance-panel {

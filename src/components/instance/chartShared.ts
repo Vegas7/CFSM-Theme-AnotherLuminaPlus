@@ -8,7 +8,7 @@ export const CHART_PALETTE = {
   cpu: "#0071e3",
   memory: "#5856d6",
   disk: "#ff9500",
-  success: "#34c759",
+  success: "#34a86e",
   warning: "#ff9f0a",
 } as const;
 

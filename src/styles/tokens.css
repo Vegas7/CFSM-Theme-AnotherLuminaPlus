@@ -51,16 +51,16 @@
     oklch(0.6 0.22 27) 100%
   );
 
-  --status-success: #03a10e;
+  --status-success: #28965f;
   --status-warning: #f56300;
   --status-error: #ff3037;
   --status-info: #0071e3;
 
-  --latency-excellent: #03a10e;
-  --latency-good: #65a30d;
-  --latency-moderate: #ca8a04;
-  --latency-elevated: #f56300;
-  --latency-critical: #ff3037;
+  --latency-excellent: #28965f;
+  --latency-good: #48a678;
+  --latency-moderate: #c48e24;
+  --latency-elevated: #d96b1f;
+  --latency-critical: #dc363c;
 
   --accent-500: #0071e3;
   --accent-strong: #0066cc;
@@ -73,7 +73,7 @@
 
   --traffic-up: #0071e3;
   --traffic-down: #6e6e73;
-  --status-online: #03a10e;
+  --status-online: #28965f;
   --status-offline: #86868b;
 
   /* 档位 1 去装饰彩：所有卡片自定义标签默认收敛为无边框中性浅灰胶囊。 */
@@ -181,16 +181,16 @@
   --progress-network: #2997ff;
   --progress-load: #2997ff;
 
-  --status-success: #30d158;
+  --status-success: #34a86e;
   --status-warning: #ff9f0a;
   --status-error: #ff453a;
   --status-info: #2997ff;
 
-  --latency-excellent: #30d158;
-  --latency-good: #84cc16;
-  --latency-moderate: #eab308;
-  --latency-elevated: #ff9f0a;
-  --latency-critical: #ff453a;
+  --latency-excellent: #34a86e;
+  --latency-good: #5cb88a;
+  --latency-moderate: #d9a441;
+  --latency-elevated: #e8833a;
+  --latency-critical: #e5484d;
 
   --accent-500: #2997ff;
   --accent-strong: #0071e3;
@@ -203,7 +203,7 @@
 
   --traffic-up: #2997ff;
   --traffic-down: #a1a1a6;
-  --status-online: #30d158;
+  --status-online: #34a86e;
   --status-offline: #6e6e73;
 
   --tag-neutral-bg: rgba(255, 255, 255, 0.075);

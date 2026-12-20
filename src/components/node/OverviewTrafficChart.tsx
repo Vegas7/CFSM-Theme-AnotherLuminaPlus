@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePreferences } from "@/hooks/usePreferences";
 import { formatByteRate, formatByteRateLabel } from "@/utils/format";
 import { t } from "@/i18n";
 
@@ -421,6 +422,8 @@ export function OverviewTrafficChart({
   netUp: number;
   netDown: number;
 }) {
+  const { resolvedAppearance } = usePreferences();
+  const isDark = resolvedAppearance === "dark";
   const totalRate = formatByteRate(netUp + netDown);
 
   return (
@@ -441,19 +444,19 @@ export function OverviewTrafficChart({
           title={t("上行网络")}
           direction="up"
           rate={netUp}
-          color="#3b82f6"
-          gradientTop="rgba(59, 130, 246, 0.22)"
-          gradientBottom="rgba(59, 130, 246, 0.01)"
-          haloRgba="rgba(59, 130, 246, 0.25)"
+          color={isDark ? "#2997ff" : "#0071e3"}
+          gradientTop={isDark ? "rgba(41, 151, 255, 0.22)" : "rgba(0, 113, 227, 0.18)"}
+          gradientBottom={isDark ? "rgba(41, 151, 255, 0.01)" : "rgba(0, 113, 227, 0.01)"}
+          haloRgba={isDark ? "rgba(41, 151, 255, 0.25)" : "rgba(0, 113, 227, 0.22)"}
         />
         <SingleTrafficCard
           title={t("下行网络")}
           direction="down"
           rate={netDown}
-          color="#2f9e65"
-          gradientTop="rgba(47, 158, 101, 0.22)"
-          gradientBottom="rgba(47, 158, 101, 0.01)"
-          haloRgba="rgba(47, 158, 101, 0.25)"
+          color={isDark ? "#34a86e" : "#28965f"}
+          gradientTop={isDark ? "rgba(52, 168, 110, 0.22)" : "rgba(40, 150, 95, 0.18)"}
+          gradientBottom={isDark ? "rgba(52, 168, 110, 0.01)" : "rgba(40, 150, 95, 0.01)"}
+          haloRgba={isDark ? "rgba(52, 168, 110, 0.25)" : "rgba(40, 150, 95, 0.22)"}
         />
       </div>
     </div>

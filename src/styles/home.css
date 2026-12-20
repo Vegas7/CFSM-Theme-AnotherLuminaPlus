@@ -1167,24 +1167,13 @@
 
 .mao-tooltip-status.is-idle,
 .mao-tooltip-status.is-healthy {
-  background: rgba(16, 185, 129, 0.15);
-  color: #059669;
-}
-
-:root[data-appearance="dark"] .mao-tooltip-status.is-idle,
-:root[data-appearance="dark"] .mao-tooltip-status.is-healthy {
-  background: rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  color: var(--status-success);
 }
 
 .mao-tooltip-status.is-active {
-  background: rgba(16, 185, 129, 0.22);
-  color: #047857;
-}
-
-:root[data-appearance="dark"] .mao-tooltip-status.is-active {
-  background: rgba(5, 223, 114, 0.22);
-  color: #00ff66;
+  background: color-mix(in srgb, var(--status-success) 18%, transparent);
+  color: var(--status-success);
 }
 
 .mao-tooltip-status.is-warning {
@@ -1300,15 +1289,15 @@
 }
 
 .mao-legend-box.is-low-load {
-  background: #34d399;
+  background: #5cb88a;
 }
 
 .mao-legend-box.is-medium-load {
-  background: #10b981;
+  background: var(--status-success);
 }
 
 .mao-legend-box.is-high-load {
-  background: #f59e0b;
+  background: var(--status-warning);
 }
 
 .server-card.is-highlight-target,

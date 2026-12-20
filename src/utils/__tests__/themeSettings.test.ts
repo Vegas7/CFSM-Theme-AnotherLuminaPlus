@@ -242,4 +242,43 @@ describe("Apple redesign settings migration & legacy SAO cleanup", () => {
     expect(STATUS_BAR_PRESETS[0]?.id).toBe("apple");
     expect(STATUS_BAR_PRESETS.map((p) => p.id)).toEqual(["apple", "classic", "icefire", "marine"]);
   });
+
+  it("auto-upgrades legacy default ping latency/loss colors in apple mode without touching explicit spectrum or custom colors", () => {
+    const migrated = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+      pingLossColors: { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
+    });
+    expect(migrated.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migrated.pingLatencyColors.good).toBe("#5cb88a");
+    expect(migrated.pingLossColors.zero).toBe("#34a86e");
+
+    const explicitClassic = normalizeThemeSettings({
+      trafficSpectrumMode: "spectrum",
+      pingLatencyColors: {
+        excellent: "#10b981",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+    });
+    expect(explicitClassic.pingLatencyColors.excellent).toBe("#10b981");
+
+    const custom = normalizeThemeSettings({
+      pingLatencyColors: {
+        excellent: "#00aa88",
+        good: "#84cc16",
+        moderate: "#eab308",
+        elevated: "#f97316",
+        critical: "#ef4444",
+      },
+    });
+    expect(custom.pingLatencyColors.excellent).toBe("#00aa88");
+  });
 });
