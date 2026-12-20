@@ -68,6 +68,7 @@ import {
   saveLocalThemeSettings,
 } from "@/services/themeSettingsStore";
 import { copyText } from "@/utils/clipboard";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import type {
   MatrixBootEffect,
   NodeInfo,
@@ -1004,6 +1005,10 @@ export function ThemeManage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    markHomeReturnTransition();
+  }, []);
+
   // 右上角悬浮气泡 Toast（fixed 脱离文档流，0 挤动页面布局，3 秒自动淡出）
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1617,7 +1622,11 @@ export function ThemeManage() {
           >
             {t("重试")}
           </button>
-          <Link to="/" className="theme-manage-button px-4 py-2 text-[13px] font-medium">
+          <Link
+            to="/"
+            className="theme-manage-button px-4 py-2 text-[13px] font-medium"
+            onClick={markHomeReturnTransition}
+          >
             {t("返回首页")}
           </Link>
         </div>
@@ -1629,7 +1638,7 @@ export function ThemeManage() {
   const acquiredAtMax = localDateInputMax();
 
   return (
-    <div className="theme-manage flex flex-col gap-5 py-2">
+    <div className="theme-manage instance-page-enter flex flex-col gap-5 py-2">
       {/* 右上角悬浮气泡 Toast（fixed 绝对定位，绝不挤压页面任何布局，3秒自动淡出） */}
       {toastMessage && (
         <div
@@ -1654,7 +1663,11 @@ export function ThemeManage() {
       )}
 
       <header className="theme-topbar">
-        <Link to="/" className="instance-page-back theme-topbar-back">
+        <Link
+          to="/"
+          className="instance-page-back theme-topbar-back"
+          onClick={markHomeReturnTransition}
+        >
           <ArrowLeft size={14} />
           <span>{t("返回首页")}</span>
         </Link>

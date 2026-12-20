@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { FloatingControls } from "@/components/shell/FloatingControls";
 import { useSideColumn } from "@/hooks/useSideColumn";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t } from "@/i18n";
 
 /**
@@ -25,7 +26,7 @@ export function PageBack({
   }
 
   return (
-    <Link to="/" className="instance-page-back">
+    <Link to="/" className="instance-page-back" onClick={markHomeReturnTransition}>
       <ChevronLeft size={14} />
       {t("返回")}
     </Link>

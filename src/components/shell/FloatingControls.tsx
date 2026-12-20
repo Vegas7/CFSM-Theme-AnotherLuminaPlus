@@ -31,6 +31,7 @@ import {
   columnVisibleCount,
 } from "@/utils/duoSideColumn";
 import { getAdminUrl } from "@/services/cfsm/config";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { setLang, useLang } from "@/i18n";
 import type { NodeViewMode } from "@/utils/themeSettings";
 import { clsx } from "clsx";
@@ -411,6 +412,9 @@ export function FloatingControls({
               aria-label={t("返回")}
               title={t("返回")}
               className="control-button floating-controls-back grid h-9 w-9 place-items-center"
+              onClick={() => {
+                if (backTo === "/") markHomeReturnTransition();
+              }}
             >
               <ChevronLeft size={16} />
             </Link>

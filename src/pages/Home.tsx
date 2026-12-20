@@ -25,10 +25,10 @@ function HomeDashboard() {
   const homeReady = themeSettings.isReady && storeHydrated;
 
   useEffect(() => {
-    if (animateReturn) {
+    if (animateReturn && homeReady) {
       clearHomeReturnTransition();
     }
-  }, [animateReturn]);
+  }, [animateReturn, homeReady]);
 
   useEffect(() => {
     document.body.classList.toggle("is-nav-controls-expanded", controlsExpanded);
@@ -42,7 +42,7 @@ function HomeDashboard() {
       className={`home-dashboard relative${controlsExpanded ? " is-controls-expanded" : ""}`}
     >
       {homeReady && <FloatingControls onExpandedChange={setControlsExpanded} />}
-      <div className={animateReturn ? "page-return-enter" : undefined}>
+      <div className={animateReturn && homeReady ? "page-return-enter" : undefined}>
         <NodeGrid />
         <SiteFooter />
       </div>

@@ -200,12 +200,20 @@ describe("home responsive layout contracts", () => {
   });
 
   it("applies compositor-only Apple Crisp Lift enter/return transitions respecting reduced motion", () => {
+    const pageBackSource = readFileSync(
+      new URL("../../components/shell/PageBack.tsx", import.meta.url),
+      "utf8",
+    );
     expect(surfaceCss).toContain("@keyframes apple-crisp-lift-in");
     expect(surfaceCss).toContain("@keyframes apple-crisp-lift-return");
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-return-slide");
     expect(surfaceCss).toContain(".instance-page-enter");
-    expect(surfaceCss).toContain(".page-return-enter");
-    expect(surfaceCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.instance-page-enter/);
+    expect(surfaceCss).toContain(".page-return-enter > .mao-dashboard-hero");
+    expect(surfaceCss).toContain(".page-return-enter > .mao-cluster-card");
+    expect(surfaceCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.instance-page-enter[\s\S]*\.page-return-enter > \*/);
     expect(instanceSource).toContain("instance-page-enter");
     expect(homeSource).toContain("page-return-enter");
+    expect(controlsSource).toContain("markHomeReturnTransition");
+    expect(pageBackSource).toContain("markHomeReturnTransition");
   });
 });

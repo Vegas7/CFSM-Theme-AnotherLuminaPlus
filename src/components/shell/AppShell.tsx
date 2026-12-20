@@ -14,6 +14,7 @@ import { useMetricColorsSync } from "@/hooks/useMetricColors";
 import { useNodeStoreStatus } from "@/hooks/useNode";
 import { getAdminUrl } from "@/services/cfsm/config";
 import { HomeSkeleton } from "./HomeSkeleton";
+import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 export function AppShell() {
   useLang();
@@ -85,6 +86,7 @@ export function AppShell() {
     }
     if (!isHomeDashboard) {
       pendingHomeScrollRef.current = true;
+      markHomeReturnTransition();
       return;
     }
     // 已经在首页：路由不会变，改成滚回顶部，链接始终有反馈
