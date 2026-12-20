@@ -2553,3 +2553,51 @@
   }
 
 }
+
+/* Apple Crisp Lift：点击卡片进入详情 / 返回首页的轻量级合成层过渡
+ * 只动画 transform + opacity，零路由阻塞；animation-fill-mode 使用 backwards，
+ * 播完立刻释放 transform，不留 GPU 常驻层，也不会把下拉菜单或 fixed 元素困进局部包含块。 */
+@keyframes apple-crisp-lift-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes apple-crisp-lift-return {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.instance-page-enter > :nth-child(1) {
+  animation: apple-crisp-lift-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.instance-page-enter > :nth-child(2) {
+  animation: apple-crisp-lift-in 220ms cubic-bezier(0.22, 1, 0.36, 1) 30ms backwards;
+}
+
+.instance-page-enter > :nth-child(n + 3) {
+  animation: apple-crisp-lift-in 230ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+}
+
+.page-return-enter {
+  animation: apple-crisp-lift-return 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instance-page-enter > *,
+  .page-return-enter {
+    animation: none !important;
+  }
+}

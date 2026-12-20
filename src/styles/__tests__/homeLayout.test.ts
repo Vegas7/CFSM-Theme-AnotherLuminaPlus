@@ -44,6 +44,7 @@ const appShellSource = readFileSync(
   "utf8",
 );
 const routerSource = readFileSync(new URL("../../router.tsx", import.meta.url), "utf8");
+const instanceSource = readFileSync(new URL("../../pages/Instance.tsx", import.meta.url), "utf8");
 
 describe("home responsive layout contracts", () => {
   it("uses an explicit expanded state through tablet widths without :has()", () => {
@@ -196,5 +197,15 @@ describe("home responsive layout contracts", () => {
     expect(tokensCss).toContain("--latency-good: #5cb88a;");
     expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
     expect(miniSource).toContain("latencyColors: pingLatencyColors");
+  });
+
+  it("applies compositor-only Apple Crisp Lift enter/return transitions respecting reduced motion", () => {
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-in");
+    expect(surfaceCss).toContain("@keyframes apple-crisp-lift-return");
+    expect(surfaceCss).toContain(".instance-page-enter");
+    expect(surfaceCss).toContain(".page-return-enter");
+    expect(surfaceCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.instance-page-enter/);
+    expect(instanceSource).toContain("instance-page-enter");
+    expect(homeSource).toContain("page-return-enter");
   });
 });

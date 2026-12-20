@@ -824,3 +824,27 @@
 .mini-node-card:not(.is-offline) .node-card-head:hover:not(:has([data-detail-click="off"]:hover)) .mini-node-title {
   color: var(--progress-cpu);
 }
+
+/* 桌面端点击卡片可点头部时给一个极克制的按下回弹（仅合成层 transform，不干扰触摸滑动或延迟条点击） */
+@media (any-hover: hover) {
+  .server-card,
+  .compact-node-card,
+  .mini-node-card {
+    transition: background-color 180ms ease, transform 90ms ease;
+  }
+
+  .server-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))),
+  .compact-node-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))),
+  .mini-node-card:has(.node-card-head:active:not(:has([data-detail-click="off"]:active))) {
+    transform: scale(0.988);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-card,
+  .compact-node-card,
+  .mini-node-card {
+    transition: background-color 180ms ease;
+    transform: none !important;
+  }
+}

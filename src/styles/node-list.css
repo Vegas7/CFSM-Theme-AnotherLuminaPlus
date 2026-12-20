@@ -47,6 +47,25 @@
   background: color-mix(in srgb, var(--hover-bg-a) 72%, var(--surface-a));
 }
 
+@media (any-hover: hover) {
+  .node-list-row:not(.node-list-head) {
+    transition:
+      border-color 160ms ease,
+      background 160ms ease,
+      transform 90ms ease;
+  }
+
+  .node-list-row:not(.node-list-head):active {
+    transform: scale(0.996);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-list-row:not(.node-list-head):active {
+    transform: none;
+  }
+}
+
 .node-list-row:not(.node-list-head):focus-visible {
   position: relative;
   z-index: 1;
