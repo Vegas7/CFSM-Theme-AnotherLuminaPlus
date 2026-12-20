@@ -598,7 +598,7 @@ function HomeOverviewCards({
           <div className="mao-progress-head">
             <div className="mao-progress-title-wrap">
               <h3 className="mao-progress-title">
-                <Activity size={17} className="text-(--text-primary)" />
+                <Activity size={17} className="text-(--accent-500)" />
                 <span>{t("集群状态")}</span>
               </h3>
               <p className="mao-progress-subtitle">

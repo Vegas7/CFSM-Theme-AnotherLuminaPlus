@@ -471,7 +471,7 @@
   min-width: 0;
 }
 
-/* 档位 1 去彩：浅/深色统一为纯中性次要矢量图标，无 HUD 发光框 */
+/* 方案 B 色彩层级：顶部总览卡图标统一 Apple 蓝，无 HUD 发光框 */
 .mao-stat-icon-hud {
   display: inline-flex;
   align-items: center;
@@ -484,7 +484,7 @@
   height: auto;
   min-width: 0;
   border-radius: 0;
-  color: var(--text-secondary);
+  color: var(--accent-500);
   transition: color 180ms ease;
 }
 
@@ -511,6 +511,7 @@
 
 .mao-stat-action:hover {
   opacity: 1;
+  color: var(--accent-500);
 }
 
 .mao-stat-value {
