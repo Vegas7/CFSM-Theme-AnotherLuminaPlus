@@ -23,8 +23,9 @@ import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { MetricDetailTip, useMetricDetailTip } from "./MetricDetailTip";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
+import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
-import { speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, speedRateColor } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import {
   healthBarSlotModel,
@@ -168,6 +169,10 @@ function MiniVitals({
   node: MiniNode;
   loadFraction: number;
 }) {
+  const overriddenColors = useOverriddenMetricColors();
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
   return (
     <div className="mini-node-vitals">
       <MiniMetricBar
@@ -176,8 +181,8 @@ function MiniVitals({
         valueText={node.cpuPct.toFixed(node.cpuPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={node.cpuPct / 100}
-        paint="var(--progress-cpu)"
+        fraction={cpuFrac}
+        paint={resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"))}
       />
       <MiniMetricBar
         icon={<MemoryStick size={12} strokeWidth={2} />}
@@ -185,8 +190,8 @@ function MiniVitals({
         valueText={node.ramPct.toFixed(node.ramPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
-        paint="var(--progress-memory)"
+        fraction={ramFrac}
+        paint={resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"))}
       />
       <MiniMetricBar
         icon={<HardDrive size={12} strokeWidth={2} />}
@@ -194,8 +199,8 @@ function MiniVitals({
         valueText={node.diskPct.toFixed(node.diskPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
-        paint="var(--progress-disk)"
+        fraction={diskFrac}
+        paint={resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"))}
       />
       <MiniMetricBar
         icon={<Gauge size={12} strokeWidth={2} />}
@@ -203,7 +208,7 @@ function MiniVitals({
         valueText={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
-        paint="var(--progress-load)"
+        paint={resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"))}
       />
     </div>
   );

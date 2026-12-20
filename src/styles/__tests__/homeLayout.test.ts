@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 const homeCss = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 const surfaceCss = readFileSync(new URL("../surface.css", import.meta.url), "utf8");
 const siteFooterCss = readFileSync(new URL("../site-footer.css", import.meta.url), "utf8");
+const nodeCardCss = readFileSync(new URL("../node-card.css", import.meta.url), "utf8");
+const nodeListCss = readFileSync(new URL("../node-list.css", import.meta.url), "utf8");
+const miniNodeCss = readFileSync(new URL("../mini-node-card.css", import.meta.url), "utf8");
+const nodeCardSource = readFileSync(new URL("../../components/node/NodeCard.tsx", import.meta.url), "utf8");
+const compactCardSource = readFileSync(new URL("../../components/node/CompactNodeCard.tsx", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../../pages/Home.tsx", import.meta.url), "utf8");
 const controlsSource = readFileSync(
   new URL("../../components/shell/FloatingControls.tsx", import.meta.url),
@@ -121,5 +126,17 @@ describe("home responsive layout contracts", () => {
     expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*overflow:\s*hidden/);
     expect(homeCss).toMatch(/\.mao-stat-card\.is-popover-open\s*\{[^}]*overflow:\s*visible/);
     expect(homeCss).toMatch(/\.dia-text-reveal-container\s*\{[^}]*max-width:\s*100%/);
+  });
+
+  it("enforces borderless Apple styling and Tier 1 threshold coloring across all node views", () => {
+    expect(nodeCardCss).toMatch(/\.server-card,\s*\.compact-node-card,\s*\.mini-node-card\s*\{[^}]*border:\s*0/);
+    expect(nodeCardCss).toMatch(/\.server-card,\s*\.compact-node-card,\s*\.mini-node-card\s*\{[^}]*border-radius:\s*18px/);
+    expect(nodeCardCss).toMatch(/\.ip-stack-badge\s*\{[^}]*border:\s*0/);
+    expect(nodeListCss).toMatch(/\.node-list\s*\{[^}]*border:\s*0/);
+    expect(miniNodeCss).toMatch(/\.mini-node-price-tag\s*\{[^}]*border:\s*0/);
+    expect(nodeCardSource).toContain("resolveMetricPaint");
+    expect(nodeCardSource).toContain("resolveTrafficQuotaColor");
+    expect(compactCardSource).toContain("resolveMetricPaint");
+    expect(compactCardSource).toContain("resolveTrafficQuotaColor");
   });
 });

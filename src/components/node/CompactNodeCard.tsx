@@ -20,9 +20,16 @@ import { clsx } from "clsx";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
+import { useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes } from "@/utils/format";
-import { buildTrafficHeatSpectrum, speedRateColor, speedRateColorFromBytes } from "@/utils/metricTone";
+import {
+  buildTrafficHeatSpectrum,
+  resolveMetricPaint,
+  resolveTrafficQuotaColor,
+  speedRateColor,
+  speedRateColorFromBytes,
+} from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import { PingSparklineChart } from "./PingSparkline";
@@ -435,10 +442,15 @@ function CompactNodeChips({
 function CompactNodeVitals({
   node,
   loadFraction,
+  overriddenColors,
 }: {
   node: CompactNode;
   loadFraction: number;
+  overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
   return (
     <div className="compact-node-vitals">
       <CompactGauge
@@ -446,24 +458,24 @@ function CompactNodeVitals({
         label="CPU"
         value={formatCompactPercent(node.cpuPct)}
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={node.cpuPct / 100}
-        color="var(--progress-cpu)"
+        fraction={cpuFrac}
+        color={resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"))}
       />
       <CompactGauge
         icon={<MemoryStick size={12} />}
         label={t("内存")}
         value={formatCompactPercent(node.ramPct)}
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
-        color="var(--progress-memory)"
+        fraction={ramFrac}
+        color={resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"))}
       />
       <CompactGauge
         icon={<HardDrive size={12} />}
         label={t("磁盘")}
         value={formatCompactPercent(node.diskPct)}
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
-        color="var(--progress-disk)"
+        fraction={diskFrac}
+        color={resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"))}
       />
       <CompactGauge
         icon={<Gauge size={12} />}
@@ -471,7 +483,7 @@ function CompactNodeVitals({
         value={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
-        color="var(--progress-load)"
+        color={resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"))}
       />
     </div>
   );
@@ -733,15 +745,24 @@ export const CompactNodeCard = memo(function CompactNodeCard({
   uuid: string;
 }) {
   useLang();
+  const overriddenColors = useOverriddenMetricColors();
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HEALTH_BAR_COUNT,
     includeMultiPing: true,
   });
   const themeSettings = useThemeSettings();
-  const trafficHeatSpectrum = useMemo(
-    () => buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors),
-    [themeSettings.trafficSpectrumColors],
-  );
+  const trafficHeatSpectrum = useMemo(() => {
+    if (themeSettings.trafficSpectrumMode === "spectrum") {
+      return buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors);
+    }
+    const quota = resolveTrafficQuotaColor(
+      model.traffic?.fraction ?? 0,
+      "apple",
+      themeSettings.trafficSpectrumColors,
+    );
+    const solid = quota.kind === "solid" ? quota.color : "var(--accent-500)";
+    return `linear-gradient(to right, ${solid}, ${solid})`;
+  }, [model.traffic?.fraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode]);
 
   if (!model.node) {
     return <div className="compact-node-card animate-pulse" aria-busy />;
@@ -791,7 +812,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         />
         <CompactNodeChips subtitle={subtitle} tags={footerTags} ipv4={node.ipv4} ipv6={node.ipv6} />
       </NodeCardHead>
-      <CompactNodeVitals node={node} loadFraction={loadFraction} />
+      <CompactNodeVitals node={node} loadFraction={loadFraction} overriddenColors={overriddenColors} />
       <CompactNodeInfoStrip
         node={node}
         trafficTrend={trafficTrend}

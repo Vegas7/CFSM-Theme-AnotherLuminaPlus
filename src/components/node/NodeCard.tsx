@@ -19,11 +19,12 @@ import {
 } from "lucide-react";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
-import { useMetricColorsVersion } from "@/hooks/useMetricColors";
+import { useMetricColorsVersion, useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes } from "@/utils/format";
 import {
-  buildTrafficQuotaSegmentColors,
+  resolveMetricPaint,
+  resolveTrafficQuotaColor,
   speedRateColor,
   trafficQuotaSegmentColor,
 } from "@/utils/metricTone";
@@ -63,12 +64,9 @@ export const NodeCard = memo(function NodeCard({
   const { resolvedAppearance } = usePreferences();
   // 自定义配色改动时 version 自增，拼进 redrawKey 让 canvas 进度条即时重画（含离线静态卡）。
   const colorsVersion = useMetricColorsVersion();
+  const overriddenColors = useOverriddenMetricColors();
   const redrawKey = `${resolvedAppearance}:${colorsVersion}`;
   const themeSettings = useThemeSettings();
-  const trafficSegmentColors = useMemo(
-    () => buildTrafficQuotaSegmentColors(themeSettings.trafficSpectrumColors),
-    [themeSettings.trafficSpectrumColors],
-  );
   const model = useNodeCardModel(uuid, { includeMultiPing: true });
 
   if (!model.node) {
@@ -130,6 +128,7 @@ export const NodeCard = memo(function NodeCard({
             node={node}
             loadFraction={loadFraction}
             redrawKey={redrawKey}
+            overriddenColors={overriddenColors}
           />
 
           <NodeTrafficSection
@@ -146,7 +145,11 @@ export const NodeCard = memo(function NodeCard({
             remainingLabel={traffic.remainingLabel}
             detail={traffic.detail}
             typeLabel={traffic.typeLabel}
-            segmentColors={trafficSegmentColors}
+            quotaColor={resolveTrafficQuotaColor(
+              traffic.fraction,
+              themeSettings.trafficSpectrumMode,
+              themeSettings.trafficSpectrumColors,
+            )}
           />
 
           {showConnections && (
@@ -254,11 +257,25 @@ function NodeMetricSection({
   node,
   loadFraction,
   redrawKey,
+  overriddenColors,
 }: {
   node: NodeCardNode;
   loadFraction: number;
   redrawKey: string;
+  overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
+  const cpuFrac = node.cpuPct / 100;
+  const ramFrac = node.ramPct / 100;
+  const diskFrac = node.diskPct / 100;
+  const cpuHasOverride = overriddenColors.has("cpu");
+  const ramHasOverride = overriddenColors.has("memory");
+  const diskHasOverride = overriddenColors.has("disk");
+  const loadHasOverride = overriddenColors.has("load");
+  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, cpuHasOverride);
+  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, ramHasOverride);
+  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, diskHasOverride);
+  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, loadHasOverride);
+
   return (
     <div className="card-metric-section server-metric-grid">
       <MetricBar
@@ -267,9 +284,10 @@ function NodeMetricSection({
         valueText={node.cpuPct.toFixed(2)}
         unit="%"
         detailText={t("{n} 核", { n: node.cpu_cores || 0 })}
-        fraction={node.cpuPct / 100}
+        fraction={cpuFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-cpu)"
+        paint={cpuPaint}
+        alertValueColor={!cpuHasOverride && cpuFrac >= 0.8 ? cpuPaint : undefined}
       />
       <MetricBar
         icon={<MemoryStick size={13} strokeWidth={2} />}
@@ -277,9 +295,10 @@ function NodeMetricSection({
         valueText={node.ramPct.toFixed(2)}
         unit="%"
         detailText={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={node.ramPct / 100}
+        fraction={ramFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-memory)"
+        paint={ramPaint}
+        alertValueColor={!ramHasOverride && ramFrac >= 0.8 ? ramPaint : undefined}
       />
       <MetricBar
         icon={<HardDrive size={13} strokeWidth={2} />}
@@ -287,9 +306,10 @@ function NodeMetricSection({
         valueText={node.diskPct.toFixed(1)}
         unit="%"
         detailText={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={node.diskPct / 100}
+        fraction={diskFrac}
         redrawKey={redrawKey}
-        paint="var(--progress-disk)"
+        paint={diskPaint}
+        alertValueColor={!diskHasOverride && diskFrac >= 0.8 ? diskPaint : undefined}
       />
       <MetricBar
         icon={<Gauge size={13} strokeWidth={2} />}
@@ -299,7 +319,8 @@ function NodeMetricSection({
         detailText={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
         fraction={loadFraction}
         redrawKey={redrawKey}
-        paint="var(--progress-load)"
+        paint={loadPaint}
+        alertValueColor={!loadHasOverride && loadFraction >= 0.8 ? loadPaint : undefined}
       />
     </div>
   );
@@ -387,16 +408,19 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
   remainingLabel,
   detail,
   typeLabel,
-  segmentColors,
+  quotaColor,
 }: {
   litCount: number;
   remainingLabel: string;
   detail: string;
   typeLabel: string;
-  segmentColors?: string[];
+  quotaColor: ReturnType<typeof resolveTrafficQuotaColor>;
 }) {
   useLang();
-  const colors = segmentColors ?? TRAFFIC_QUOTA_SEGMENT_COLORS;
+  const colors =
+    quotaColor.kind === "spectrum"
+      ? quotaColor.colors
+      : Array.from({ length: TRAFFIC_QUOTA_SEGMENTS }, () => quotaColor.color);
   return (
     <div
       className="card-metric-section traffic-quota"
@@ -411,7 +435,7 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
         <span className="traffic-quota-usage">{detail}</span>
       </div>
       <div className="traffic-quota-track" aria-hidden>
-        {colors.map((color, i) => {
+        {(colors.length ? colors : TRAFFIC_QUOTA_SEGMENT_COLORS).map((color, i) => {
           // litCount === -1:哨兵值,第 0 段画成段内一道细边(细边宽度 = TRAFFIC_SLIVER_RATIO),
           // 而不是点亮/熄灭一整段。见 trafficQuotaLitCount 顶部注释。
           const background =

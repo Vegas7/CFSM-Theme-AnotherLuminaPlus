@@ -159,7 +159,7 @@
   flex: 0 1 auto;
   max-width: 8.5rem;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--tag-fg) 14%, transparent);
+  border: 0;
   background: var(--tag-bg);
   color: var(--tag-fg);
   text-overflow: ellipsis;
@@ -267,9 +267,9 @@
   grid-template-columns: repeat(var(--compact-info-columns, 3), minmax(0, 1fr));
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
+  border: 0;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--fill-tertiary) 72%, transparent);
+  background: var(--chip-bg);
   padding-top: 0;
 }
 

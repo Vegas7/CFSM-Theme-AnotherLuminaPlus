@@ -90,13 +90,12 @@
   align-items: center;
   gap: 4px;
   padding: 0 0.5rem;
-  border: 1px solid rgba(47, 158, 101, 0.22);
-  border: 1px solid color-mix(in srgb, var(--status-success) 22%, transparent);
+  border: 0;
   border-radius: 6px;
-  background: transparent;
-  color: var(--status-success);
+  background: var(--chip-bg);
+  color: var(--text-secondary);
   font-size: 10px;
-  font-weight: 720;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
@@ -126,7 +125,7 @@
   justify-content: center;
   overflow: hidden;
   padding: 0 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--tag-fg) 14%, transparent);
+  border: 0;
   border-radius: 6px;
   background: var(--tag-bg);
   color: var(--tag-fg);

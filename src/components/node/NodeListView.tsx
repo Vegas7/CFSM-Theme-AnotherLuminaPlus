@@ -6,9 +6,9 @@ import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
-import { useMetricColorsVersion } from "@/hooks/useMetricColors";
+import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { formatBytes } from "@/utils/format";
-import { speedRateColor } from "@/utils/metricTone";
+import { resolveMetricPaint, resolveThresholdColor, speedRateColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
@@ -241,6 +241,8 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
   useLang();
   const { resolvedAppearance } = usePreferences();
   const colorsVersion = useMetricColorsVersion();
+  const overriddenColors = useOverriddenMetricColors();
+  const themeSettings = useThemeSettings();
   const redrawKey = `${resolvedAppearance}:${colorsVersion}`;
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HOMEPAGE_PING_BUCKET_COUNT,
@@ -341,13 +343,28 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
       </div>
 
       <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.cpuPct)} fraction={node.cpuPct / 100} paint="var(--progress-cpu)" redrawKey={redrawKey} />
+        <ListGauge
+          value={pctText(node.cpuPct)}
+          fraction={node.cpuPct / 100}
+          paint={resolveMetricPaint("--progress-cpu", node.cpuPct / 100, overriddenColors.has("cpu"))}
+          redrawKey={redrawKey}
+        />
       </div>
       <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.ramPct)} fraction={node.ramPct / 100} paint="var(--progress-memory)" redrawKey={redrawKey} />
+        <ListGauge
+          value={pctText(node.ramPct)}
+          fraction={node.ramPct / 100}
+          paint={resolveMetricPaint("--progress-memory", node.ramPct / 100, overriddenColors.has("memory"))}
+          redrawKey={redrawKey}
+        />
       </div>
       <div className="node-list-cell col-metric">
-        <ListGauge value={pctText(node.diskPct)} fraction={node.diskPct / 100} paint="var(--progress-disk)" redrawKey={redrawKey} />
+        <ListGauge
+          value={pctText(node.diskPct)}
+          fraction={node.diskPct / 100}
+          paint={resolveMetricPaint("--progress-disk", node.diskPct / 100, overriddenColors.has("disk"))}
+          redrawKey={redrawKey}
+        />
       </div>
 
       <div className="node-list-cell col-load">
@@ -355,7 +372,7 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
           value={node.load1.toFixed(2)}
           unit=""
           fraction={loadFraction}
-          paint="var(--progress-load)"
+          paint={resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"))}
           redrawKey={redrawKey}
         />
       </div>
@@ -384,7 +401,15 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
           <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUpMonthly)} />
           <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDownMonthly)} />
         </div>
-        <span className="node-list-traffic-quota" style={{ color: traffic.color }}>
+        <span
+          className="node-list-traffic-quota"
+          style={{
+            color:
+              themeSettings.trafficSpectrumMode === "apple"
+                ? resolveThresholdColor(traffic.fraction)
+                : traffic.color,
+          }}
+        >
           {usedPct}
         </span>
       </div>
