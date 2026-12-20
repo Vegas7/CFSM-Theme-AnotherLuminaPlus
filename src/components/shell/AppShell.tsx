@@ -108,9 +108,9 @@ export function AppShell() {
   return (
     <div className="relative flex min-h-screen flex-col">
       <TurnstileGate />
-      {/* SAO 风格顶部导航 Bar 框架 */}
+      {/* Apple LocalNav 磨砂吸顶导航栏 */}
       <header className="mao-top-nav-bar">
-        <div className="mx-auto flex h-14 w-full max-w-430 items-center justify-between px-3 sm:px-5 md:px-6 lg:px-8">
+        <div className="mx-auto flex h-12 sm:h-13 w-full max-w-430 items-center justify-between px-3 sm:px-5 md:px-6 lg:px-8">
           {/* 图标 + 站点名整块是回首页的链接：任何页面都能点，首页内再点则滚回顶部 */}
           <Link
             to="/"
@@ -122,7 +122,7 @@ export function AppShell() {
               {siteName}
             </span>
           </Link>
-          <div className="flex items-center gap-2 min-w-9" />
+          <div className="flex items-center gap-2 min-w-8" />
         </div>
       </header>
       <main className="app-main flex-1 px-3 pb-8 pt-6 sm:px-5 md:px-6 lg:px-8">
@@ -173,17 +173,17 @@ function SiteLogo() {
       <img
         src={src}
         alt=""
-        width={20}
-        height={20}
-        className="size-5 shrink-0 rounded-[4px] object-contain"
+        width={22}
+        height={22}
+        className="size-[22px] shrink-0 rounded-[6px] object-contain"
         onError={() => setFailed(true)}
       />
     );
   }
   return (
     <svg
-      width="20"
-      height="20"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

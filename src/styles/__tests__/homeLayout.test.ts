@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const homeCss = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 const surfaceCss = readFileSync(new URL("../surface.css", import.meta.url), "utf8");
+const siteFooterCss = readFileSync(new URL("../site-footer.css", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../../pages/Home.tsx", import.meta.url), "utf8");
 const controlsSource = readFileSync(
   new URL("../../components/shell/FloatingControls.tsx", import.meta.url),
@@ -97,5 +98,15 @@ describe("home responsive layout contracts", () => {
     expect(routerSource).toContain('import { Home } from "@/pages/Home"');
     expect(routerSource).not.toMatch(/const Home\s*=\s*lazy/);
     expect(routerSource).toContain("element: <Home />");
+  });
+
+  it("applies Spec A frosted LocalNav, 30px borderless controls, intact Duo side column, and borderless Apple footer", () => {
+    expect(homeCss).toMatch(/\.mao-top-nav-bar\s*\{[\s\S]*backdrop-filter:[\s\S]*var\(--nav-bg\)|\.mao-top-nav-bar\s*\{[\s\S]*var\(--nav-bg\)[\s\S]*backdrop-filter:/);
+    expect(surfaceCss).not.toContain(".floating-controls-appearance");
+    expect(surfaceCss).toContain("--lg-fill:");
+    expect(surfaceCss).toContain("--lg-blur:");
+    expect(surfaceCss).toContain("height: 48px;");
+    expect(siteFooterCss).toMatch(/\.home-footer-capsule\s*\{[\s\S]*border:\s*0;/);
+    expect(siteFooterCss).not.toContain("home-footer-capsule::before");
   });
 });

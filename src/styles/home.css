@@ -84,7 +84,7 @@
 }
 
 /* ==========================================================================
-   MAO 风格顶部导航 Bar 框架
+   Apple LocalNav 磨砂吸顶导航栏（桌面 52px / 手机 48px）
    ========================================================================== */
 .mao-top-nav-bar {
   position: sticky;
@@ -93,7 +93,9 @@
   width: 100%;
   /* 透明边框只占住 1px 高度，横线由 ::after 画 */
   border-bottom: 1px solid transparent;
-  background: #f4f5f7;
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   padding-top: env(safe-area-inset-top, 0px);
   /* 横屏刘海 / 灵动岛、iPhone Duo 侧边透明栏：站点名不钻到它们下面 */
   padding-left: var(--col-l, 0px);
@@ -110,24 +112,23 @@
   right: var(--col-r, 0px);
   bottom: -1px;
   height: 1px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--hairline);
   pointer-events: none;
   transition: background 160ms ease;
 }
 
-:root[data-appearance="dark"] .mao-top-nav-bar {
-  background: #09090b;
-}
-
-:root[data-appearance="dark"] .mao-top-nav-bar::after {
-  background: rgba(255, 255, 255, 0.08);
-}
-
 .mao-nav-title {
-  font-size: 15px;
-  font-weight: 750;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+@media (max-width: 639px) {
+  .mao-nav-title {
+    font-size: 17px;
+  }
 }
 
 /* ==========================================================================

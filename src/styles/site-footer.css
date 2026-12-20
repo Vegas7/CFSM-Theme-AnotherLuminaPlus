@@ -1,9 +1,10 @@
+/* Apple 无边框页脚胶囊 */
 .home-site-footer {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
   width: 100%;
   position: relative;
   z-index: 10;
@@ -17,269 +18,132 @@
   flex-wrap: nowrap;
   white-space: nowrap;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 9999px;
-  background: var(--surface-card, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  opacity: 0.7;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 980px;
+  background: var(--surface-a);
+  border: 0;
+  box-shadow: none;
   overflow: hidden;
-  transition:
-    opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 180ms ease;
 }
 
 .home-footer-capsule:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-  border-color: var(--border-color-hover, rgba(255, 255, 255, 0.18));
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.2);
+  background: var(--hover-bg-a);
 }
 
-/* SAO 全息对角扫光动效 (平滑悠扬，清晰柔和) */
-.home-footer-capsule::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -140%;
-  width: 55%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.04) 20%,
-    rgba(255, 255, 255, 0.26) 50%,
-    rgba(255, 255, 255, 0.04) 80%,
-    transparent 100%
-  );
-  transform: skewX(-26deg);
-  pointer-events: none;
-}
-
-.home-footer-capsule:hover::before {
-  left: 220%;
-  transition: left 1.6s cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-
-/* 品牌标识与实时呼吸脉冲 */
 .home-footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.52rem;
+  gap: 0.45rem;
 }
 
 .home-footer-pulse {
   position: relative;
   display: inline-block;
-  margin-left: 0.08rem;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background-color: var(--status-healthy, #10b981);
+  background-color: var(--status-online);
 }
 
-.home-footer-pulse::after {
-  content: "";
-  position: absolute;
-  inset: -1.5px;
-  border-radius: 50%;
-  background-color: var(--status-healthy, #10b981);
-  opacity: 0;
-  /*
-   * 性能：涟漪只在打开页面时扩散 4 次（约 10 秒），之后圆点静止常亮；鼠标移到页脚胶囊上再接着扩散。
-   * 无限循环的 transform 动画会让浏览器假设它可能盖住页面上任何东西，滚动时每次重新分层都要拿整页
-   * 去做重叠判断 —— 实测 32 台节点的首页滚 3 秒，分层（Layerize）从 450ms 涨到 1270ms，滚动明显发涩。
-   */
-  animation: sao-pulse-ring 2.4s cubic-bezier(0.24, 0, 0.38, 1) 4;
-}
-
-.home-footer-capsule:hover .home-footer-pulse::after {
-  /* 换个同样的关键帧名，悬停时才能从头重新播放。 */
-  animation: sao-pulse-ring-hover 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-}
-
-@keyframes sao-pulse-ring-hover {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.7;
-  }
-  60% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
-@keyframes sao-pulse-ring {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.7;
-  }
-  60% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-
-.home-footer-title {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-primary);
-}
-
+.home-footer-title,
 .home-footer-title-link {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   color: var(--text-primary);
   text-decoration: none;
-  transition: opacity 0.16s ease;
+  transition: opacity 160ms ease;
 }
 
 .home-footer-title-link:hover {
-  opacity: 0.8;
+  opacity: 0.75;
 }
 
-/* 微型点状分隔符 */
 .home-footer-divider {
   display: inline-block;
   width: 2.5px;
   height: 2.5px;
   border-radius: 50%;
-  background-color: var(--text-tertiary, rgba(255, 255, 255, 0.3));
-  opacity: 0.4;
+  background-color: var(--text-tertiary);
+  opacity: 0.45;
 }
 
-/* 探针版本基础微芯片 */
-.home-footer-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.04rem 0.28rem;
-  border-radius: 3px;
-  background: var(--surface-elev, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  font-family: var(--font-mono, monospace);
-  font-size: 0.62rem;
-  font-weight: 500;
-  color: var(--text-tertiary);
-  letter-spacing: -0.01em;
-}
-
-/* 版本高光微芯片 */
+.home-footer-pill,
 .home-footer-version {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 3px;
-  background: var(--surface-elev, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--chip-bg);
+  border: 0;
   font-family: var(--font-mono, monospace);
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: var(--accent, #6366f1);
-  letter-spacing: -0.01em;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .home-footer-branch-icon {
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
-/* GitHub 跃迁外链按钮 */
-/* 「新版 vX」：只给登录站长看（见 SiteFooter / useVersionInfo），和版本芯片同一个形状，强调色描边 */
 .home-footer-update {
   display: inline-flex;
   align-items: center;
-  padding: 0.04rem 0.3rem;
-  border-radius: 3px;
-  border: 1px solid color-mix(in srgb, var(--accent, #6366f1) 55%, transparent);
-  background: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent);
-  color: var(--accent, #6366f1);
+  padding: 0.1rem 0.45rem;
+  border-radius: 980px;
+  border: 0;
+  background: color-mix(in srgb, var(--accent-500) 14%, transparent);
+  color: var(--accent-500);
   font-family: var(--font-mono, monospace);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 10.5px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 160ms ease;
 }
 
 .home-footer-update:hover {
-  background: color-mix(in srgb, var(--accent, #6366f1) 22%, transparent);
+  background: color-mix(in srgb, var(--accent-500) 22%, transparent);
 }
 
 .home-footer-github {
   display: inline-flex;
   align-items: center;
   gap: 0.24rem;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent-500);
   text-decoration: none;
-  padding: 0.06rem 0.28rem;
-  border-radius: 3px;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease;
+  padding: 0.08rem 0.3rem;
+  border-radius: 6px;
+  transition: opacity 160ms ease;
 }
 
 .home-footer-github:hover {
-  color: var(--text-primary);
-  background: var(--hover-bg, rgba(255, 255, 255, 0.06));
-}
-
-.home-footer-github-icon {
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.home-footer-github:hover .home-footer-github-icon {
-  transform: translateY(-0.5px) rotate(-6deg);
+  opacity: 0.8;
 }
 
 .home-footer-external-icon {
-  opacity: 0.5;
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
+  opacity: 0.65;
 }
 
-.home-footer-github:hover .home-footer-external-icon {
-  opacity: 0.95;
-  transform: translate(0.5px, -0.5px);
-}
-
-/* 移动端紧凑自适应微调 (即便带有双版本号也坚决保持单行不换行) */
 @media (max-width: 480px) {
   .home-footer-capsule {
-    padding: 0.18rem 0.45rem;
+    padding: 0.34rem 0.7rem;
     gap: 0.35rem;
-    font-size: 0.6rem;
   }
   .home-footer-title,
   .home-footer-title-link,
   .home-footer-github {
-    font-size: 0.6rem;
+    font-size: 10.5px;
   }
   .home-footer-version,
-  .home-footer-pill {
-    font-size: 0.58rem;
-    padding: 0.02rem 0.22rem;
-  }
-  .home-footer-brand {
-    gap: 0.38rem;
+  .home-footer-pill,
+  .home-footer-update {
+    font-size: 9.5px;
+    padding: 0.06rem 0.3rem;
   }
 }
