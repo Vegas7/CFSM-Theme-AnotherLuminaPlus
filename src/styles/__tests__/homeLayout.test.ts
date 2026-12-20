@@ -184,7 +184,12 @@ describe("home responsive layout contracts", () => {
   });
 
   it("applies Scheme B card hierarchy: Apple Blue icons, primary text values, neutral labels, and dynamic speed/expiry alerts", () => {
+    const overviewChartSource = readFileSync(
+      new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
+      "utf8",
+    );
     expect(homeCss).toMatch(/\.mao-stat-icon-hud\s*\{[^}]*color:\s*var\(--accent-500\)/);
+    expect(overviewChartSource).toContain('color={isDark ? "#6e6cf0" : "#5856d6"}');
     expect(compactNodeCss).toMatch(/\.compact-node-info-row-label\s*\{[^}]*color:\s*var\(--text-secondary\)/);
     expect(compactNodeCss).toMatch(/\.compact-node-info-row-label svg\s*\{[^}]*var\(--accent-500\)/);
     expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime\s*\{[^}]*color:\s*var\(--text-primary\)/);

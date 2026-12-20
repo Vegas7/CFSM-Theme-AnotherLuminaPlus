@@ -56,6 +56,7 @@ function SingleTrafficCard({
   direction,
   rate,
   color,
+  textColor = color,
   gradientTop,
   gradientBottom,
   haloRgba,
@@ -64,6 +65,7 @@ function SingleTrafficCard({
   direction: "up" | "down";
   rate: number;
   color: string;
+  textColor?: string;
   gradientTop: string;
   gradientBottom: string;
   haloRgba: string;
@@ -375,7 +377,7 @@ function SingleTrafficCard({
           </svg>
           <span>{title}</span>
         </div>
-        <span className="mao-realtime-chart-rates" style={{ color }}>
+        <span className="mao-realtime-chart-rates" style={{ color: textColor }}>
           {direction === "up" ? "↑" : "↓"} {formatByteRateLabel(rate)}
         </span>
       </div>
@@ -404,7 +406,7 @@ function SingleTrafficCard({
                 <i style={{ background: color }} />
                 {direction === "up" ? t("上传") : t("下载")}
               </span>
-              <span className="mao-chart-tooltip-val" style={{ color }}>
+              <span className="mao-chart-tooltip-val" style={{ color: textColor }}>
                 {formatByteRateLabel(hoverInfo.rate)}
               </span>
             </div>
@@ -453,10 +455,11 @@ export function OverviewTrafficChart({
           title={t("下行网络")}
           direction="down"
           rate={netDown}
-          color={isDark ? "#34a86e" : "#28965f"}
-          gradientTop={isDark ? "rgba(52, 168, 110, 0.22)" : "rgba(40, 150, 95, 0.18)"}
-          gradientBottom={isDark ? "rgba(52, 168, 110, 0.01)" : "rgba(40, 150, 95, 0.01)"}
-          haloRgba={isDark ? "rgba(52, 168, 110, 0.25)" : "rgba(40, 150, 95, 0.22)"}
+          color={isDark ? "#6e6cf0" : "#5856d6"}
+          textColor={isDark ? "#8381ff" : "#5856d6"}
+          gradientTop={isDark ? "rgba(110, 108, 240, 0.22)" : "rgba(88, 86, 214, 0.18)"}
+          gradientBottom={isDark ? "rgba(110, 108, 240, 0.01)" : "rgba(88, 86, 214, 0.01)"}
+          haloRgba={isDark ? "rgba(110, 108, 240, 0.25)" : "rgba(88, 86, 214, 0.22)"}
         />
       </div>
     </div>
