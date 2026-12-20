@@ -9,7 +9,7 @@ import {
   MATRIX_RAIN_DELAYS,
   MATRIX_RAIN_TOTAL_STEPS,
 } from "@/utils/matrixPatterns";
-import type { MatrixColorTheme, MatrixBootEffect } from "@/utils/themeSettings";
+import type { MatrixBootEffect } from "@/utils/themeSettings";
 import type { HomeNodeSummary } from "@/services/wsStore";
 import { t } from "@/i18n";
 
@@ -22,7 +22,6 @@ interface ClusterHeatmapProps {
   onlineNodes: number;
   offlineNodes: number;
   totalNodes: number;
-  colorTheme?: MatrixColorTheme;
   mockFill?: boolean;
   bootAnimation?: boolean;
   bootEffect?: MatrixBootEffect;
@@ -114,7 +113,6 @@ export function ClusterHeatmap({
   onlineNodes,
   offlineNodes,
   totalNodes,
-  colorTheme = "default",
   mockFill = false,
   bootAnimation = true,
   bootEffect = "laser-scan",
@@ -160,12 +158,6 @@ export function ClusterHeatmap({
           if (bootEffect === "digital-rain") {
             stepIntervalMs = 46;
             maxStep = MATRIX_RAIN_TOTAL_STEPS;
-          } else if (bootEffect === "cyber-glitch") {
-            stepIntervalMs = 42;
-            maxStep = 18;
-          } else if (bootEffect === "divergence-flux") {
-            stepIntervalMs = 46;
-            maxStep = GRID_COLUMNS;
           }
 
           interval = setInterval(() => {
@@ -357,50 +349,7 @@ export function ClusterHeatmap({
         return "is-sao-unlit";
       }
 
-      // 2. 赛博朋克：神经故障 / 协议入侵 (cyber-glitch)
-      if (bootEffect === "cyber-glitch") {
-        if (scanStep <= 12) {
-          const shiftClass =
-            scanStep % 4 === 1 && (row === 1 || row === 3)
-              ? " is-cyber-glitch-shift-left"
-              : scanStep % 4 === 3 && (row === 0 || row === 2)
-                ? " is-cyber-glitch-shift-right"
-                : "";
-
-          const noiseSeed = ((cellIndex * 19 + scanStep * 23) ^ (row * 7)) % 100;
-          const noiseColorClass =
-            noiseSeed % 2 === 0 ? "is-cyber-glitch-channel-a" : "is-cyber-glitch-channel-b";
-
-          if (isLit) {
-            if (scanStep >= 6 && noiseSeed < 70) return `is-sao-pixel${shiftClass}`;
-            if (noiseSeed < 35) return `${noiseColorClass}${shiftClass}`;
-            return `is-sao-unlit${shiftClass}`;
-          }
-          if (noiseSeed < 9) return `${noiseColorClass}${shiftClass}`;
-          return `is-sao-unlit${shiftClass}`;
-        }
-        if (isLit) {
-          return "is-sao-pixel";
-        }
-        return "is-sao-bg";
-      }
-
-      // 3. 命运石之门：世界线跳变 (divergence-flux)
-      if (bootEffect === "divergence-flux") {
-        if (col < scanStep) {
-          return isLit ? "is-sao-pixel" : "is-sao-bg";
-        }
-        if (col === scanStep) {
-          return "is-sao-beam";
-        }
-        const fluxRand = (cellIndex * 13 + scanStep * 17 + row * 7) % 5;
-        if (fluxRand === 0) {
-          return "is-flux-jumping";
-        }
-        return "is-sao-unlit";
-      }
-
-      // 4. 经典/EVA等模式：从左向右激光横扫 (laser-scan)
+      // 从左向右平滑扫描 (laser-scan)
       if (col === scanStep) return "is-sao-beam";
       if (col < scanStep) return isLit ? "is-sao-pixel" : "is-sao-bg";
       return "is-sao-unlit";
@@ -612,10 +561,7 @@ export function ClusterHeatmap({
   const isScrollable = totalSlots > 100;
 
   return (
-    <div
-      className="mao-progress-section mao-matrix-section"
-      data-palette={colorTheme || "default"}
-    >
+    <div className="mao-progress-section mao-matrix-section">
       <div className="mao-progress-section-header">
         <div className="flex items-baseline gap-1.5 min-w-0">
           <span className="mao-progress-big-num">{onlinePct.toFixed(0)}%</span>
@@ -848,19 +794,15 @@ export function ClusterHeatmap({
             <span className="mao-legend-text">{t("空闲")}</span>
             <span
               className="mao-legend-box is-low-load"
-              title={colorTheme === "eva" ? t("初号机紫 (< 500 KB/s)") : t("空闲待机 (< 500 KB/s)")}
+              title={t("空闲待机 (< 500 KB/s)")}
             />
             <span
               className="mao-legend-box is-medium-load"
-              title={
-                colorTheme === "eva"
-                  ? t("荧光激活绿 (500 KB/s ~ 5 MB/s)")
-                  : t("活跃传输 (500 KB/s ~ 5 MB/s)")
-              }
+              title={t("活跃传输 (500 KB/s ~ 5 MB/s)")}
             />
             <span
               className="mao-legend-box is-high-load"
-              title={colorTheme === "eva" ? t("装甲警告橙 (≥ 5 MB/s)") : t("高吞吐 (≥ 5 MB/s)")}
+              title={t("高吞吐 (≥ 5 MB/s)")}
             />
             <span className="mao-legend-text">{t("高吞吐")}</span>
           </div>

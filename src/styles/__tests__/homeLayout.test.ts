@@ -109,4 +109,17 @@ describe("home responsive layout contracts", () => {
     expect(siteFooterCss).toMatch(/\.home-footer-capsule\s*\{[\s\S]*border:\s*0;/);
     expect(siteFooterCss).not.toContain("home-footer-capsule::before");
   });
+
+  it("removes legacy anime palettes and enforces borderless container-query stat cards with overflow protection", () => {
+    expect(homeCss).not.toContain('data-palette="eva"');
+    expect(homeCss).not.toContain('data-palette="cyberpunk"');
+    expect(homeCss).not.toContain('data-palette="divergence"');
+    expect(homeCss).not.toContain("cyber-glitch");
+    expect(homeCss).not.toContain("divergence-flux");
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*container-type:\s*inline-size/);
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*border:\s*0/);
+    expect(homeCss).toMatch(/\.mao-stat-card\s*\{[^}]*overflow:\s*hidden/);
+    expect(homeCss).toMatch(/\.mao-stat-card\.is-popover-open\s*\{[^}]*overflow:\s*visible/);
+    expect(homeCss).toMatch(/\.dia-text-reveal-container\s*\{[^}]*max-width:\s*100%/);
+  });
 });

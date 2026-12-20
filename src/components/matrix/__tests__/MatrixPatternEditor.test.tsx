@@ -8,30 +8,28 @@ import {
 } from "@/utils/matrixPatterns";
 
 describe("MatrixPatternEditor Component & Pattern Utilities", () => {
-  it("renders 100 cells for 20x5 grid in static markup", () => {
+  it("renders 100 cells for 20x5 grid with neutral geometric default and without legacy SAO/EVA presets", () => {
     const onChange = vi.fn();
     const html = renderToStaticMarkup(
       <MatrixPatternEditor value={null} onChange={onChange} />,
     );
 
-    // 检查预设按钮（不含已被移除的星星预设）
-    expect(html).toContain("SAO");
-    expect(html).toContain("EVA");
+    expect(html).not.toContain(">SAO<");
+    expect(html).not.toContain(">EVA<");
+    expect(html).toContain("〰️ 几何波纹");
     expect(html).toContain("PING");
     expect(html).toContain("OPS");
     expect(html).toContain("FAST");
     expect(html).toContain("〰️ 心电脉冲");
     expect(html).toContain("🕹️ 吃豆人");
     expect(html).toContain("❤️ 爱心");
-    expect(html).not.toContain("星星");
     expect(html).toContain("404");
 
-    // 检查仅保留清空按钮，无重置按钮
     expect(html).toContain("清空");
     expect(html).not.toContain("重置");
-
     expect(html).toContain("mao-pattern-canvas");
-    expect(html).toContain("已点亮 40 / 100 格");
+    expect(html).not.toContain("is-eva");
+    expect(html).toContain(`已点亮 ${DEFAULT_PATTERN_SET.size} / 100 格`);
   });
 
   it("renders empty canvas when value is an empty array", () => {
@@ -41,15 +39,6 @@ describe("MatrixPatternEditor Component & Pattern Utilities", () => {
     );
 
     expect(html).toContain("已点亮 0 / 100 格");
-  });
-
-  it("renders with EVA palette styling when colorTheme is eva", () => {
-    const onChange = vi.fn();
-    const html = renderToStaticMarkup(
-      <MatrixPatternEditor value={null} onChange={onChange} colorTheme="eva" />,
-    );
-
-    expect(html).toContain("mao-pattern-canvas is-eva");
   });
 
   it("resolves pattern pixel set correctly", () => {
@@ -64,8 +53,8 @@ describe("MatrixPatternEditor Component & Pattern Utilities", () => {
     expect(customSet.has(2)).toBe(true);
     expect(customSet.has(3)).toBe(false);
 
-    const evaSet = new Set(PATTERN_PRESETS.eva.indices);
-    expect(evaSet.size).toBeGreaterThan(0);
+    const waveSet = new Set(PATTERN_PRESETS.wave.indices);
+    expect(waveSet.size).toBeGreaterThan(0);
 
     const emptySet = getPatternPixelSet([]);
     expect(emptySet.size).toBe(0);
@@ -86,5 +75,3 @@ describe("MatrixPatternEditor Component & Pattern Utilities", () => {
     expect(html).toContain("机房A");
   });
 });
-
-

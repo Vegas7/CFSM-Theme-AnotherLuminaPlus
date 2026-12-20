@@ -63,7 +63,7 @@ import { OverviewTrafficChart } from "./OverviewTrafficChart";
 import { NodeListView } from "./NodeListView";
 import { RegionTabs } from "./RegionTabs";
 import { RenewalReminder } from "./RenewalReminder";
-import type { NodeViewMode, ClusterOverviewMode, MatrixColorTheme, MatrixBootEffect } from "@/utils/themeSettings";
+import type { NodeViewMode, ClusterOverviewMode, MatrixBootEffect } from "@/utils/themeSettings";
 import { getRenewalReminders, type RenewalReminderSource } from "@/utils/renewalReminder";
 import { DiaTextReveal } from "@/components/ui/DiaTextReveal";
 import { t, useLang } from "@/i18n";
@@ -241,7 +241,6 @@ function HomeOverviewCards({
   visibleNodes,
   nameByUuid,
   clusterOverviewMode = "classic",
-  matrixColorTheme = "default",
   matrixMockFill = false,
   matrixBootAnimation = true,
   matrixBootEffect = "laser-scan",
@@ -267,7 +266,6 @@ function HomeOverviewCards({
   visibleNodes: HomeNodeSummary[];
   nameByUuid: Map<string, string>;
   clusterOverviewMode?: ClusterOverviewMode;
-  matrixColorTheme?: MatrixColorTheme;
   matrixMockFill?: boolean;
   matrixBootAnimation?: boolean;
   matrixBootEffect?: MatrixBootEffect;
@@ -367,7 +365,6 @@ function HomeOverviewCards({
       className={`mao-dashboard-hero home-overview${dense ? " is-dense" : ""}`}
       aria-label={t("首页总览")}
       data-stat-cards={statCardCount}
-      data-palette={matrixColorTheme || "default"}
     >
       {/* 左侧主要区域：问候语 + 6 宫格指标小卡片 */}
       <div className="mao-hero-main">
@@ -597,10 +594,7 @@ function HomeOverviewCards({
 
       {/* 右侧集群状态区域 */}
       <div className="mao-hero-side">
-        <div
-          className="mao-progress-container"
-          data-palette={matrixColorTheme || "default"}
-        >
+        <div className="mao-progress-container">
           <div className="mao-progress-head">
             <div className="mao-progress-title-wrap">
               <h3 className="mao-progress-title">
@@ -717,7 +711,6 @@ function HomeOverviewCards({
                   onlineNodes={overview.onlineNodes}
                   offlineNodes={overview.offlineNodes}
                   totalNodes={overview.totalNodes}
-                  colorTheme={matrixColorTheme}
                   mockFill={matrixMockFill}
                   bootAnimation={matrixBootAnimation}
                   bootEffect={matrixBootEffect}
@@ -1190,7 +1183,6 @@ export function NodeGrid() {
           visibleNodes={visibleNodes}
           nameByUuid={nameByUuid}
           clusterOverviewMode={themeSettings.clusterOverviewMode}
-          matrixColorTheme={themeSettings.matrixColorTheme}
           matrixMockFill={themeSettings.matrixMockFill}
           matrixBootAnimation={themeSettings.matrixBootAnimation}
           matrixBootEffect={themeSettings.matrixBootEffect}
@@ -1218,7 +1210,6 @@ export function NodeGrid() {
       <section
         className="mao-cluster-card"
         aria-label={t("服务器集群与监控列表")}
-        data-palette={themeSettings.matrixColorTheme || "default"}
       >
         {showHomeOverview && (
           <div className="mao-section-header">
