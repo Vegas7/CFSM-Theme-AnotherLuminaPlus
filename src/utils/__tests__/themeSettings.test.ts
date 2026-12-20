@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   changedThemeSettings,
+  LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS,
   normalizeThemeSettings,
   resolveThemeSettings,
+  STATUS_BAR_PRESETS,
 } from "@/utils/themeSettings";
 
 describe("normalizeThemeSettings", () => {
@@ -197,5 +199,47 @@ describe("homepage ping style", () => {
       normalizeThemeSettings({ homepagePingStyle: "wave" } as unknown as Parameters<typeof normalizeThemeSettings>[0])
         .homepagePingStyle,
     ).toBe("bars");
+  });
+});
+
+describe("Apple redesign settings migration & legacy SAO cleanup", () => {
+  it("silently strips legacy matrixColorTheme and falls back deprecated matrixBootEffect to laser-scan", () => {
+    const normalized = normalizeThemeSettings({
+      matrixColorTheme: "eva",
+      matrixBootEffect: "cyber-glitch",
+    } as never);
+    expect("matrixColorTheme" in normalized).toBe(false);
+    expect(normalized.matrixBootEffect).toBe("laser-scan");
+
+    const divergence = normalizeThemeSettings({
+      matrixBootEffect: "divergence-flux",
+    } as never);
+    expect(divergence.matrixBootEffect).toBe("laser-scan");
+  });
+
+  it("auto-migrates legacy default 4-color trafficSpectrumColors to Apple solid threshold mode", () => {
+    const empty = normalizeThemeSettings({});
+    expect(empty.trafficSpectrumMode).toBe("apple");
+
+    const legacySaved = normalizeThemeSettings({
+      trafficSpectrumColors: { ...LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS },
+    });
+    expect(legacySaved.trafficSpectrumMode).toBe("apple");
+
+    const customSaved = normalizeThemeSettings({
+      trafficSpectrumColors: { start: "#06b6d4", mid: "#8b5cf6", high: "#f97316", end: "#ef4444" },
+    });
+    expect(customSaved.trafficSpectrumMode).toBe("spectrum");
+
+    const explicitClassic = normalizeThemeSettings({
+      trafficSpectrumMode: "spectrum",
+      trafficSpectrumColors: { ...LEGACY_DEFAULT_TRAFFIC_SPECTRUM_COLORS },
+    });
+    expect(explicitClassic.trafficSpectrumMode).toBe("spectrum");
+  });
+
+  it("leads STATUS_BAR_PRESETS with the apple preset while keeping classic/icefire/marine selectable", () => {
+    expect(STATUS_BAR_PRESETS[0]?.id).toBe("apple");
+    expect(STATUS_BAR_PRESETS.map((p) => p.id)).toEqual(["apple", "classic", "icefire", "marine"]);
   });
 });

@@ -6,6 +6,7 @@ import type {
   PingLossColors,
   PingLossThresholds,
   TrafficSpectrumColors,
+  TrafficSpectrumMode,
 } from "@/types/cfsm";
 import {
   DEFAULT_PING_LATENCY_COLORS,
@@ -219,4 +220,40 @@ export function lossHeatColor(pct: number | null | undefined): string {
     return "var(--text-tertiary)";
   }
   return heatRamp(pct, [1, 3, 5, 10], 20);
+}
+
+/** 档位 1 阈值着色：<80% Apple 蓝、80–89% Apple 橙、>=90% Apple 红。 */
+export function resolveThresholdColor(fraction: number): string {
+  const f = Number.isFinite(fraction) ? fraction : 0;
+  if (f >= 0.9) return "var(--status-error)";
+  if (f >= 0.8) return "var(--status-warning)";
+  return "var(--accent-500)";
+}
+
+/** 指标进度条着色：站长显式覆盖过则尊重自定义色，否则按 80%/90% 阈值自动着色。 */
+export function resolveMetricPaint(
+  cssVar: string,
+  fraction: number,
+  hasOverride: boolean,
+): string {
+  if (hasOverride) return `var(${cssVar})`;
+  return resolveThresholdColor(fraction);
+}
+
+/** 月流量配额条着色：apple 模式按已用占比单色阈值填充，spectrum 模式走 18 段色谱。 */
+export function resolveTrafficQuotaColor(
+  fraction: number,
+  mode: TrafficSpectrumMode,
+  spectrumColors?: TrafficSpectrumColors,
+): { kind: "solid"; color: string } | { kind: "spectrum"; colors: string[] } {
+  if (mode === "spectrum") {
+    return {
+      kind: "spectrum",
+      colors: buildTrafficQuotaSegmentColors(spectrumColors),
+    };
+  }
+  return {
+    kind: "solid",
+    color: resolveThresholdColor(fraction),
+  };
 }
