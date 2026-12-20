@@ -1374,8 +1374,6 @@
 :root[data-appearance="dark"] .mao-network-section .mao-realtime-chart-card {
   background: var(--chip-bg);
   border: 0;
-}
-  border-color: rgba(255, 255, 255, 0.06);
   box-shadow: none;
 }
 

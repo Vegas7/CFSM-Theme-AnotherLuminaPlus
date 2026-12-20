@@ -751,18 +751,19 @@ export const CompactNodeCard = memo(function CompactNodeCard({
     includeMultiPing: true,
   });
   const themeSettings = useThemeSettings();
+  const trafficFraction = model.node ? model.traffic.fraction : 0;
   const trafficHeatSpectrum = useMemo(() => {
     if (themeSettings.trafficSpectrumMode === "spectrum") {
       return buildTrafficHeatSpectrum(themeSettings.trafficSpectrumColors);
     }
     const quota = resolveTrafficQuotaColor(
-      model.traffic?.fraction ?? 0,
+      trafficFraction,
       "apple",
       themeSettings.trafficSpectrumColors,
     );
     const solid = quota.kind === "solid" ? quota.color : "var(--accent-500)";
     return `linear-gradient(to right, ${solid}, ${solid})`;
-  }, [model.traffic?.fraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode]);
+  }, [trafficFraction, themeSettings.trafficSpectrumColors, themeSettings.trafficSpectrumMode]);
 
   if (!model.node) {
     return <div className="compact-node-card animate-pulse" aria-busy />;
