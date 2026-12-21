@@ -21,7 +21,7 @@ import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
-import { formatBytes } from "@/utils/format";
+import { formatBytes, formatBytesParts } from "@/utils/format";
 import {
   resolveMetricPaint,
   resolveThresholdColor,
@@ -165,7 +165,8 @@ export const NodeCard = memo(function NodeCard({
           <NodeTrafficQuota
             litCount={trafficQuotaLitCount(traffic.fraction)}
             remainingLabel={traffic.remainingLabel}
-            usedLabel={traffic.usedLabel}
+            usedValue={traffic.usedValue}
+            usedUnit={traffic.usedUnit}
             limitLabel={traffic.limitLabel}
             usedAlertColor={traffic.fraction >= 0.8 ? resolveThresholdColor(traffic.fraction) : undefined}
             typeLabel={traffic.typeLabel}
@@ -369,7 +370,7 @@ function NodeTrafficSection({
         rate={upRate}
         rateBytes={node.netUp}
         // 本计费周期的用量（按重置日清零，和下面流量进度条同一口径），不是开机以来的累计。
-        total={formatBytes(node.trafficUpMonthly)}
+        total={formatBytesParts(node.trafficUpMonthly)}
         samples={trafficTrend.up}
         live={isOnline}
         active={node.netUp > 0}
@@ -382,7 +383,7 @@ function NodeTrafficSection({
         totalLabel="入站"
         rate={downRate}
         rateBytes={node.netDown}
-        total={formatBytes(node.trafficDownMonthly)}
+        total={formatBytesParts(node.trafficDownMonthly)}
         samples={trafficTrend.down}
         live={isOnline}
         active={node.netDown > 0}
@@ -428,7 +429,8 @@ function trafficQuotaLitCount(fraction: number) {
 const NodeTrafficQuota = memo(function NodeTrafficQuota({
   litCount,
   remainingLabel,
-  usedLabel,
+  usedValue,
+  usedUnit,
   limitLabel,
   usedAlertColor,
   typeLabel,
@@ -436,7 +438,8 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
 }: {
   litCount: number;
   remainingLabel: string;
-  usedLabel: string;
+  usedValue: string;
+  usedUnit: string;
   limitLabel: string;
   usedAlertColor?: string;
   typeLabel: string;
@@ -467,9 +470,9 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
             className="traffic-quota-used"
             style={usedAlertColor ? { color: usedAlertColor } : undefined}
           >
-            {usedLabel}
+            {usedValue}
           </strong>
-          {` / ${limitLabel}`}
+          {` ${usedUnit} / ${limitLabel}`}
         </span>
       </div>
       <div className="traffic-quota-track" aria-hidden>
@@ -840,7 +843,7 @@ function TrafficStat({
   totalLabel: "入站" | "出站";
   rate: ByteRateDisplay;
   rateBytes: number;
-  total: string;
+  total: { value: string; unit: string };
   samples: TrafficTrendSample[];
   live: boolean;
   active: boolean;
@@ -885,7 +888,10 @@ function TrafficStat({
           <GlobeArrow direction={totalLabel} color={color} />
           <span>{totalLabel === "入站" ? t("本期入站") : t("本期出站")}</span>
         </div>
-        <span className="tabular">{total}</span>
+        <span className="tabular">
+          {total.value}
+          <small className="traffic-stat-total-unit">{total.unit}</small>
+        </span>
       </div>
     </div>
   );

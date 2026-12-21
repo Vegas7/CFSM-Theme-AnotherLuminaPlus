@@ -4,6 +4,8 @@ export interface TrafficDisplay {
   fraction: number;
   color: string;
   remainingLabel: string;
+  usedValue: string;
+  usedUnit: string;
   usedLabel: string;
   limitLabel: string;
   detail: string;

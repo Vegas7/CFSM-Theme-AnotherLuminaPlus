@@ -366,6 +366,13 @@
   font-weight: 650;
 }
 
+.traffic-stat-total-unit {
+  margin-left: 2px;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
 .traffic-stat-total-label {
   display: inline-flex;
   align-items: center;

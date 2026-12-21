@@ -22,7 +22,8 @@ import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
-import { formatBytes } from "@/utils/format";
+import { formatBytes, formatBytesParts } from "@/utils/format";
+import { splitRenewalPriceParts } from "@/utils/billing";
 import {
   buildTrafficHeatSpectrum,
   resolveMetricPaint,
@@ -38,7 +39,7 @@ import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick
 import { MultiPingStatus } from "./MultiPingStatus";
 import {
   formatCompactBillingCycle,
-  formatCompactExpire,
+  formatCompactExpireParts,
   formatCompactPercent,
   formatCompactUptimeParts,
   healthBarSlotModel,
@@ -188,15 +189,19 @@ function CompactTrafficPulse({
 function CompactInfoRow({
   icon,
   label,
+  prefix,
   value,
   unit,
+  tightUnit,
   iconColor,
   valueColor,
 }: {
   icon: ReactNode;
   label?: string;
+  prefix?: string;
   value: string;
   unit?: string;
+  tightUnit?: boolean;
   iconColor?: string;
   valueColor?: string;
 }) {
@@ -215,8 +220,9 @@ function CompactInfoRow({
         {label && <span>{label}</span>}
       </span>
       <strong className="compact-node-info-row-value tabular">
+        {prefix && <small className="compact-node-info-row-prefix">{prefix}</small>}
         {value}
-        {unit && <small>{unit}</small>}
+        {unit && <small data-tight={tightUnit ? "true" : undefined}>{unit}</small>}
       </strong>
     </span>
   );
@@ -546,6 +552,11 @@ function CompactNodeInfoStrip({
 }) {
   const infoTileCount =
     1 + (showTrafficTotal ? 1 : 0) + (showBilling ? 1 : 0) + (showConnections ? 1 : 0);
+  const upTotal = formatBytesParts(node.trafficUpMonthly);
+  const downTotal = formatBytesParts(node.trafficDownMonthly);
+  const expireParts = formatCompactExpireParts(expire);
+  const priceText = renewalPrice || (node.price === 0 || node.price === -1 ? t("免费") : "—");
+  const priceParts = splitRenewalPriceParts(priceText);
 
   return (
     <div
@@ -584,7 +595,8 @@ function CompactNodeInfoStrip({
                 aria-label={t("上行")}
               />
             )}
-            value={formatBytes(node.trafficUpMonthly)}
+            value={upTotal.value}
+            unit={upTotal.unit}
           />
           <CompactInfoRow
             icon={(
@@ -594,7 +606,8 @@ function CompactNodeInfoStrip({
                 aria-label={t("下行")}
               />
             )}
-            value={formatBytes(node.trafficDownMonthly)}
+            value={downTotal.value}
+            unit={downTotal.unit}
           />
         </CompactInfoTile>
       )}
@@ -605,14 +618,19 @@ function CompactNodeInfoStrip({
         >
           <CompactInfoRow
             icon={<Calendar size={12} strokeWidth={2.1} />}
-            value={formatCompactExpire(expire)}
+            prefix={expireParts.prefix}
+            value={expireParts.value}
+            unit={expireParts.unit}
+            tightUnit
             valueColor={expireColor}
           />
           {isPriceVisible ? (
             <CompactInfoRow
               icon={<CircleDollarSign size={12} strokeWidth={2.2} />}
               // 官方数据规范：0 或 -1 为免费，空白表示未设置（未设置时显示破折号或留空）。
-              value={renewalPrice || (node.price === 0 || node.price === -1 ? t("免费") : "—")}
+              value={priceParts.value}
+              unit={priceParts.unit}
+              tightUnit
               valueColor={renewalPrice || node.price === 0 || node.price === -1 ? undefined : "var(--text-tertiary)"}
             />
           ) : (
@@ -652,7 +670,7 @@ function CompactTrafficBar({
   trafficIconColor,
 }: {
   traffic: TrafficDisplay;
-  uptime: { label: string; value: string; full: string } | null;
+  uptime: { label: string; value: string; unit: string; full: string } | null;
   trafficHeatSpectrum?: string;
   trafficIconColor?: string;
 }) {
@@ -675,9 +693,9 @@ function CompactTrafficBar({
         className="compact-node-traffic-used"
         style={usedAlertColor ? { color: usedAlertColor } : undefined}
       >
-        {traffic.usedLabel}
+        {traffic.usedValue}
       </strong>
-      {` / ${traffic.limitLabel}`}
+      {` ${traffic.usedUnit} / ${traffic.limitLabel}`}
     </span>
   );
 
@@ -698,6 +716,7 @@ function CompactTrafficBar({
             <span className="compact-node-traffic-uptime">
               <span className="compact-node-traffic-uptime-label">{uptime.label}</span>
               <span>{uptime.value}</span>
+              {uptime.unit && <small className="compact-node-traffic-uptime-unit">{uptime.unit}</small>}
             </span>
             {usageNode}
           </>

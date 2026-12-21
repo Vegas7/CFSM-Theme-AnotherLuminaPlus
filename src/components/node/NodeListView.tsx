@@ -7,7 +7,7 @@ import { OsLogo } from "@/components/ui/OsLogo";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
-import { formatBytes } from "@/utils/format";
+import { formatBytesParts } from "@/utils/format";
 import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
@@ -420,8 +420,24 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
       >
         {/* 本计费周期的上下行（按重置日清零），和右边的用量百分比同一口径。 */}
         <div className="node-list-traffic-rows">
-          <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUpMonthly)} />
-          <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDownMonthly)} />
+          {(() => {
+            const upTotal = formatBytesParts(node.trafficUpMonthly);
+            const downTotal = formatBytesParts(node.trafficDownMonthly);
+            return (
+              <>
+                <StackLine
+                  icon={<ArrowUp size={11} strokeWidth={2.1} />}
+                  value={upTotal.value}
+                  unit={upTotal.unit}
+                />
+                <StackLine
+                  icon={<ArrowDown size={11} strokeWidth={2.1} />}
+                  value={downTotal.value}
+                  unit={downTotal.unit}
+                />
+              </>
+            );
+          })()}
         </div>
         <span
           className="node-list-traffic-quota"

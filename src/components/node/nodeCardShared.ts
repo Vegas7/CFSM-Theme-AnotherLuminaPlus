@@ -23,6 +23,27 @@ export function formatCompactExpire({ value, unit }: { value: string; unit: stri
   return unit ? t("余 {value}", { value: `${value}${unit}` }) : value;
 }
 
+const COMPACT_EXPIRE_MARKER = "\0";
+
+/** 把到期文案拆分成前缀/主数值/单位后缀（中文 "余 " + "27" + "天"，英文 "27" + "d left"）。 */
+export function formatCompactExpireParts({
+  value,
+  unit,
+}: {
+  value: string;
+  unit: string;
+}): { prefix?: string; value: string; unit?: string } {
+  if (value === "—") return { value: t("永久") };
+  if (!unit) return { value };
+  const template = t("余 {value}", { value: COMPACT_EXPIRE_MARKER });
+  const [rawPrefix = "", rawSuffix = ""] = template.split(COMPACT_EXPIRE_MARKER);
+  return {
+    prefix: rawPrefix || undefined,
+    value,
+    unit: `${unit}${rawSuffix}`,
+  };
+}
+
 import { normalizeBillingCycle } from "@/utils/billing";
 
 /** 格式化紧凑卡片隐藏价格时的精简账单周期（如 年付 / 月付，2~3个字符避免超宽截断）。 */
@@ -57,18 +78,19 @@ export function formatCompactUptime(seconds: number) {
   return t("在线：{value}", { value: `${uptime.value}${uptime.unit}` });
 }
 
-/** 拆分成前缀标签 + 数值，方便标签用次要灰、数值用高对比主色。 */
+/** 拆分成前缀标签 + 数值 + 单位，方便标签与单位用中性灰、数值用高对比主色。 */
 export function formatCompactUptimeParts(
   seconds: number,
-): { label: string; value: string; full: string } | null {
+): { label: string; value: string; unit: string; full: string } | null {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const uptime = formatUptimeDays(seconds);
-  const value = `${uptime.value}${uptime.unit}`;
+  const combined = `${uptime.value}${uptime.unit}`;
   const label = t("在线：");
   return {
     label,
-    value,
-    full: t("在线：{value}", { value }),
+    value: uptime.value,
+    unit: uptime.unit,
+    full: t("在线：{value}", { value: combined }),
   };
 }
 

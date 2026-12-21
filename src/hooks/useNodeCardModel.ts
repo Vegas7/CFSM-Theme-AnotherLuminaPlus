@@ -20,6 +20,7 @@ import { formatRenewalPrice } from "@/utils/billing";
 import { getExpireTextColor } from "@/utils/expireStatus";
 import {
   formatBytes,
+  formatBytesParts,
   formatByteRate,
   formatExpireDays,
   formatUptimeDays,
@@ -279,7 +280,8 @@ export function useNodeCardModel(
       metrics.trafficDownMonthly,
       meta.traffic_limit,
     );
-    const trafficUsedLabel = formatBytes(trafficUsage.used);
+    const trafficUsedParts = formatBytesParts(trafficUsage.used);
+    const trafficUsedLabel = `${trafficUsedParts.value} ${trafficUsedParts.unit}`;
     // 不限量时渲染成 ∞，让剩余值和"已用/上限"那行与限量情况保持一致
     //（"剩余 ∞" + "2.73 GB / ∞"）。
     const trafficLimitLabel = trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.limit);
@@ -290,6 +292,8 @@ export function useNodeCardModel(
       fraction: trafficUsage.fraction,
       color: trafficColor,
       remainingLabel: trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.remaining),
+      usedValue: trafficUsedParts.value,
+      usedUnit: trafficUsedParts.unit,
       usedLabel: trafficUsedLabel,
       limitLabel: trafficLimitLabel,
       detail: `${trafficUsedLabel} / ${trafficLimitLabel}`,
