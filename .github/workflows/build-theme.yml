@@ -87,14 +87,20 @@ jobs:
                 ;;
             esac
           fi
+          # 提交标题或手动 changelog 已带当前版本号前缀时去重，避免拼出 "v2.0.1 v2.0.1 ..."。
+          case "${note}" in
+            "${version} "*) note="${note#"${version} "}" ;;
+            "${version}") note="" ;;
+          esac
+          summary="${version}${note:+ ${note}}"
           {
             echo "message<<RELEASE_NOTE_EOF"
-            echo "${version} ${note}"
+            echo "${summary}"
             echo
             echo "build: ${GITHUB_SHA::7}"
             echo "RELEASE_NOTE_EOF"
           } >> "$GITHUB_OUTPUT"
-          echo "本次产物说明：${version} ${note}"
+          echo "本次产物说明：${summary}"
 
       - name: Install dependencies
         run: npm ci
