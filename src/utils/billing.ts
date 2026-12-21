@@ -154,3 +154,13 @@ export function formatRenewalPrice({
   const cycle = formatBillingCycle(billing_cycle);
   return `${symbol}${formatPriceNumber(price)}/${cycle}`;
 }
+
+/** 把 "$4.49/mo" / "¥19.90/月" 拆成主值与周期单位，便于周期单位用中性灰弱化。 */
+export function splitRenewalPriceParts(formatted: string): { value: string; unit?: string } {
+  const slashIndex = formatted.indexOf("/");
+  if (slashIndex <= 0) return { value: formatted };
+  return {
+    value: formatted.slice(0, slashIndex),
+    unit: formatted.slice(slashIndex),
+  };
+}

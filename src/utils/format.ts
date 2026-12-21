@@ -49,6 +49,11 @@ export function formatBytes(n: number | undefined | null): string {
   return `${v.toFixed(dec)} ${UNITS[idx]}`;
 }
 
+export function formatBytesParts(n: number | undefined | null): { value: string; unit: string } {
+  const [value = "0", unit = "B"] = formatBytes(n).split(" ");
+  return { value, unit };
+}
+
 /** 只显示时分（本地时区），用于峰值时间、更新时间等场景。 */
 export function formatClockTime(timeMs: number | null | undefined): string {
   if (timeMs == null || !Number.isFinite(timeMs)) return "—";

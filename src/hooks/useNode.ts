@@ -33,6 +33,11 @@ function useEnsured(enabled = true) {
   }, [enabled]);
 }
 
+/** 在路由壳层持续保活实时 store，避免首页↔详情页切换期间 Suspense 卸载导致 WS 断开重连。 */
+export function useRetainNodeStore(enabled = true) {
+  useEnsured(enabled);
+}
+
 /** 详情页：实时订阅只留正在看的这一台，离开时恢复订阅全站（见 wsStore 的 focusRealtimeNode）。 */
 export function useRealtimeFocus(uuid: string | undefined) {
   useEffect(() => {

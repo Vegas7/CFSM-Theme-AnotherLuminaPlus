@@ -48,8 +48,11 @@ import { useHomeSort } from "@/hooks/useHomeSort";
 import { useHomeNodeOrder } from "@/hooks/useHomeNodeOrder";
 import { useHourlyClock } from "@/hooks/useClock";
 import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
+import { getLeavingItemStyle, useFlipGrid } from "@/hooks/useFlipGrid";
+import type { FlipSnapshot } from "@/utils/flipLayout";
 import { clsx } from "clsx";
 import { preloadAssetsPage } from "@/services/assetsPageLoader";
+import { preloadInstancePage } from "@/services/instancePageLoader";
 import { HomeSortControl } from "./HomeSortControl";
 import {
   getOverviewRating,
@@ -794,6 +797,8 @@ export function NodeGrid() {
   const sortDirection = sortEnabled ? sort.direction : themeSettings.homeSortDirection;
   const [selectedGroup, setSelectedGroup] = useState(HOME_ALL_GROUP);
   const [selectedRegion, setSelectedRegion] = useState(HOME_ALL_REGION);
+  const [groupSnapshot, setGroupSnapshot] = useState<FlipSnapshot | null>(null);
+  const [regionSnapshot, setRegionSnapshot] = useState<FlipSnapshot | null>(null);
   useHomepagePingOverview(mode);
 
   // 摘要不含名称，先从完整 meta 解析主题隐藏列表，再统一过滤各类数据。
@@ -943,6 +948,21 @@ export function NodeGrid() {
     return () => window.clearTimeout(handle);
   }, [showCostDetailButton, showCostFloatingButton]);
 
+  // 首页就绪后在浏览器空闲时预取详情页代码包与 uPlot 样式（纯静态资源，不打后端接口），
+  // 消除用户首次点击服务器卡片进入详情页时的懒加载白屏与转圈等待。
+  useEffect(() => {
+    if (!hasNodes) return;
+
+    const idleWindow = window as IdleCapableWindow;
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(preloadInstancePage, { timeout: 2_000 });
+      return () => idleWindow.cancelIdleCallback?.(handle);
+    }
+
+    const handle = window.setTimeout(preloadInstancePage, 800);
+    return () => window.clearTimeout(handle);
+  }, [hasNodes]);
+
   // 资产入口存在时预热汇率，供概览、价格排序和资产页复用。
   const costNeeded = showAssetCard || showCostFloatingButton;
   const rateQuery = useQuery({
@@ -1000,6 +1020,19 @@ export function NodeGrid() {
 
   // 列表按延后的分组重排：点分组时标签的滑动高亮先动起来，几十张卡片的重排随后再做，不卡住那一下。
   const deferredGroup = useDeferredValue(selectedGroup);
+  const deferredGroupSnapshot = useDeferredValue(groupSnapshot);
+  const activeSnapshot = useMemo(() => {
+    if (deferredGroupSnapshot && regionSnapshot) {
+      return deferredGroupSnapshot.id >= regionSnapshot.id
+        ? deferredGroupSnapshot
+        : regionSnapshot;
+    }
+    return deferredGroupSnapshot ?? regionSnapshot;
+  }, [deferredGroupSnapshot, regionSnapshot]);
+  const clearSnapshot = useCallback((snapshotId: number) => {
+    setGroupSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
+    setRegionSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
+  }, []);
   const groupFilteredNodes = useMemo(
     () =>
       deferredGroup === HOME_ALL_GROUP
@@ -1028,12 +1061,18 @@ export function NodeGrid() {
     },
     [homeRegionOrder, regionOptions],
   );
+  // 切换分组后若旧地区在新分组里不存在，本帧即按全部地区筛选，避免空列表闪烁一帧再回退。
+  const effectiveRegion =
+    selectedRegion === HOME_ALL_REGION ||
+    regionOptions.some((option) => option.code === selectedRegion)
+      ? selectedRegion
+      : HOME_ALL_REGION;
   const filteredNodes = useMemo(
     () =>
-      selectedRegion === HOME_ALL_REGION
+      effectiveRegion === HOME_ALL_REGION
         ? groupFilteredNodes
-        : groupFilteredNodes.filter((node) => getDisplayRegionCode(node.region) === selectedRegion),
-    [groupFilteredNodes, selectedRegion],
+        : groupFilteredNodes.filter((node) => getDisplayRegionCode(node.region) === effectiveRegion),
+    [groupFilteredNodes, effectiveRegion],
   );
   // 排序在分组筛选之后。离线永远沉底(写死,见 homeSort);实时网速走防抖(键平滑+滞回+5s 重排)。
   const orderedNodes = useHomeNodeOrder({
@@ -1083,13 +1122,46 @@ export function NodeGrid() {
     () => (uuidsKey ? uuidsKey.split(UUID_KEY_SEPARATOR) : []),
     [uuidsKey],
   );
+  const isMini = mode === "mini";
+  const isList = mode === "list";
+  const { containerRef, renderItems, captureSnapshot } = useFlipGrid({
+    orderedUuids,
+    activeSnapshot,
+    scope: mode,
+    isList,
+    onClearSnapshot: clearSnapshot,
+  });
+  const handleSelectGroup = useCallback(
+    (nextGroup: string) => {
+      if (nextGroup === selectedGroup) return;
+      const snapshot = captureSnapshot();
+      setSelectedGroup(nextGroup);
+      if (snapshot) setGroupSnapshot(snapshot);
+    },
+    [captureSnapshot, selectedGroup],
+  );
+  const handleSelectRegion = useCallback(
+    (nextRegion: string) => {
+      if (nextRegion === selectedRegion) return;
+      const snapshot = captureSnapshot();
+      setSelectedRegion(nextRegion);
+      if (snapshot) setRegionSnapshot(snapshot);
+    },
+    [captureSnapshot, selectedRegion],
+  );
   // 列表档由下方 NodeListView 渲染,这里不必构造卡片元素。
   const cards = useMemo(
     () =>
       mode === "list"
         ? null
-        : orderedUuids.map((uuid) => (
-          <div key={uuid} className="min-w-0">
+        : renderItems.map(({ uuid, leaving }) => (
+          <div
+            key={uuid}
+            data-flip-id={uuid}
+            className={clsx("min-w-0 node-flip-item", leaving && "is-flip-leaving")}
+            style={getLeavingItemStyle(leaving)}
+            aria-hidden={leaving ? true : undefined}
+          >
             {mode === "mini" ? (
               <MiniNodeCard uuid={uuid} />
             ) : mode === "compact" ? (
@@ -1099,7 +1171,7 @@ export function NodeGrid() {
             )}
           </div>
         )),
-    [orderedUuids, mode],
+    [renderItems, mode],
   );
   const showGroupTabs =
     themeSettings.isReady && themeSettings.showGroupTabs && groupOptions.length > 0;
@@ -1108,8 +1180,6 @@ export function NodeGrid() {
   const showRegionBar =
     themeSettings.isReady && themeSettings.showRegionBar && regionOptions.length > 1;
   // 分组标签栏与卡片网格共用列定义，让标签栏左缘对齐首卡。
-  const isMini = mode === "mini";
-  const isList = mode === "list";
   const { className: gridClassName, minColumnWidth } = GRID_LAYOUT[mode];
   const gridWrapClassName = isMini ? `${gridClassName} node-grid-mini` : gridClassName;
   const gridStyle = isList
@@ -1118,7 +1188,11 @@ export function NodeGrid() {
       ? ({ "--mini-card-min-width": `${minColumnWidth}px` } as MiniGridStyle)
       : { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minColumnWidth}px), 1fr))` };
   const gridElement = (
-    <div className={gridWrapClassName} style={gridStyle}>
+    <div
+      ref={containerRef}
+      className={clsx(gridWrapClassName, "node-grid-stage")}
+      style={gridStyle}
+    >
       {cards}
     </div>
   );
@@ -1214,7 +1288,7 @@ export function NodeGrid() {
                   <GroupTabs
                     groups={groupOptions}
                     selectedGroup={selectedGroup}
-                    onSelectGroup={setSelectedGroup}
+                    onSelectGroup={handleSelectGroup}
                   />
                 )}
                 {showHomeSort && <HomeSortControl state={sort} />}
@@ -1228,7 +1302,7 @@ export function NodeGrid() {
                 <GroupTabs
                   groups={groupOptions}
                   selectedGroup={selectedGroup}
-                  onSelectGroup={setSelectedGroup}
+                  onSelectGroup={handleSelectGroup}
                 />
               )}
               {showHomeSort && <HomeSortControl state={sort} />}
@@ -1239,12 +1313,12 @@ export function NodeGrid() {
           <RegionTabs
             regions={regionOptions}
             selectedRegion={selectedRegion}
-            onSelectRegion={setSelectedRegion}
+            onSelectRegion={handleSelectRegion}
             onReorder={handleRegionReorder}
           />
         )}
         {isList ? (
-          <NodeListView uuids={orderedUuids} />
+          <NodeListView items={renderItems} listRef={containerRef} />
         ) : (
           gridElement
         )}

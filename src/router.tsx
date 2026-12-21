@@ -1,16 +1,17 @@
 import { createHashRouter, Navigate, useParams } from "react-router-dom";
-import { Suspense, type ReactNode } from "react";
+import { createElement, Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { RouteErrorFallback } from "@/components/shell/ErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
-import { loadAssetsPage } from "@/services/assetsPageLoader";
+import { getLoadedAssetsPage, loadAssetsPage } from "@/services/assetsPageLoader";
+import { getLoadedInstancePage, loadInstancePage } from "@/services/instancePageLoader";
 import { Home } from "@/pages/Home";
 import { safeLazy } from "@/utils/safeLazy";
 
-const Instance = safeLazy(() =>
-  import("@/pages/Instance").then((m) => ({ default: m.Instance })),
+const LazyInstance = safeLazy(() =>
+  loadInstancePage().then((m) => ({ default: m.Instance })),
 );
-const Assets = safeLazy(() =>
+const LazyAssets = safeLazy(() =>
   loadAssetsPage().then((m) => ({ default: m.Assets })),
 );
 const NotFound = safeLazy(() =>
@@ -27,6 +28,19 @@ function LoadingFallback() {
 
 function suspended(page: ReactNode) {
   return <Suspense fallback={<LoadingFallback />}>{page}</Suspense>;
+}
+
+/** 详情页已预加载完成时同步直出，避免首次进入仍触发一次 React.lazy Suspense 闪烁。 */
+function InstanceRoute() {
+  const loaded = getLoadedInstancePage();
+  if (loaded) return createElement(loaded.Instance);
+  return suspended(<LazyInstance />);
+}
+
+function AssetsRoute() {
+  const loaded = getLoadedAssetsPage();
+  if (loaded) return createElement(loaded.Assets);
+  return suspended(<LazyAssets />);
 }
 
 /** 兼容早期 `#/instance/:uuid` 链接。 */
@@ -49,7 +63,7 @@ export const router = createHashRouter([
       },
       {
         path: "server/:uuid",
-        element: suspended(<Instance />),
+        element: <InstanceRoute />,
       },
       {
         path: "instance/:uuid",
@@ -57,7 +71,7 @@ export const router = createHashRouter([
       },
       {
         path: "assets",
-        element: suspended(<Assets />),
+        element: <AssetsRoute />,
       },
       {
         path: "traffic",

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { CalendarClock, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageBack } from "@/components/shell/PageBack";
 import { Flag } from "@/components/ui/Flag";
 import { Spinner } from "@/components/ui/Spinner";
@@ -11,6 +11,10 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHourlyClock } from "@/hooks/useClock";
 import { useVisibleNodes } from "@/hooks/useVisibleNodes";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  prefetchInstanceHistory,
+  preloadInstancePage,
+} from "@/services/instancePageLoader";
 import {
   calculateCostSummary,
   formatCnyMoney,
@@ -121,6 +125,7 @@ function HeroMoney({ value }: { value: number | null }) {
 
 export function Assets() {
   const lang = useLang();
+  const queryClient = useQueryClient();
   const [sortField, setSortField] = useState<AssetsSortField>("weight");
   const [sortDirection, setSortDirection] = useState<AssetsSortDirection>("asc");
   const isMobileLayout = useMediaQuery(ASSETS_MOBILE_QUERY);
@@ -391,6 +396,24 @@ export function Assets() {
                             to={`/server/${encodeURIComponent(detail.uuid)}`}
                             className="assets-node-link"
                             title={detail.name}
+                            onPointerEnter={preloadInstancePage}
+                            onFocus={preloadInstancePage}
+                            onPointerDown={(event) => {
+                              preloadInstancePage();
+                              if (
+                                event.button === 0 &&
+                                !event.ctrlKey &&
+                                !event.metaKey &&
+                                !event.shiftKey &&
+                                !event.altKey
+                              ) {
+                                prefetchInstanceHistory(
+                                  queryClient,
+                                  detail.uuid,
+                                  themeSettings.isReady && themeSettings.showPingChart,
+                                );
+                              }
+                            }}
                           >
                             <Flag region={detail.region} size={12} />
                             <span>{detail.name}</span>
@@ -471,6 +494,24 @@ export function Assets() {
                         <Link
                           to={`/server/${encodeURIComponent(detail.uuid)}`}
                           className="cost-summary-detail-name"
+                          onPointerEnter={preloadInstancePage}
+                          onFocus={preloadInstancePage}
+                          onPointerDown={(event) => {
+                            preloadInstancePage();
+                            if (
+                              event.button === 0 &&
+                              !event.ctrlKey &&
+                              !event.metaKey &&
+                              !event.shiftKey &&
+                              !event.altKey
+                            ) {
+                              prefetchInstanceHistory(
+                                queryClient,
+                                detail.uuid,
+                                themeSettings.isReady && themeSettings.showPingChart,
+                              );
+                            }
+                          }}
                         >
                           <Flag region={detail.region} size={12} />
                           <span className="cost-summary-detail-title">{detail.name}</span>

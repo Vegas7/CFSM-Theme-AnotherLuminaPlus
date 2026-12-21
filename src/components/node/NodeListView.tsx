@@ -1,13 +1,15 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useState, type Ref } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, CircleDollarSign } from "lucide-react";
 import { clsx } from "clsx";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
+import { getLeavingItemStyle, type FlipRenderItem } from "@/hooks/useFlipGrid";
+import type { FlipItemRect } from "@/utils/flipLayout";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
-import { formatBytes } from "@/utils/format";
+import { formatBytesParts } from "@/utils/format";
 import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
@@ -15,6 +17,7 @@ import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparkline } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatOsLabel, joinTagTitle, nodeDetailLinkLabels } from "./nodeCardShared";
+import { useNodeDetailPrefetch } from "./useNodeDetailClick";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import type { PingOverviewTaskLoadState } from "@/types/cfsm";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
@@ -242,7 +245,13 @@ function ListLatency({
   );
 }
 
-const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
+const NodeRow = memo(function NodeRow({
+  uuid,
+  leaving = null,
+}: {
+  uuid: string;
+  leaving?: FlipItemRect | null;
+}) {
   useLang();
   const { resolvedAppearance } = usePreferences();
   const colorsVersion = useMetricColorsVersion();
@@ -252,9 +261,19 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HOMEPAGE_PING_BUCKET_COUNT,
   });
+  const detailPrefetch = useNodeDetailPrefetch(uuid);
+  const leavingStyle = getLeavingItemStyle(leaving);
 
   if (!model.node) {
-    return <div className="node-list-row is-loading" aria-busy />;
+    return (
+      <div
+        data-flip-id={uuid}
+        className={clsx("node-list-row is-loading", leaving && "is-flip-leaving")}
+        style={leavingStyle}
+        aria-busy
+        aria-hidden={leaving ? true : undefined}
+      />
+    );
   }
 
   const {
@@ -303,11 +322,16 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
 
   return (
     <Link
-      id={`node-card-${uuid}`}
+      id={leaving ? undefined : `node-card-${uuid}`}
+      data-flip-id={uuid}
       to={`/server/${encodeURIComponent(uuid)}`}
-      className={clsx("node-list-row", isOffline && "is-offline")}
+      className={clsx("node-list-row", isOffline && "is-offline", leaving && "is-flip-leaving")}
+      style={leavingStyle}
+      tabIndex={leaving ? -1 : undefined}
+      aria-hidden={leaving ? true : undefined}
       title={detailLabels.title}
       aria-label={rowLabel}
+      {...(leaving ? undefined : detailPrefetch)}
     >
       <div className="node-list-cell node-list-node">
         <div className="node-list-node-text">
@@ -420,8 +444,24 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
       >
         {/* 本计费周期的上下行（按重置日清零），和右边的用量百分比同一口径。 */}
         <div className="node-list-traffic-rows">
-          <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUpMonthly)} />
-          <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDownMonthly)} />
+          {(() => {
+            const upTotal = formatBytesParts(node.trafficUpMonthly);
+            const downTotal = formatBytesParts(node.trafficDownMonthly);
+            return (
+              <>
+                <StackLine
+                  icon={<ArrowUp size={11} strokeWidth={2.1} />}
+                  value={upTotal.value}
+                  unit={upTotal.unit}
+                />
+                <StackLine
+                  icon={<ArrowDown size={11} strokeWidth={2.1} />}
+                  value={downTotal.value}
+                  unit={downTotal.unit}
+                />
+              </>
+            );
+          })()}
         </div>
         <span
           className="node-list-traffic-quota"
@@ -456,10 +496,16 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
   );
 });
 
-export function NodeListView({ uuids }: { uuids: string[] }) {
+export function NodeListView({
+  items,
+  listRef,
+}: {
+  items: readonly FlipRenderItem[];
+  listRef?: Ref<HTMLDivElement>;
+}) {
   return (
     <div className="node-list-scroll">
-      <div className="node-list">
+      <div ref={listRef} className="node-list">
         <div className="node-list-row node-list-head" aria-hidden>
           <div className="node-list-cell node-list-node">{t("节点")}</div>
           <div className="node-list-cell col-os">{t("系统")}</div>
@@ -472,8 +518,8 @@ export function NodeListView({ uuids }: { uuids: string[] }) {
           <div className="node-list-cell col-net">{t("网络")}</div>
           <div className="node-list-cell col-life">{t("在线 / 到期")}</div>
         </div>
-        {uuids.map((uuid) => (
-          <NodeRow key={uuid} uuid={uuid} />
+        {items.map(({ uuid, leaving }) => (
+          <NodeRow key={uuid} uuid={uuid} leaving={leaving} />
         ))}
       </div>
     </div>

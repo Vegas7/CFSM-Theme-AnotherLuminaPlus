@@ -34,7 +34,7 @@ import {
   pingEmptyLabels,
 } from "./nodeCardShared";
 import { formatHealthBucketTooltip } from "./pingBucketText";
-import { formatBytes, type ByteRateDisplay } from "@/utils/format";
+import { formatBytes, formatBytesParts, type ByteRateDisplay } from "@/utils/format";
 import type { NodeInfo, NodeMetrics, PingOverviewItem, PingOverviewBucket } from "@/types/cfsm";
 import { t, useLang } from "@/i18n";
 
@@ -145,6 +145,7 @@ function MiniMetricBar({
   return (
     <div
       className="metric-item"
+      style={style}
       data-tip-open={tip.open ? "true" : undefined}
       {...tip.handlers}
     >
@@ -163,7 +164,7 @@ function MiniMetricBar({
           {unit && <small>{unit}</small>}
         </span>
       </div>
-      <span className="mini-metric-track" style={style} aria-hidden />
+      <span className="mini-metric-track" aria-hidden />
     </div>
   );
 }
@@ -287,16 +288,26 @@ function MiniFlow({
         />
       </div>
       <div className="mini-node-flow-group" aria-label={t("本期流量")}>
-        <MiniFlowRow
-          icon={<ArrowUp size={12} strokeWidth={2.2} />}
-          value={formatBytes(node.trafficUpMonthly)}
-          title={t("本期上行")}
-        />
-        <MiniFlowRow
-          icon={<ArrowDown size={12} strokeWidth={2.2} />}
-          value={formatBytes(node.trafficDownMonthly)}
-          title={t("本期下行")}
-        />
+        {(() => {
+          const upTotal = formatBytesParts(node.trafficUpMonthly);
+          const downTotal = formatBytesParts(node.trafficDownMonthly);
+          return (
+            <>
+              <MiniFlowRow
+                icon={<ArrowUp size={12} strokeWidth={2.2} />}
+                value={upTotal.value}
+                unit={upTotal.unit}
+                title={t("本期上行")}
+              />
+              <MiniFlowRow
+                icon={<ArrowDown size={12} strokeWidth={2.2} />}
+                value={downTotal.value}
+                unit={downTotal.unit}
+                title={t("本期下行")}
+              />
+            </>
+          );
+        })()}
       </div>
     </div>
   );

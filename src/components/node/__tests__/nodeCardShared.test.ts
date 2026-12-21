@@ -3,9 +3,12 @@ import type { PingOverviewBucket } from "@/types/cfsm";
 import {
   formatCompactBillingCycle,
   formatCompactExpire,
+  formatCompactExpireParts,
   healthBarInteractionModel,
   healthBarSlotModel,
 } from "@/components/node/nodeCardShared";
+import { splitRenewalPriceParts } from "@/utils/billing";
+import { formatBytesParts } from "@/utils/format";
 
 function bucket(value: number | null, loss: number | null = 0): PingOverviewBucket {
   return {
@@ -81,6 +84,18 @@ describe("formatCompactExpire", () => {
   it("keeps the remaining-days form otherwise", () => {
     expect(formatCompactExpire({ value: "12", unit: "天" })).toBe("余 12天");
     expect(formatCompactExpire({ value: "长期", unit: "" })).toBe("长期");
+  });
+
+  it("splits expire, byte total, and renewal price into value + muted unit parts", () => {
+    expect(formatCompactExpireParts({ value: "27", unit: "天" })).toEqual({
+      prefix: "余 ",
+      value: "27",
+      unit: "天",
+    });
+    expect(formatCompactExpireParts({ value: "—", unit: "" })).toEqual({ value: "永久" });
+    expect(formatBytesParts(60.9 * 1024 * 1024 * 1024)).toEqual({ value: "60.9", unit: "GB" });
+    expect(splitRenewalPriceParts("$4.49/mo")).toEqual({ value: "$4.49", unit: "/mo" });
+    expect(splitRenewalPriceParts("免费")).toEqual({ value: "免费" });
   });
 });
 

@@ -200,6 +200,9 @@ describe("home responsive layout contracts", () => {
     expect(compactCardSource).not.toContain('"var(--status-success)"');
     expect(nodeCardSource).toContain("speedRateValueColor");
     expect(miniSource).toContain("speedRateValueColor");
+    expect(miniNodeCss).toMatch(/\.mini-metric-label svg\s*\{[^}]*var\(--mini-metric-color/);
+    expect(miniNodeCss).toMatch(/\.mini-node-price-tag svg\s*\{[^}]*var\(--accent-500\)/);
+    expect(nodeCardCss).toMatch(/\.dstatus-price-chip svg\s*\{[^}]*var\(--accent-500\)/);
   });
 
   it("styles .instance-page-back as a borderless Apple pill and applies Option A soft emerald tokens", () => {
@@ -236,5 +239,23 @@ describe("home responsive layout contracts", () => {
     expect(homeCss).toMatch(/\.mao-section-header \+ \.home-region-bar[\s\S]*border-top:\s*1px solid var\(--hairline\)/);
     expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
     expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
+    expect(homeCss).toContain("aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;");
+    expect(homeCss).toContain("@keyframes node-card-leave");
+    expect(homeCss).toContain(".node-flip-item.is-flip-leaving");
+    expect(homeCss).toContain(".node-list-row.is-flip-leaving");
+    expect(nodeGridSource).toContain("useFlipGrid");
+    expect(nodeGridSource).toContain("data-flip-id={uuid}");
+  });
+
+  it("preloads Instance chunk, keeps realtime store alive across detail transitions, and prefetches history on click commit", () => {
+    expect(nodeGridSource).toContain("preloadInstancePage");
+    expect(routerSource).toContain("getLoadedInstancePage");
+    expect(routerSource).toContain("loadInstancePage");
+    expect(appShellSource).toContain("useRetainNodeStore(canKeepRealtimeStore)");
+    expect(detailClickSource).toContain("preloadInstancePage");
+    expect(detailClickSource).toContain("prefetchInstanceHistory");
+    expect(appShellSource).toContain("saveHomeScrollY");
+    expect(appShellSource).toContain("consumeHomeScrollY");
+    expect(instanceSource).not.toContain("alignCharts");
   });
 });

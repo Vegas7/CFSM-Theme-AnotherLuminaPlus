@@ -8,11 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Flag } from "@/components/ui/Flag";
 import { useAuth } from "@/hooks/useAuth";
 import { useAllNodeMeta, useHomeNodeSummaries } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
+import { prefetchInstanceHistory } from "@/services/instancePageLoader";
 import { collectMatchingNodeUuids } from "@/utils/nodeIdentity";
 import { t } from "@/i18n";
 
@@ -31,9 +33,10 @@ export function InstanceSwitcher({
 }) {
   const allMeta = useAllNodeMeta();
   const summaries = useHomeNodeSummaries();
-  const { hiddenNodes } = useThemeSettings();
+  const { hiddenNodes, isReady: themeReady, showPingChart } = useThemeSettings();
   const { data: me } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const listId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -186,6 +189,11 @@ export function InstanceSwitcher({
                 tabIndex={isActive || (!hasActiveNode && index === 0) ? 0 : -1}
                 data-active={isActive ? "true" : "false"}
                 className="instance-switcher-item"
+                onPointerDown={(event) => {
+                  if (event.button === 0 && node.uuid !== currentUuid) {
+                    prefetchInstanceHistory(queryClient, node.uuid, themeReady && showPingChart);
+                  }
+                }}
                 onClick={() => select(node.uuid)}
               >
                 <span className="instance-switcher-dot" data-status={status} aria-hidden />

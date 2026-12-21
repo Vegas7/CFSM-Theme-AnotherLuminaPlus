@@ -378,6 +378,13 @@
   font-weight: 600;
 }
 
+.compact-node-traffic-uptime-unit {
+  margin-left: 1px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
 .compact-node-traffic-body.has-uptime > .compact-node-traffic-value {
   grid-column: 2;
   grid-row: 2;
@@ -478,6 +485,15 @@
 .compact-node-info-strip .compact-node-info-row-value small {
   margin-left: calc(2px - var(--ci-shrink) * 0.3px);
   font-size: calc(10px - var(--ci-shrink) * 0.5px);
+}
+
+.compact-node-info-strip .compact-node-info-row-value small.compact-node-info-row-prefix {
+  margin-left: 0;
+  margin-right: 1.5px;
+}
+
+.compact-node-info-strip .compact-node-info-row-value small[data-tight="true"] {
+  margin-left: 1px;
 }
 
 .compact-node-traffic-pulse {

@@ -273,6 +273,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  contain: paint;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transform: translateZ(0);
@@ -312,8 +313,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  /* 性能：只扫三遍。背景位置动画浏览器只能在主线程逐帧重绘，无限循环时首页放着不动也每秒吃掉上百毫秒 CPU。 */
-  animation: dia-text-reveal-sweep var(--dia-duration, 3.5s) cubic-bezier(0.35, 0, 0.25, 1) var(--dia-delay, 0s) 3;
+  animation: dia-text-reveal-sweep var(--dia-duration, 3.5s) cubic-bezier(0.35, 0, 0.25, 1) var(--dia-delay, 0s) infinite;
 }
 
 .aurora-text-layer-animated {
@@ -325,8 +325,7 @@
   opacity: 0;
   animation:
     aurora-fade-in 1.0s ease-in-out calc(var(--dia-delay, 0.2s) + var(--dia-duration, 2.5s) - 0.8s) 1 forwards,
-    /* 性能：只流动三遍（约 24 秒）就停在渐变上，理由同上。 */
-    aurora-text-flow var(--aurora-speed, 8s) ease-in-out 3;
+    aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;
 }
 
 .aurora-text-layer-only {
@@ -335,8 +334,22 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  /* 性能：只流动三遍（约 24 秒）就停在渐变上，理由同上。 */
-  animation: aurora-text-flow var(--aurora-speed, 8s) ease-in-out 3;
+  animation: aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dia-text-reveal-once,
+  .dia-text-reveal-repeat {
+    animation: none;
+    opacity: 0;
+  }
+
+  .aurora-text-layer-animated,
+  .aurora-text-layer-only {
+    animation: none;
+    opacity: 1;
+    background-position: 85% 50%;
+  }
 }
 
 .mao-hero-subtitle {
@@ -3085,6 +3098,51 @@
 @media (prefers-reduced-motion: reduce) {
   .overview-card-rating.is-bandwidth-badge .mao-status-dot,
   .overview-card-rating.is-bandwidth-badge .mao-status-dot::after {
+    animation: none !important;
+  }
+}
+
+/* 分类与国家筛选切换时的 Apple 风格 FLIP 重排动效：
+ * 离开列表的卡片在原位快速缩小淡出（150ms），留在列表中的卡片由 useFlipGrid 纯 GPU transform
+ * 平滑滑移到新网格槽位，播完即清空内联样式，不常驻合成层。 */
+.node-grid-stage {
+  position: relative;
+}
+
+.node-flip-item {
+  transform-origin: center center;
+}
+
+@keyframes node-card-leave {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes node-row-leave {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scaleY(0.96);
+  }
+}
+
+.node-flip-item.is-flip-leaving {
+  animation: node-card-leave 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.node-list-row.is-flip-leaving {
+  border-bottom-color: transparent;
+  animation: node-row-leave 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-flip-item.is-flip-leaving,
+  .node-list-row.is-flip-leaving {
     animation: none !important;
   }
 }

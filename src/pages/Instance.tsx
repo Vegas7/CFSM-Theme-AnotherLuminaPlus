@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import "uplot/dist/uPlot.min.css";
 import { InstanceDetails } from "@/components/instance/InstanceDetails";
@@ -15,11 +15,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
+import { DEFAULT_INSTANCE_PING_HOURS } from "@/services/instancePageLoader";
 import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
 // 档位里不再有 10 / 30 分钟：负载默认「实时」（底下只拉最近 10 分钟打底），Ping 默认最短的 1 小时。
-const DEFAULT_PING_HOURS = 1;
+const DEFAULT_PING_HOURS = DEFAULT_INSTANCE_PING_HOURS;
 const DEFAULT_LOAD_HOURS = 0;
 /** `/api/history/all` 的 hours 上限。 */
 const MAX_HISTORY_HOURS = 168;
@@ -35,7 +36,6 @@ export function Instance() {
   useRealtimeFocus(uuid);
   const [loadHours, setLoadHours] = useState(0);
   const [pingHours, setPingHours] = useState(DEFAULT_PING_HOURS);
-  const chartsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     markHomeReturnTransition();
@@ -57,17 +57,6 @@ export function Instance() {
     [maxHistoryHours, lang],
   );
   const showPingChart = themeSettings.isReady && themeSettings.showPingChart;
-
-  const alignCharts = useCallback(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const element = chartsRef.current;
-      if (!element) return;
-      const rect = element.getBoundingClientRect();
-      if (rect.top >= 0 && rect.top < window.innerHeight) return;
-      element.scrollIntoView({ behavior: "auto", block: "start" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
 
   useEffect(() => {
     if (!loadRanges.some((range) => range.value === loadHours)) {
@@ -120,10 +109,10 @@ export function Instance() {
     <div className="instance-page-enter flex flex-col gap-5 py-2">
       {/* 详情页用不上首页卡片的视图切换、隐藏价格两个按钮 */}
       <PageBack homeActions={false} />
-      <InstanceDetails uuid={uuid} onNodeReady={alignCharts} />
+      <InstanceDetails uuid={uuid} />
       {/* 负载在上、Ping 在下，同一页直接看，不再分标签切换。各自的时间段选择条放在各自面板的标题区中间，
           两张图的档位互不影响。 */}
-      <div ref={chartsRef} className="instance-chart-stack">
+      <div className="instance-chart-stack">
         <LoadChart
           uuid={uuid}
           hours={loadHours}
