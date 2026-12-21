@@ -91,7 +91,22 @@
 
 .compact-node-actions {
   flex: 0 0 auto;
-  gap: 7px;
+  gap: 6px;
+}
+
+/* 扁平 4 融合：在线天数上移到卡片右上角，呈现柔和苹果绿微胶囊，释放底部流量行空间。 */
+.compact-node-uptime-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-success) 13%, transparent);
+  color: var(--status-success);
+  font-size: 10.5px;
+  font-weight: 660;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .compact-node-detail-link {
@@ -165,24 +180,40 @@
   text-overflow: ellipsis;
 }
 
+/* 扁平 4 + 扁平 2 融合：双浅底平面块 + 4 列大号粗体竖排核心指标，窄卡自动回落 2×2。 */
 .compact-node-vitals {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 10px;
   border-top: 0;
   border-radius: 12px;
   background: var(--surface-sunken);
-  padding: 10px 12px;
+  padding: 11px 12px;
+}
+
+@media (max-width: 420px) {
+  .compact-node-vitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
 }
 
 .compact-node-gauge {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
-.compact-node-gauge-head,
+.compact-node-gauge-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
 .compact-node-health-head {
   display: flex;
   min-width: 0;
@@ -192,25 +223,28 @@
 }
 
 .compact-node-gauge-label {
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 660;
+  font-size: 10.5px;
+  font-weight: 620;
   line-height: 1.15;
 }
 
 .compact-node-gauge-label svg {
   color: var(--compact-gauge-color);
   flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
 }
 
 .compact-node-gauge strong {
   flex: 0 0 auto;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
+  font-size: 14.5px;
+  font-weight: 760;
+  letter-spacing: -0.024em;
+  line-height: 1.15;
 }
 
 /* iOS / macOS 风格连续细胶囊进度条（5px 高，全圆角），柔和轻量且不抢主指标视觉。 */
@@ -239,9 +273,9 @@
   gap: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 10px;
-  background: var(--chip-bg);
-  padding-top: 0;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  padding: 2px 0;
 }
 
 /* 必显的流量配额条。复用 .compact-node-gauge-track(由该容器上设置的 --compact-gauge-*
@@ -319,7 +353,7 @@
 
 .compact-node-traffic-label svg {
   flex: 0 0 auto;
-  color: var(--compact-gauge-color);
+  color: var(--text-tertiary);
 }
 
 .compact-node-traffic-body.has-uptime > .compact-node-traffic-label {
@@ -383,16 +417,39 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 52px;
+  min-height: 58px;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 4px;
   overflow: hidden;
   border: 0;
   border-radius: 0;
   background: transparent;
-  padding: calc(7px - var(--ci-shrink) * 0.4px) calc(10px - var(--ci-shrink) * 2.2px);
+  padding: calc(7px - var(--ci-shrink) * 0.3px) calc(10px - var(--ci-shrink) * 2px);
   color: var(--text-secondary);
   text-align: left;
+}
+
+.compact-node-info-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compact-node-live-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--status-success);
 }
 
 .compact-node-info-tile + .compact-node-info-tile {
@@ -422,12 +479,12 @@
   color: var(--text-secondary);
 }
 
-/* 图标随小块一起收缩,以免前导字形挤占了数值的空间。方案 B：统一 Apple 蓝图标。 */
+/* 辅助小图标收敛为中性次级灰，让数字与数据轨成为视觉主角。 */
 .compact-node-info-row-label svg {
   flex: 0 0 auto;
-  width: calc(12px - var(--ci-shrink) * 0.6px);
-  height: calc(12px - var(--ci-shrink) * 0.6px);
-  color: var(--compact-info-icon-color, var(--compact-info-color, var(--accent-500)));
+  width: calc(11.5px - var(--ci-shrink) * 0.5px);
+  height: calc(11.5px - var(--ci-shrink) * 0.5px);
+  color: var(--compact-info-icon-color, var(--compact-info-color, var(--text-tertiary)));
 }
 
 .compact-node-info-row-value {
@@ -522,7 +579,7 @@
 }
 
 .compact-node-health-label svg {
-  color: var(--accent-500);
+  color: var(--text-tertiary);
   flex: 0 0 auto;
 }
 

@@ -376,7 +376,7 @@
 
 .server-card-meta-label svg,
 .server-health-label svg {
-  color: var(--accent-500);
+  color: var(--text-tertiary);
 }
 
 .traffic-stat-foot {
@@ -825,7 +825,7 @@
 
 .dstatus-price-chip svg {
   flex: 0 0 auto;
-  color: var(--accent-500);
+  color: var(--text-tertiary);
 }
 
 @media (max-width: 720px) {

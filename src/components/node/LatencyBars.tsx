@@ -21,7 +21,9 @@ interface LatencyBarsProps {
   onHoverIndex?: (index: number | null) => void;
   latencyThresholds?: PingLatencyThresholds;
   latencyColors?: PingLatencyColors;
-  /** 默认按方案 D 相对基线着色（spectrum 模式下走绝对阈值）；设置页预览传 "absolute"。 */
+  /** 方案 D 严重告警兜底上限（ms），不传则读取主题设置。 */
+  smartCeilingMs?: number;
+  /** 默认按主题设置的 pingLatencyColorMode（smart/fixed）着色；设置页预览可显式指定。 */
   colorMode?: "relative" | "absolute";
 }
 
@@ -32,14 +34,16 @@ export function LatencyBars({
   onHoverIndex,
   latencyThresholds,
   latencyColors,
+  smartCeilingMs,
   colorMode,
 }: LatencyBarsProps) {
   const themeSettings = useThemeSettings();
   const effectiveThresholds = latencyThresholds ?? themeSettings.pingLatencyThresholds;
   const effectiveColors = latencyColors ?? themeSettings.pingLatencyColors;
+  const effectiveCeiling = smartCeilingMs ?? themeSettings.pingLatencySmartCeiling;
   const useAbsoluteColor =
     colorMode === "absolute" ||
-    (colorMode !== "relative" && themeSettings.trafficSpectrumMode === "spectrum");
+    (colorMode !== "relative" && themeSettings.pingLatencyColorMode === "fixed");
 
   const bars = useMemo(
     () => {
@@ -53,12 +57,13 @@ export function LatencyBars({
           latencyThresholds: effectiveThresholds,
           latencyColors: effectiveColors,
           baselineLatencyMs,
+          smartCeilingMs: effectiveCeiling,
           absoluteColor: useAbsoluteColor,
         });
         return { ...slot, tone: safeCanvasColor(slot.color) };
       });
     },
-    [buckets, redrawKey, effectiveThresholds, effectiveColors, useAbsoluteColor],
+    [buckets, redrawKey, effectiveThresholds, effectiveColors, effectiveCeiling, useAbsoluteColor],
   );
 
   const getHoverIndex = useCallback(

@@ -153,24 +153,28 @@ describe("speedRateColor", () => {
 });
 
 describe("Tier 1 Apple threshold coloring", () => {
-  it("maps fraction below 80% to Apple blue, 80-89% to warning orange, >=90% to error red", () => {
-    expect(resolveThresholdColor(0)).toBe("var(--accent-500)");
-    expect(resolveThresholdColor(0.79)).toBe("var(--accent-500)");
+  it("maps fraction below 80% to metric normal color, 80-89% to warning orange, >=90% to error red", () => {
+    expect(resolveThresholdColor(0)).toBe("var(--progress-cpu)");
+    expect(resolveThresholdColor(0.79)).toBe("var(--progress-cpu)");
+    expect(resolveThresholdColor(0.5, "var(--progress-load)")).toBe("var(--progress-load)");
     expect(resolveThresholdColor(0.8)).toBe("var(--status-warning)");
     expect(resolveThresholdColor(0.899)).toBe("var(--status-warning)");
     expect(resolveThresholdColor(0.9)).toBe("var(--status-error)");
     expect(resolveThresholdColor(1.2)).toBe("var(--status-error)");
   });
 
-  it("respects explicit user override while applying threshold color when not overridden", () => {
+  it("respects explicit user override while applying iOS 4-color metric paint + threshold alerts when not overridden", () => {
     expect(resolveMetricPaint("--progress-cpu", 0.95, true)).toBe("var(--progress-cpu)");
-    expect(resolveMetricPaint("--progress-cpu", 0.5, false)).toBe("var(--accent-500)");
+    expect(resolveMetricPaint("--progress-cpu", 0.5, false)).toBe("var(--progress-cpu)");
+    expect(resolveMetricPaint("--progress-memory", 0.5, false)).toBe("var(--progress-memory)");
+    expect(resolveMetricPaint("--progress-disk", 0.5, false)).toBe("var(--progress-disk)");
+    expect(resolveMetricPaint("--progress-load", 0.5, false)).toBe("var(--progress-load)");
     expect(resolveMetricPaint("--progress-cpu", 0.85, false)).toBe("var(--status-warning)");
     expect(resolveMetricPaint("--progress-cpu", 0.95, false)).toBe("var(--status-error)");
   });
 
   it("resolves monthly traffic quota bar as solid Apple threshold in apple mode and 18-segment spectrum in spectrum mode", () => {
-    expect(resolveTrafficQuotaColor(0.6, "apple")).toEqual({ kind: "solid", color: "var(--accent-500)" });
+    expect(resolveTrafficQuotaColor(0.6, "apple")).toEqual({ kind: "solid", color: "var(--progress-cpu)" });
     expect(resolveTrafficQuotaColor(0.84, "apple")).toEqual({ kind: "solid", color: "var(--status-warning)" });
     expect(resolveTrafficQuotaColor(0.92, "apple")).toEqual({ kind: "solid", color: "var(--status-error)" });
     const spectrum = resolveTrafficQuotaColor(0.6, "spectrum", {

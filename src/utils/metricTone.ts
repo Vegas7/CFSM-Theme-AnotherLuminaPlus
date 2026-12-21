@@ -1,6 +1,7 @@
 import { clamp, toHsl, toOklch } from "@/utils/hsl";
 import { formatByteRate } from "@/utils/format";
 import type {
+  PingLatencyColorMode,
   PingLatencyColors,
   PingLatencyThresholds,
   PingLossColors,
@@ -10,6 +11,7 @@ import type {
 } from "@/types/cfsm";
 import {
   DEFAULT_PING_LATENCY_COLORS,
+  DEFAULT_PING_LATENCY_SMART_CEILING,
   DEFAULT_PING_LATENCY_THRESHOLDS,
   DEFAULT_PING_LOSS_COLORS,
   DEFAULT_PING_LOSS_THRESHOLDS,
@@ -70,14 +72,18 @@ export function computeLatencyBaseline(
   return valid.length % 2 === 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
 }
 
-/** 方案 D 相对基线偏移分级：稳态节点（含美西/欧洲常态 140–190ms）保持平静，仅相对自身突发飙升或极端高延迟标告警。 */
+/** 方案 D 相对基线偏移分级：稳态节点（含美西/欧洲常态 140–190ms）保持平静，仅相对自身突发飙升或超过兜底上限标告警。 */
 export function classifyRelativeLatency(
   ms: number,
   baselineMs: number | null | undefined,
   thresholds?: PingLatencyThresholds,
+  smartCeilingMs?: number,
 ): "steady" | "warning" | "critical" {
   const t = thresholds ?? DEFAULT_PING_LATENCY_THRESHOLDS;
-  const criticalCeiling = Math.max(225, t.elevated * 1.125);
+  const criticalCeiling =
+    smartCeilingMs != null && Number.isFinite(smartCeilingMs) && smartCeilingMs > 0
+      ? smartCeilingMs
+      : Math.max(DEFAULT_PING_LATENCY_SMART_CEILING, t.elevated * 1.125);
   const base =
     baselineMs != null && Number.isFinite(baselineMs) && baselineMs > 0 ? baselineMs : ms;
   const ratio = ms / Math.max(20, base);
@@ -87,35 +93,44 @@ export function classifyRelativeLatency(
   return "steady";
 }
 
-/** 方案 D 延迟图形着色：稳态纯 Apple 蓝，仅突发偏移或极端高延迟局部标琥珀/红。 */
+/** 方案 D 延迟图形着色：稳态纯 Apple 蓝，仅突发偏移或超过兜底上限局部标琥珀/红。 */
 export function resolveRelativeLatencyColor(
   ms: number | null | undefined,
   baselineMs: number | null | undefined,
   thresholds?: PingLatencyThresholds,
   colors?: PingLatencyColors,
+  smartCeilingMs?: number,
 ): string {
   if (ms == null || !Number.isFinite(ms) || ms < 0) {
     return "var(--text-tertiary)";
   }
   const c = colors ?? DEFAULT_PING_LATENCY_COLORS;
-  const severity = classifyRelativeLatency(ms, baselineMs, thresholds);
+  const severity = classifyRelativeLatency(ms, baselineMs, thresholds, smartCeilingMs);
   if (severity === "critical") return c.critical;
   if (severity === "warning") return c.moderate;
   return c.excellent;
 }
 
-/** 方案 D 延迟数值读数色：稳态保持高对比主色白/黑，仅相对自身突发偏移或极端告警时跳出语义琥珀/红。 */
+/** 延迟数值读数色：智能模式稳态保持主色白/黑，仅相对突刺或超兜底上限告警；固定模式按毫秒阈值着色。 */
 export function resolveLatencyValueColor(
   ms: number | null | undefined,
   thresholds?: PingLatencyThresholds,
   colors?: PingLatencyColors,
   baselineMs?: number | null,
+  options?: { colorMode?: PingLatencyColorMode; smartCeilingMs?: number },
 ): string {
   if (ms == null || !Number.isFinite(ms) || ms < 0) {
     return "var(--text-tertiary)";
   }
   const c = colors ?? DEFAULT_PING_LATENCY_COLORS;
-  const severity = classifyRelativeLatency(ms, baselineMs, thresholds);
+  if (options?.colorMode === "fixed") {
+    const t = thresholds ?? DEFAULT_PING_LATENCY_THRESHOLDS;
+    if (ms <= t.good) return "var(--text-primary)";
+    if (ms <= t.moderate) return c.moderate;
+    if (ms <= t.elevated) return c.elevated;
+    return c.critical;
+  }
+  const severity = classifyRelativeLatency(ms, baselineMs, thresholds, options?.smartCeilingMs);
   if (severity === "critical") return c.critical;
   if (severity === "warning") return c.moderate;
   return "var(--text-primary)";
@@ -323,22 +338,25 @@ export function lossHeatColor(pct: number | null | undefined): string {
   return heatRamp(pct, [1, 3, 5, 10], 20);
 }
 
-/** 档位 1 阈值着色：<80% Apple 蓝、80–89% Apple 橙、>=90% Apple 红。 */
-export function resolveThresholdColor(fraction: number): string {
+/** 档位 1 阈值着色：<80% 保持指标常规色（默认柔蓝）、80–89% Apple 橙、>=90% Apple 红。 */
+export function resolveThresholdColor(
+  fraction: number,
+  normalColor: string = "var(--progress-cpu)",
+): string {
   const f = Number.isFinite(fraction) ? fraction : 0;
   if (f >= 0.9) return "var(--status-error)";
   if (f >= 0.8) return "var(--status-warning)";
-  return "var(--accent-500)";
+  return normalColor;
 }
 
-/** 指标进度条着色：站长显式覆盖过则尊重自定义色，否则按 80%/90% 阈值自动着色。 */
+/** 指标进度条着色：站长显式覆盖过则尊重自定义色，否则常态使用 iOS 柔四色，高载按 80%/90% 阈值转橙/红。 */
 export function resolveMetricPaint(
   cssVar: string,
   fraction: number,
   hasOverride: boolean,
 ): string {
   if (hasOverride) return `var(${cssVar})`;
-  return resolveThresholdColor(fraction);
+  return resolveThresholdColor(fraction, `var(${cssVar})`);
 }
 
 /** 月流量配额条着色：apple 模式按已用占比单色阈值填充，spectrum 模式走 18 段色谱。 */

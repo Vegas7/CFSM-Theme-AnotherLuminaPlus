@@ -201,9 +201,11 @@ export interface HealthBarOptions {
   latencyColors?: PingLatencyColors;
   lossThresholds?: PingLossThresholds;
   lossColors?: PingLossColors;
-  /** 方案 D 相对基线中位数（ms）；未提供且未强制 absoluteColor 时按单值极端阈值判断。 */
+  /** 方案 D 相对基线中位数（ms）；未提供且未强制 absoluteColor 时按单值兜底上限判断。 */
   baselineLatencyMs?: number | null;
-  /** 设置页色阶预览或 spectrum 多色模式使用绝对阈值配色。 */
+  /** 方案 D 严重告警兜底上限（ms），默认 225ms。 */
+  smartCeilingMs?: number;
+  /** 设置页色阶预览或固定毫秒模式使用绝对阈值配色。 */
   absoluteColor?: boolean;
 }
 
@@ -259,6 +261,7 @@ export function healthBarSlotModel(
         value,
         options?.baselineLatencyMs,
         options?.latencyThresholds,
+        options?.smartCeilingMs,
       );
       return {
         active: true,
@@ -268,6 +271,7 @@ export function healthBarSlotModel(
           options?.baselineLatencyMs,
           options?.latencyThresholds,
           options?.latencyColors,
+          options?.smartCeilingMs,
         ),
         alpha: severity === "steady" ? 0.56 + heightFraction * 0.36 : 0.95,
       };

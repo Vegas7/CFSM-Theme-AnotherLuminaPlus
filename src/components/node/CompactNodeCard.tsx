@@ -3,7 +3,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
+  ArrowDownToLine,
   ArrowUp,
+  ArrowUpFromLine,
   Calendar,
   ChevronRight,
   CircleDollarSign,
@@ -13,7 +15,6 @@ import {
   Gauge,
   HardDrive,
   MemoryStick,
-  Network,
   RefreshCw,
   Unplug,
 } from "lucide-react";
@@ -125,10 +126,14 @@ function CompactGauge({
 
 function CompactInfoTile({
   label,
+  eyebrow,
+  liveDot = false,
   color,
   children,
 }: {
   label: string;
+  eyebrow?: string;
+  liveDot?: boolean;
   color: string;
   children: ReactNode;
 }) {
@@ -140,6 +145,12 @@ function CompactInfoTile({
       style={style}
       aria-label={label}
     >
+      {eyebrow && (
+        <span className="compact-node-info-eyebrow" aria-hidden="true">
+          {liveDot && <span className="compact-node-live-dot" />}
+          <span>{eyebrow}</span>
+        </span>
+      )}
       <span className="compact-node-info-content">{children}</span>
     </div>
   );
@@ -198,7 +209,7 @@ function CompactInfoRow({
   iconColor,
   valueColor,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
   label?: string;
   prefix?: string;
   value: string;
@@ -238,14 +249,15 @@ function HealthBars({
   kind: "latency" | "loss";
 }) {
   const {
+    pingLatencyColorMode,
+    pingLatencySmartCeiling,
     pingLatencyThresholds,
     pingLatencyColors,
     pingLossThresholds,
     pingLossColors,
-    trafficSpectrumMode,
   } = useThemeSettings();
   const bars = buckets.slice(-HEALTH_BAR_COUNT);
-  const useAbsoluteColor = trafficSpectrumMode === "spectrum";
+  const useAbsoluteColor = pingLatencyColorMode === "fixed";
   const baselineLatencyMs = useMemo(
     () =>
       kind === "latency" && !useAbsoluteColor
@@ -340,6 +352,7 @@ function HealthBars({
           lossThresholds: pingLossThresholds,
           lossColors: pingLossColors,
           baselineLatencyMs,
+          smartCeilingMs: pingLatencySmartCeiling,
           absoluteColor: useAbsoluteColor,
         });
         const style = {
@@ -406,9 +419,11 @@ function CompactHealthItem({
 function CompactNodeHeader({
   node,
   osName,
+  uptime,
 }: {
   node: CompactNode;
   osName: string;
+  uptime?: { label: string; value: string; unit: string; full: string } | null;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
   return (
@@ -426,6 +441,12 @@ function CompactNodeHeader({
         </div>
       </div>
       <div className="compact-node-actions">
+        {uptime && (
+          <span className="compact-node-uptime-pill tabular" title={uptime.full}>
+            {uptime.value}
+            {uptime.unit}
+          </span>
+        )}
         {/* 只是个图标：整块头部都能点进详情（见 useNodeDetailClick），这里不再单独做链接。 */}
         <span
           className="compact-node-detail-link"
@@ -579,16 +600,18 @@ function CompactNodeInfoStrip({
     >
       <CompactInfoTile
         label={t("实时速率")}
-        color="var(--accent-500)"
+        eyebrow={t("实时")}
+        liveDot
+        color="var(--text-tertiary)"
       >
         <CompactInfoRow
-          icon={<ArrowUp size={12} strokeWidth={2.3} />}
+          icon={<ArrowUp size={11} strokeWidth={2.3} />}
           value={upRate.value}
           unit={upRate.unit}
           valueColor={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <CompactInfoRow
-          icon={<ArrowDown size={12} strokeWidth={2.3} />}
+          icon={<ArrowDown size={11} strokeWidth={2.3} />}
           value={downRate.value}
           unit={downRate.unit}
           valueColor={speedRateValueColor(downRate.unit, node.netDown)}
@@ -599,13 +622,14 @@ function CompactNodeInfoStrip({
         <CompactInfoTile
           // 本计费周期的用量（按重置日清零），和下面流量进度条同一口径，不是开机以来的累计。
           label={t("本期流量")}
-          color="var(--accent-500)"
+          eyebrow={t("本期")}
+          color="var(--text-tertiary)"
         >
           <CompactInfoRow
             icon={(
-              <ArrowUp
-                size={12}
-                strokeWidth={2.5}
+              <ArrowUpFromLine
+                size={11}
+                strokeWidth={2.2}
                 aria-label={t("上行")}
               />
             )}
@@ -614,9 +638,9 @@ function CompactNodeInfoStrip({
           />
           <CompactInfoRow
             icon={(
-              <ArrowDown
-                size={12}
-                strokeWidth={2.5}
+              <ArrowDownToLine
+                size={11}
+                strokeWidth={2.2}
                 aria-label={t("下行")}
               />
             )}
@@ -628,10 +652,11 @@ function CompactNodeInfoStrip({
       {showBilling && (
         <CompactInfoTile
           label={t("费用到期")}
-          color="var(--accent-500)"
+          eyebrow={t("账单")}
+          color="var(--text-tertiary)"
         >
           <CompactInfoRow
-            icon={<Calendar size={12} strokeWidth={2.1} />}
+            icon={<Calendar size={11} strokeWidth={2.1} />}
             prefix={expireParts.prefix}
             value={expireParts.value}
             unit={expireParts.unit}
@@ -640,7 +665,7 @@ function CompactNodeInfoStrip({
           />
           {isPriceVisible ? (
             <CompactInfoRow
-              icon={<CircleDollarSign size={12} strokeWidth={2.2} />}
+              icon={<CircleDollarSign size={11} strokeWidth={2.2} />}
               // 官方数据规范：0 或 -1 为免费，空白表示未设置（未设置时显示破折号或留空）。
               value={priceParts.value}
               unit={priceParts.unit}
@@ -658,14 +683,16 @@ function CompactNodeInfoStrip({
         </CompactInfoTile>
       )}
       {showConnections && (
-        <CompactInfoTile label={t("连接数")} color="var(--accent-500)">
+        <CompactInfoTile
+          label={t("连接数")}
+          eyebrow={t("连接", undefined, "compact")}
+          color="var(--text-tertiary)"
+        >
           <CompactInfoRow
-            icon={<Network size={12} strokeWidth={2.1} />}
             label="TCP"
             value={node.connectionsTcp.toLocaleString()}
           />
           <CompactInfoRow
-            icon={<Network size={12} strokeWidth={2.1} />}
             label="UDP"
             value={node.connectionsUdp.toLocaleString()}
           />
@@ -895,6 +922,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         <CompactNodeHeader
           node={node}
           osName={osName}
+          uptime={uptimeParts}
         />
         <CompactNodeChips subtitle={subtitle} tags={footerTags} ipv4={node.ipv4} ipv6={node.ipv6} />
       </NodeCardHead>
@@ -914,7 +942,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
       />
       <CompactTrafficBar
         traffic={traffic}
-        uptime={uptimeParts}
+        uptime={null}
         trafficHeatSpectrum={trafficHeatSpectrum}
         trafficIconColor={trafficIconColor}
       />

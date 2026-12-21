@@ -172,8 +172,9 @@ describe("home responsive layout contracts", () => {
     expect(homeSkeletonSource).not.toContain("border-(--border-subtle)");
     expect(homeCss).not.toContain("var(--bg-card)");
     expect(homeCss).not.toContain("var(--theme-accent");
-    expect(canvasStripSource).toContain('"--progress-cpu": "#0071e3"');
-    expect(canvasStripSource).toContain('"--progress-cpu": "#2997ff"');
+    expect(canvasStripSource).toContain('"--progress-cpu": "#2b7de9"');
+    expect(canvasStripSource).toContain('"--progress-cpu": "#539bf5"');
+    expect(canvasStripSource).toContain('"--progress-load": "#b975f0"');
     expect(canvasStripSource).not.toContain('"--progress-cpu": "#3b82f6"');
   });
 
@@ -184,35 +185,37 @@ describe("home responsive layout contracts", () => {
     expect(controlsSource).not.toContain("Monitor");
   });
 
-  it("applies Scheme B card hierarchy: Apple Blue icons, primary text values, neutral labels, and dynamic speed/expiry alerts", () => {
+  it("applies Flat 4+1+2 fusion: 6-color overview icons, iOS 4-color data bars, muted card icons, and micro-eyebrow traffic distinction", () => {
     const overviewChartSource = readFileSync(
       new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
       "utf8",
     );
-    expect(homeCss).toMatch(/\.mao-stat-icon-hud\s*\{[^}]*color:\s*var\(--accent-500\)/);
+    expect(homeCss).toMatch(/\.mao-stat-card\[data-metric="connections"\] \.mao-stat-icon-hud\s*\{[^}]*color:\s*var\(--progress-load\)/);
+    expect(homeCss).toMatch(/\.mao-stat-card\[data-metric="asset"\] \.mao-stat-icon-hud\s*\{[^}]*color:\s*var\(--metric-asset\)/);
     expect(overviewChartSource).toContain('color={isDark ? "#6e6cf0" : "#5856d6"}');
     expect(compactNodeCss).toMatch(/\.compact-node-info-row-label\s*\{[^}]*color:\s*var\(--text-secondary\)/);
-    expect(compactNodeCss).toMatch(/\.compact-node-info-row-label svg\s*\{[^}]*var\(--accent-500\)/);
-    expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime\s*\{[^}]*color:\s*var\(--text-primary\)/);
-    expect(compactNodeCss).toMatch(/\.compact-node-traffic-uptime-label\s*\{[^}]*color:\s*var\(--text-secondary\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-info-row-label svg\s*\{[^}]*var\(--text-tertiary\)/);
+    expect(compactNodeCss).toContain(".compact-node-uptime-pill");
+    expect(compactNodeCss).toContain(".compact-node-info-eyebrow");
     expect(compactNodeCss).toMatch(/\.compact-node-traffic-used\s*\{[^}]*color:\s*var\(--text-primary\)/);
     expect(compactCardSource).toContain("speedRateValueColor");
+    expect(compactCardSource).toContain("ArrowUpFromLine");
+    expect(compactCardSource).toContain("ArrowDownToLine");
     expect(compactCardSource).not.toContain('color="var(--status-success)"');
-    expect(compactCardSource).not.toContain('"var(--status-success)"');
     expect(nodeCardSource).toContain("speedRateValueColor");
     expect(miniSource).toContain("speedRateValueColor");
     expect(miniNodeCss).toMatch(/\.mini-metric-label svg\s*\{[^}]*var\(--mini-metric-color/);
-    expect(miniNodeCss).toMatch(/\.mini-node-price-tag svg\s*\{[^}]*var\(--accent-500\)/);
-    expect(nodeCardCss).toMatch(/\.dstatus-price-chip svg\s*\{[^}]*var\(--accent-500\)/);
+    expect(miniNodeCss).toMatch(/\.mini-node-price-tag svg\s*\{[^}]*var\(--text-tertiary\)/);
+    expect(nodeCardCss).toMatch(/\.dstatus-price-chip svg\s*\{[^}]*var\(--text-tertiary\)/);
   });
 
-  it("styles .instance-page-back as a borderless Apple pill and applies Option 3 Apple Blue latency & soft emerald status tokens", () => {
+  it("styles .instance-page-back as a borderless Apple pill and applies soft emerald heartbeat tokens", () => {
     expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*border-radius:\s*980px/);
     expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*background:\s*var\(--surface-a\)/);
     expect(tokensCss).toContain("--status-success: #28965f;");
     expect(tokensCss).toContain("--status-success: #34a86e;");
-    expect(tokensCss).toContain("--latency-good: #2997ff;");
-    expect(tokensCss).toContain("--latency-good: #5ac8fa;");
+    expect(tokensCss).toContain("--latency-good: #46aa78;");
+    expect(tokensCss).toContain("--latency-good: #5cb88a;");
     expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
     expect(miniSource).toContain("latencyColors: pingLatencyColors");
   });
@@ -232,12 +235,13 @@ describe("home responsive layout contracts", () => {
     expect(nodeCardCss).toContain(".node-card-hover-chevron");
     expect(homeCss).toContain("saturate(180%) blur(20px)");
     expect(costSummaryCss).toContain("saturate(180%) blur(20px)");
-    expect(homeCss).toMatch(/\.mao-node-block\.is-online\s*\{[^}]*background:\s*var\(--accent-500\)/);
+    expect(homeCss).toMatch(/\.mao-node-block\.is-online\s*\{[^}]*background:\s*var\(--status-success\)/);
     expect(chartSharedSource).toContain("getChartPalette");
     expect(chartSharedSource).toContain("Math.round((index * 360) / total)");
     expect(surfaceCss).toContain(".setting-inset-group");
     expect(surfaceCss).toContain(".apple-switch-track");
     expect(themeManageSource).toContain("AppleSwitch");
+    expect(themeManageSource).toContain("pingLatencyColorMode");
     expect(assetsSource).toContain("assets-cost-breakdown");
     expect(costSummaryCss).toMatch(/\.assets-table\s*\{[^}]*border-collapse:\s*separate/);
   });
@@ -264,7 +268,7 @@ describe("home responsive layout contracts", () => {
     expect(nodeGridSource).not.toContain("mao-section-top-row");
     expect(homeCss).toMatch(/\.mao-section-header\s*\{[^}]*align-items:\s*flex-end/);
     expect(homeCss).toMatch(/\.mao-section-header \+ \.home-region-bar[\s\S]*border-top:\s*1px solid var\(--hairline\)/);
-    expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
+    expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-500\)/);
     expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
     expect(homeCss).toContain("aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;");
     expect(homeCss).toContain("@keyframes node-card-leave");

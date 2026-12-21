@@ -323,13 +323,14 @@ function MiniHealthBars({
   kind: "latency" | "loss";
 }) {
   const {
+    pingLatencyColorMode,
+    pingLatencySmartCeiling,
     pingLatencyThresholds,
     pingLatencyColors,
     pingLossThresholds,
     pingLossColors,
-    trafficSpectrumMode,
   } = useThemeSettings();
-  const useAbsoluteColor = trafficSpectrumMode === "spectrum";
+  const useAbsoluteColor = pingLatencyColorMode === "fixed";
   const baselineLatencyMs = useMemo(
     () =>
       kind === "latency" && !useAbsoluteColor
@@ -397,6 +398,7 @@ function MiniHealthBars({
             lossThresholds: pingLossThresholds,
             lossColors: pingLossColors,
             baselineLatencyMs,
+            smartCeilingMs: pingLatencySmartCeiling,
             absoluteColor: useAbsoluteColor,
           });
           const barHeight = 16 * slot.heightFraction;

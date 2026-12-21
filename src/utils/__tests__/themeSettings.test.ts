@@ -189,16 +189,17 @@ describe("changedThemeSettings", () => {
 });
 
 describe("homepage ping style", () => {
-  it("defaults to the dot-matrix bars", () => {
-    expect(normalizeThemeSettings({}).homepagePingStyle).toBe("bars");
+  it("defaults to the sparkline curve", () => {
+    expect(normalizeThemeSettings({}).homepagePingStyle).toBe("line");
   });
 
-  it("accepts the line style and ignores unknown values", () => {
+  it("accepts the bars style and falls unknown values back to line", () => {
+    expect(normalizeThemeSettings({ homepagePingStyle: "bars" }).homepagePingStyle).toBe("bars");
     expect(normalizeThemeSettings({ homepagePingStyle: "line" }).homepagePingStyle).toBe("line");
     expect(
       normalizeThemeSettings({ homepagePingStyle: "wave" } as unknown as Parameters<typeof normalizeThemeSettings>[0])
         .homepagePingStyle,
-    ).toBe("bars");
+    ).toBe("line");
   });
 });
 
@@ -254,9 +255,9 @@ describe("Apple redesign settings migration & legacy SAO cleanup", () => {
       },
       pingLossColors: { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
     });
-    expect(migrated.pingLatencyColors.excellent).toBe("#2997ff");
-    expect(migrated.pingLatencyColors.good).toBe("#5ac8fa");
-    expect(migrated.pingLossColors.zero).toBe("#2997ff");
+    expect(migrated.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migrated.pingLatencyColors.good).toBe("#5cb88a");
+    expect(migrated.pingLossColors.zero).toBe("#34a86e");
 
     const migratedOriginalDefault = normalizeThemeSettings({
       pingLatencyColors: {
@@ -267,21 +268,23 @@ describe("Apple redesign settings migration & legacy SAO cleanup", () => {
         critical: "#ef4444",
       },
     });
-    expect(migratedOriginalDefault.pingLatencyColors.excellent).toBe("#2997ff");
-    expect(migratedOriginalDefault.pingLatencyColors.good).toBe("#5ac8fa");
+    expect(migratedOriginalDefault.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migratedOriginalDefault.pingLatencyColors.good).toBe("#5cb88a");
 
-    const migratedV2EmeraldDefault = normalizeThemeSettings({
+    const migratedPreviewBlueDefault = normalizeThemeSettings({
       pingLatencyColors: {
-        excellent: "#34a86e",
-        good: "#5cb88a",
-        moderate: "#d9a441",
-        elevated: "#e07a38",
+        excellent: "#2997ff",
+        good: "#5ac8fa",
+        moderate: "#ff9f0a",
+        elevated: "#ff7b1c",
         critical: "#ff453a",
       },
-      pingLossColors: { zero: "#34a86e", low: "#d9a441", medium: "#e07a38", high: "#ff453a" },
+      pingLossColors: { zero: "#2997ff", low: "#ff9f0a", medium: "#ff7b1c", high: "#ff453a" },
     });
-    expect(migratedV2EmeraldDefault.pingLatencyColors.excellent).toBe("#2997ff");
-    expect(migratedV2EmeraldDefault.pingLossColors.zero).toBe("#2997ff");
+    expect(migratedPreviewBlueDefault.pingLatencyColors.excellent).toBe("#34a86e");
+    expect(migratedPreviewBlueDefault.pingLossColors.zero).toBe("#34a86e");
+    expect(migratedPreviewBlueDefault.pingLatencyColorMode).toBe("smart");
+    expect(migratedPreviewBlueDefault.pingLatencySmartCeiling).toBe(225);
 
     const explicitClassic = normalizeThemeSettings({
       trafficSpectrumMode: "spectrum",

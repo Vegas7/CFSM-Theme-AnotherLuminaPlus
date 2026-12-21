@@ -1,6 +1,7 @@
 import type {
   HomepagePingStyle,
   MatrixBootEffect,
+  PingLatencyColorMode,
   PingLatencyColors,
   PingLatencyThresholds,
   PingLossColors,
@@ -47,7 +48,7 @@ import {
 export type Appearance = "system" | "light" | "dark";
 export type NodeViewMode = "large" | "compact" | "mini" | "list";
 export type ClusterOverviewMode = "classic" | "nodes";
-export type { MatrixBootEffect, TrafficSpectrumMode };
+export type { MatrixBootEffect, PingLatencyColorMode, TrafficSpectrumMode };
 
 export const MATRIX_BOOT_EFFECTS: readonly MatrixBootEffect[] = [
   "laser-scan",
@@ -62,9 +63,11 @@ export const DEFAULT_PING_LATENCY_THRESHOLDS: PingLatencyThresholds = {
   elevated: 200,
 };
 
+export const DEFAULT_PING_LATENCY_SMART_CEILING = 225;
+
 export const DEFAULT_PING_LATENCY_COLORS: PingLatencyColors = {
-  excellent: "#2997ff",
-  good: "#5ac8fa",
+  excellent: "#34a86e",
+  good: "#5cb88a",
   moderate: "#ff9f0a",
   elevated: "#ff7b1c",
   critical: "#ff453a",
@@ -76,7 +79,7 @@ export const DEFAULT_PING_LOSS_THRESHOLDS: PingLossThresholds = {
 };
 
 export const DEFAULT_PING_LOSS_COLORS: PingLossColors = {
-  zero: "#2997ff",
+  zero: "#34a86e",
   low: "#ff9f0a",
   medium: "#ff7b1c",
   high: "#ff453a",
@@ -210,6 +213,8 @@ export interface ResolvedThemeSettings {
   homepagePingStyle: HomepagePingStyle;
   homepagePingLineOverrides: PingLineOverridesByNode;
   fakePingForUnbound: boolean;
+  pingLatencyColorMode: PingLatencyColorMode;
+  pingLatencySmartCeiling: number;
   pingLatencyThresholds: PingLatencyThresholds;
   pingLatencyColors: PingLatencyColors;
   pingLossThresholds: PingLossThresholds;
@@ -277,9 +282,11 @@ export const DEFAULT_THEME_SETTINGS: ResolvedThemeSettings = {
   homepageDefaultPingTaskId: DEFAULT_HOMEPAGE_PING_TASK_ID,
   enableHomepageMultiPing: true,
   homepageMultiPingTaskIds: [...DEFAULT_HOMEPAGE_MULTI_PING_TASK_IDS],
-  homepagePingStyle: "bars",
+  homepagePingStyle: "line",
   homepagePingLineOverrides: EMPTY_PING_LINE_OVERRIDES_BY_NODE,
   fakePingForUnbound: false,
+  pingLatencyColorMode: "smart",
+  pingLatencySmartCeiling: DEFAULT_PING_LATENCY_SMART_CEILING,
   pingLatencyThresholds: DEFAULT_PING_LATENCY_THRESHOLDS,
   pingLatencyColors: DEFAULT_PING_LATENCY_COLORS,
   pingLossThresholds: DEFAULT_PING_LOSS_THRESHOLDS,
@@ -553,6 +560,20 @@ export function normalizeTrafficSpectrumColors(val: unknown): TrafficSpectrumCol
   };
 }
 
+export function normalizePingLatencyColorMode(
+  mode: unknown,
+  trafficSpectrumMode: TrafficSpectrumMode,
+): PingLatencyColorMode {
+  if (mode === "smart" || mode === "fixed") return mode;
+  return trafficSpectrumMode === "spectrum" ? "fixed" : "smart";
+}
+
+export function normalizePingLatencySmartCeiling(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return DEFAULT_PING_LATENCY_SMART_CEILING;
+  return Math.max(80, Math.min(5000, Math.round(num)));
+}
+
 export function normalizeTrafficSpectrumMode(
   mode: unknown,
   rawColors: unknown,
@@ -588,10 +609,10 @@ const LEGACY_DEFAULT_PING_LATENCY_SETS: readonly PingLatencyColors[] = [
     critical: "#ff453a",
   },
   {
-    excellent: "#34a86e",
-    good: "#5cb88a",
-    moderate: "#d9a441",
-    elevated: "#e07a38",
+    excellent: "#2997ff",
+    good: "#5ac8fa",
+    moderate: "#ff9f0a",
+    elevated: "#ff7b1c",
     critical: "#ff453a",
   },
 ];
@@ -599,7 +620,7 @@ const LEGACY_DEFAULT_PING_LATENCY_SETS: readonly PingLatencyColors[] = [
 const LEGACY_DEFAULT_PING_LOSS_SETS: readonly PingLossColors[] = [
   { zero: "#10b981", low: "#eab308", medium: "#f97316", high: "#ef4444" },
   { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
-  { zero: "#34a86e", low: "#d9a441", medium: "#e07a38", high: "#ff453a" },
+  { zero: "#2997ff", low: "#ff9f0a", medium: "#ff7b1c", high: "#ff453a" },
 ];
 
 function isLegacyDefaultPingLatencyColors(colors: PingLatencyColors): boolean {
@@ -635,6 +656,13 @@ export function normalizeThemeSettings(
     settings?.trafficSpectrumMode,
     settings?.trafficSpectrumColors,
   );
+  const pingLatencyColorMode = normalizePingLatencyColorMode(
+    settings?.pingLatencyColorMode,
+    trafficSpectrumMode,
+  );
+  const pingLatencySmartCeiling = normalizePingLatencySmartCeiling(
+    settings?.pingLatencySmartCeiling,
+  );
   const rawLatencyColors = normalizePingLatencyColors(settings?.pingLatencyColors);
   const rawLossColors = normalizePingLossColors(settings?.pingLossColors);
   const pingLatencyColors =
@@ -669,9 +697,11 @@ export function normalizeThemeSettings(
     ),
     enableHomepageMultiPing: enabledUnlessFalse(settings?.enableHomepageMultiPing),
     homepageMultiPingTaskIds,
-    homepagePingStyle: settings?.homepagePingStyle === "line" ? "line" : "bars",
+    homepagePingStyle: settings?.homepagePingStyle === "bars" ? "bars" : "line",
     homepagePingLineOverrides: normalizePingLineOverridesByNode(settings?.homepagePingLineOverrides),
     fakePingForUnbound: settings?.fakePingForUnbound === true,
+    pingLatencyColorMode,
+    pingLatencySmartCeiling,
     pingLatencyThresholds: normalizePingLatencyThresholds(settings?.pingLatencyThresholds),
     pingLatencyColors,
     pingLossThresholds: normalizePingLossThresholds(settings?.pingLossThresholds),

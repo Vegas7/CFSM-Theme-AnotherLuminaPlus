@@ -496,6 +496,7 @@ export type MatrixBootEffect =
   | "digital-rain";
 
 export type TrafficSpectrumMode = "apple" | "spectrum";
+export type PingLatencyColorMode = "smart" | "fixed";
 
 /** 用户自定义点阵预设（云端存储） */
 
@@ -555,6 +556,8 @@ export interface ThemeSettings {
   /** 站长在卡片上换好、「保存到后端」写上来的逐节点换线：`{ uuid: { 行号: 线路 id } }`。 */
   homepagePingLineOverrides?: Record<string, Record<string, number>>;
     fakePingForUnbound?: boolean;
+  pingLatencyColorMode?: PingLatencyColorMode;
+  pingLatencySmartCeiling?: number;
   pingLatencyThresholds?: Partial<PingLatencyThresholds>;
   pingLatencyColors?: Partial<PingLatencyColors>;
   pingLossThresholds?: Partial<PingLossThresholds>;

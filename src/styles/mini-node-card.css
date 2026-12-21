@@ -102,7 +102,7 @@
 
 .mini-node-price-tag svg {
   flex: 0 0 auto;
-  color: var(--accent-500);
+  color: var(--text-tertiary);
 }
 
 .mini-node-tag-lane {
@@ -249,7 +249,7 @@
 .mini-node-flow-arrow {
   display: inline-flex;
   flex: 0 0 auto;
-  color: var(--accent-500);
+  color: var(--text-tertiary);
 }
 
 .mini-node-flow-row strong {
@@ -304,7 +304,7 @@
 }
 
 .mini-node-health-label svg {
-  color: var(--accent-500);
+  color: var(--text-tertiary);
   flex: 0 0 auto;
 }
 

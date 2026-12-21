@@ -77,7 +77,8 @@ export const PingSparkline = memo(function PingSparkline({
 
   const effectiveLatencyThresholds = latencyThresholds ?? themeSettings.pingLatencyThresholds;
   const effectiveLatencyColors = latencyColors ?? themeSettings.pingLatencyColors;
-  const useAbsoluteColor = themeSettings.trafficSpectrumMode === "spectrum";
+  const effectiveSmartCeiling = themeSettings.pingLatencySmartCeiling;
+  const useAbsoluteColor = themeSettings.pingLatencyColorMode === "fixed";
 
   // 方案 D：曲线不再按最后一个点整根变色；稳态保持平静 Apple 蓝，仅按水平位置局部染色突发异常点。
   const baselineMs = useMemo(
@@ -106,6 +107,7 @@ export const PingSparkline = memo(function PingSparkline({
             baselineMs,
             effectiveLatencyThresholds,
             effectiveLatencyColors,
+            effectiveSmartCeiling,
           );
     });
   }, [
@@ -113,6 +115,7 @@ export const PingSparkline = memo(function PingSparkline({
     baselineMs,
     effectiveLatencyColors,
     effectiveLatencyThresholds,
+    effectiveSmartCeiling,
     metric,
     themeSettings.pingLossColors,
     themeSettings.pingLossThresholds,
@@ -145,6 +148,7 @@ export const PingSparkline = memo(function PingSparkline({
                 baselineMs,
                 effectiveLatencyThresholds,
                 effectiveLatencyColors,
+                effectiveSmartCeiling,
               )
         : uniformStrokeColor;
   const failColor = resolveCustomLossColor(

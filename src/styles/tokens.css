@@ -31,13 +31,14 @@
   --fill-tertiary: rgba(0, 0, 0, 0.055);
 
   --progress-bg: rgba(0, 0, 0, 0.075);
-  /* 档位 1 简化配色：常规进度条默认统一 Apple 蓝，高负载由阈值着色自动转橙/红。 */
-  --progress-cpu: #0071e3;
-  --progress-memory: #0071e3;
-  --progress-swap: #0071e3;
-  --progress-disk: #0071e3;
-  --progress-network: #0071e3;
-  --progress-load: #0071e3;
+  /* iOS 储存空间柔四色数据轨：柔蓝 CPU / 雾靛 RAM / 冰青 Disk / 柔紫 Load（≥80% 橙 / ≥90% 红）。 */
+  --progress-cpu: #2b7de9;
+  --progress-memory: #5856d6;
+  --progress-swap: #5856d6;
+  --progress-disk: #00a2d4;
+  --progress-network: #2b7de9;
+  --progress-load: #9b51e0;
+  --metric-asset: #c4840a;
 
   --traffic-heat-spectrum: linear-gradient(
     to right in oklch,
@@ -56,8 +57,8 @@
   --status-error: #ff3037;
   --status-info: #0071e3;
 
-  --latency-excellent: #0071e3;
-  --latency-good: #2997ff;
+  --latency-excellent: #28965f;
+  --latency-good: #46aa78;
   --latency-moderate: #f56300;
   --latency-elevated: #e85d00;
   --latency-critical: #ff3037;
@@ -174,20 +175,21 @@
   --fill-tertiary: rgba(255, 255, 255, 0.075);
 
   --progress-bg: rgba(255, 255, 255, 0.09);
-  --progress-cpu: #2997ff;
-  --progress-memory: #2997ff;
-  --progress-swap: #2997ff;
-  --progress-disk: #2997ff;
-  --progress-network: #2997ff;
-  --progress-load: #2997ff;
+  --progress-cpu: #539bf5;
+  --progress-memory: #7d7aff;
+  --progress-swap: #7d7aff;
+  --progress-disk: #5ac8fa;
+  --progress-network: #539bf5;
+  --progress-load: #b975f0;
+  --metric-asset: #e0a82e;
 
   --status-success: #34a86e;
   --status-warning: #ff9f0a;
   --status-error: #ff453a;
   --status-info: #2997ff;
 
-  --latency-excellent: #2997ff;
-  --latency-good: #5ac8fa;
+  --latency-excellent: #34a86e;
+  --latency-good: #5cb88a;
   --latency-moderate: #ff9f0a;
   --latency-elevated: #ff7b1c;
   --latency-critical: #ff453a;

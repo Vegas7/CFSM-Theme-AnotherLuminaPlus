@@ -484,7 +484,7 @@
   min-width: 0;
 }
 
-/* 方案 B 色彩层级：顶部总览卡图标统一 Apple 蓝，无 HUD 发光框 */
+/* 6 卡 6 色克制线框图标：柔紫连接 / 柔蓝 CPU / 雾靛内存 / 冰青硬盘 / 柔绿重启 / 柔金资产 */
 .mao-stat-icon-hud {
   display: inline-flex;
   align-items: center;
@@ -497,8 +497,32 @@
   height: auto;
   min-width: 0;
   border-radius: 0;
-  color: var(--accent-500);
+  color: var(--text-secondary);
   transition: color 180ms ease;
+}
+
+.mao-stat-card[data-metric="connections"] .mao-stat-icon-hud {
+  color: var(--progress-load);
+}
+
+.mao-stat-card[data-metric="cpu"] .mao-stat-icon-hud {
+  color: var(--progress-cpu);
+}
+
+.mao-stat-card[data-metric="ram"] .mao-stat-icon-hud {
+  color: var(--progress-memory);
+}
+
+.mao-stat-card[data-metric="disk"] .mao-stat-icon-hud {
+  color: var(--progress-disk);
+}
+
+.mao-stat-card[data-metric="uptime"] .mao-stat-icon-hud {
+  color: var(--status-success);
+}
+
+.mao-stat-card[data-metric="asset"] .mao-stat-icon-hud {
+  color: var(--metric-asset);
 }
 
 .mao-stat-icon-svg {
@@ -531,12 +555,12 @@
 }
 
 .mao-stat-value {
-  font-size: clamp(16px, 11.5cqi, 21px);
-  font-weight: 650;
+  font-size: clamp(18px, 13cqi, 25px);
+  font-weight: 760;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -736,9 +760,9 @@
   transition: transform 140ms ease;
 }
 
-/* Apple 优化版 A：在线进度轨道与全站统一为 Apple 蓝，离线才亮告警红；右上角「状态健康」药丸保留柔和绿。 */
+/* 柔绿健康闭环：集群在线轨道与右上角 Healthy 胶囊、卡片底部柔绿心跳统一呼应，离线亮告警红。 */
 .mao-node-block.is-online {
-  background: var(--accent-500);
+  background: var(--status-success);
 }
 
 .mao-node-block.is-offline {
@@ -783,7 +807,7 @@
 }
 
 .mao-seamless-segment.is-online {
-  background: var(--accent-500);
+  background: var(--status-success);
 }
 
 .mao-seamless-segment.is-offline {
@@ -2660,8 +2684,8 @@
 }
 
 .home-region-chip[data-active="true"] {
-  background: var(--accent-tint);
-  color: var(--accent-500);
+  background: var(--accent-500);
+  color: #ffffff;
   font-weight: 650;
   box-shadow: none;
 }
@@ -2702,8 +2726,8 @@
 }
 
 .home-region-chip[data-active="true"] .home-region-chip-count {
-  color: var(--accent-500);
-  opacity: 0.85;
+  color: rgba(255, 255, 255, 0.86);
+  opacity: 1;
 }
 
 @media (max-width: 560px) {

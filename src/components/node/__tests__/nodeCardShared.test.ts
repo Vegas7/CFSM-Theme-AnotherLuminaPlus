@@ -37,11 +37,11 @@ describe("healthBarSlotModel", () => {
     expect(relativeSlots[3]!.heightFraction).toBeLessThan(relativeSlots[4]!.heightFraction);
     expect(relativeSlots[4]!.heightFraction).toBeLessThan(relativeSlots[5]!.heightFraction);
     expect(relativeSlots.map((slot) => slot.color)).toEqual([
-      "#2997ff",
-      "#2997ff",
-      "#2997ff",
-      "#2997ff",
-      "#2997ff",
+      "#34a86e",
+      "#34a86e",
+      "#34a86e",
+      "#34a86e",
+      "#34a86e",
       "#ff453a",
     ]);
     expect(absoluteSlots.map((slot) => slot.color)).toEqual([
@@ -70,7 +70,7 @@ describe("healthBarSlotModel", () => {
     expect(spikeLoss.heightFraction).toBeGreaterThan(0.9);
   });
 
-  it("keeps steady overseas nodes calm Apple Blue while flagging relative spikes (Option D)", () => {
+  it("keeps steady overseas nodes calm soft emerald while flagging relative spikes (Option D)", () => {
     const steadyOverseas = healthBarSlotModel(bucket(148), "latency", {
       baselineLatencyMs: 148,
     });
@@ -81,7 +81,7 @@ describe("healthBarSlotModel", () => {
       baselineLatencyMs: 48,
     });
 
-    expect(steadyOverseas.color).toBe("#2997ff");
+    expect(steadyOverseas.color).toBe("#34a86e");
     expect(mildSpike.color).toBe("#ff9f0a");
     expect(severeSpike.color).toBe("#ff453a");
     expect(severeSpike.alpha).toBeGreaterThan(steadyOverseas.alpha);

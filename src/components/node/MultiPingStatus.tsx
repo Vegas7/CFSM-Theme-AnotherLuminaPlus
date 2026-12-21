@@ -46,6 +46,10 @@ const MultiPingMetricRow = memo(function MultiPingMetricRow({
     themeSettings.pingLatencyThresholds,
     themeSettings.pingLatencyColors,
     latencyBaselineMs,
+    {
+      colorMode: themeSettings.pingLatencyColorMode,
+      smartCeilingMs: themeSettings.pingLatencySmartCeiling,
+    },
   );
   const lossColor = resolveLossValueColor(
     line.loss,
@@ -169,6 +173,10 @@ const MultiPingLineRow = memo(function MultiPingLineRow({
     themeSettings.pingLatencyThresholds,
     themeSettings.pingLatencyColors,
     latencyBaselineMs,
+    {
+      colorMode: themeSettings.pingLatencyColorMode,
+      smartCeilingMs: themeSettings.pingLatencySmartCeiling,
+    },
   );
   const lossColor = resolveLossValueColor(
     line.loss,

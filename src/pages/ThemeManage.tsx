@@ -97,6 +97,7 @@ import {
 import { normalizeNodeIdentityList } from "@/utils/nodeIdentity";
 import {
   DEFAULT_PING_LATENCY_COLORS,
+  DEFAULT_PING_LATENCY_SMART_CEILING,
   DEFAULT_PING_LATENCY_THRESHOLDS,
   DEFAULT_PING_LOSS_COLORS,
   DEFAULT_PING_LOSS_THRESHOLDS,
@@ -104,6 +105,7 @@ import {
   STATUS_BAR_PRESETS,
   type StatusBarPreset,
   normalizePingLatencyColors,
+  normalizePingLatencySmartCeiling,
   normalizePingLatencyThresholds,
   normalizePingLossColors,
   normalizePingLossThresholds,
@@ -364,6 +366,8 @@ function pickManagedThemeSettings(settings: ResolvedThemeSettings) {
     homepageMultiPingTaskIds: settings.homepageMultiPingTaskIds,
     homepagePingStyle: settings.homepagePingStyle,
     fakePingForUnbound: settings.fakePingForUnbound,
+    pingLatencyColorMode: settings.pingLatencyColorMode,
+    pingLatencySmartCeiling: normalizePingLatencySmartCeiling(settings.pingLatencySmartCeiling),
     pingLatencyThresholds: normalizePingLatencyThresholds(settings.pingLatencyThresholds),
     pingLatencyColors: normalizePingLatencyColors(settings.pingLatencyColors),
     pingLossThresholds: normalizePingLossThresholds(settings.pingLossThresholds),
@@ -930,6 +934,67 @@ const PREVIEW_LATENCY_BUCKETS: PingOverviewBucket[] = [
   offline: false,
 }));
 
+const PREVIEW_SMART_STEADY_BUCKETS: PingOverviewBucket[] = [
+  146, 149, 147, 151, 148, 145, 149, 150, 147, 148, 152, 146, 148, 149, 147, 148,
+].map((v, i) => ({
+  index: i,
+  value: v,
+  loss: 0,
+  total: 60,
+  lost: 0,
+  startAt: null,
+  endAt: null,
+  offline: false,
+}));
+
+const PREVIEW_SMART_SPIKE_BUCKETS: PingOverviewBucket[] = [
+  46, 48, 47, 50, 49, 47, 138, 215, 162, 52, 48, 49, 47, 48, 51, 49,
+].map((v, i) => ({
+  index: i,
+  value: v,
+  loss: 0,
+  total: 60,
+  lost: 0,
+  startAt: null,
+  endAt: null,
+  offline: false,
+}));
+
+const SMART_LATENCY_TIER_CONFIG: ReadonlyArray<{
+  key: "excellent" | "moderate" | "critical";
+  label: string;
+  hint: string;
+  footLabel: string;
+  footRule?: string;
+  isCeiling?: boolean;
+  defaultColor: string;
+}> = [
+  {
+    key: "excellent",
+    label: "常态基线",
+    hint: "稳态节点（含美西/欧洲常态 148ms）保持平静基线色。",
+    footLabel: "判定条件",
+    footRule: "贴近节点中位数",
+    defaultColor: DEFAULT_PING_LATENCY_COLORS.excellent,
+  },
+  {
+    key: "moderate",
+    label: "相对突刺",
+    hint: "相对自身基线突然跃升时，仅在局部点位或单柱标色。",
+    footLabel: "触发条件",
+    footRule: "> 1.55× 且 +35ms",
+    defaultColor: DEFAULT_PING_LATENCY_COLORS.moderate,
+  },
+  {
+    key: "critical",
+    label: "严重告警",
+    hint: "剧烈抖动或超过兜底上限时触发高优先级告警。",
+    footLabel: "兜底上限",
+    isCeiling: true,
+    defaultColor: DEFAULT_PING_LATENCY_COLORS.critical,
+  },
+];
+
 const PREVIEW_LOSS_BUCKETS: PingOverviewBucket[] = [
   0, 0, 0, 0, 1.5, 2.8, 4.5, 6.2, 8.5, 12.0, 16.5, 22.0, 35.0, 55.0, 78.0, 100.0,
 ].map((loss, i) => ({
@@ -1168,9 +1233,11 @@ export function ThemeManage() {
   );
 
   const resetPingLatency = useCallback(() => {
-      editVersionRef.current += 1;
+    editVersionRef.current += 1;
     setDraft((prev) => ({
       ...prev,
+      pingLatencyColorMode: "smart",
+      pingLatencySmartCeiling: DEFAULT_PING_LATENCY_SMART_CEILING,
       pingLatencyThresholds: { ...DEFAULT_PING_LATENCY_THRESHOLDS },
       pingLatencyColors: { ...DEFAULT_PING_LATENCY_COLORS },
     }));
@@ -1234,6 +1301,7 @@ export function ThemeManage() {
       ...prev,
       trafficSpectrumMode: preset.mode,
       trafficSpectrumColors: { ...preset.colors },
+      pingLatencyColorMode: preset.mode === "apple" ? "smart" : "fixed",
       pingLatencyColors: { ...preset.latencyColors },
       pingLossColors: { ...preset.lossColors },
     }));
@@ -2770,125 +2838,273 @@ export function ThemeManage() {
                     )}
                   </div>
 
-                  {/* 2. 延迟评级标准与色彩设置 */}
+                  {/* 2. 延迟评级标准与色彩设置（方案 1：智能相对基线 / 固定毫秒阈值分段切换） */}
                   <div className="surface-inset flex flex-col gap-3.5 px-4 py-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <div>
                         <span className="setting-subhead-title">{t("延迟光柱")}</span>
                         <p className="setting-hint mt-1">
-                          {t("设定各毫秒区间的判断门槛与对应颜色：首页卡片的延迟小格、详情页 Ping 线路按钮上的延迟数字。")}
+                          {draft.pingLatencyColorMode === "smart"
+                            ? t("按每台节点自身中位数动态判断：稳态保持平静基线色，仅突发偏移或超过兜底上限局部告警。")
+                            : t("设定各毫秒区间的判断门槛与对应颜色：首页卡片的延迟小格、详情页 Ping 线路按钮上的延迟数字。")}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={resetPingLatency}
-                        className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
-                        title={t("恢复为默认的 60/100/160/200ms 及预设色")}
-                      >
-                        <RotateCcw size={13} />
-                        {t("重置延迟")}
-                      </button>
-                    </div>
-
-                    {/* 就近实时预览：延迟光柱 */}
-                    <div className="flex flex-col gap-2 rounded-[12px] bg-(--surface-elev) p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
-                        <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
-                          <Activity size={13} className="text-(--status-success)" />
-                          {t("延迟光柱实时效果 (示例梯度 15ms ~ 320ms)")}
-                        </span>
-                        <span className="tabular font-medium text-(--text-tertiary) text-[11px]">
-                          {t("门槛：")}{draft.pingLatencyThresholds.excellent}ms / {draft.pingLatencyThresholds.good}ms / {draft.pingLatencyThresholds.moderate}ms / {draft.pingLatencyThresholds.elevated}ms
-                        </span>
-                      </div>
-                      <div className="rounded-md bg-(--surface-sunken) p-2">
-                        <LatencyBars
-                          buckets={PREVIEW_LATENCY_BUCKETS}
-                          latencyThresholds={draft.pingLatencyThresholds}
-                          latencyColors={draft.pingLatencyColors}
-                          colorMode="absolute"
-                          height={18}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                      {LATENCY_TIER_CONFIG.map(({ key, label, hint, defaultColor }) => {
-                        const currentColor = draft.pingLatencyColors[key];
-                        const isThresholdEditable = key !== "critical";
-                        const thresholdVal = isThresholdEditable
-                          ? draft.pingLatencyThresholds[key]
-                          : null;
-
-                        return (
-                          <div
-                            key={key}
-                            className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="instance-segmented" role="group" aria-label={t("延迟着色模式")}>
+                          <button
+                            type="button"
+                            data-active={draft.pingLatencyColorMode === "smart" ? "true" : "false"}
+                            aria-pressed={draft.pingLatencyColorMode === "smart"}
+                            onClick={() => patch("pingLatencyColorMode", "smart")}
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[13px] font-semibold text-(--text-primary)">
-                                {t(label)}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <label
-                                  className="metric-color-swatch"
-                                  style={{ background: currentColor }}
-                                  title={t("点击调整颜色")}
-                                >
-                                  <input
-                                    type="color"
-                                    value={currentColor}
-                                    onChange={(e) => patchPingLatencyColor(key, e.target.value)}
-                                  />
-                                </label>
-                                {currentColor.toLowerCase() !== defaultColor.toLowerCase() && (
-                                  <button
-                                    type="button"
-                                    onClick={() => patchPingLatencyColor(key, defaultColor)}
-                                    className="text-(--text-tertiary) hover:text-(--text-primary) transition-colors p-1"
-                                    title={t("恢复该项默认色")}
-                                  >
-                                    <RotateCcw size={12} />
-                                  </button>
-                                )}
+                            {t("智能相对基线")}
+                          </button>
+                          <button
+                            type="button"
+                            data-active={draft.pingLatencyColorMode === "fixed" ? "true" : "false"}
+                            aria-pressed={draft.pingLatencyColorMode === "fixed"}
+                            onClick={() => patch("pingLatencyColorMode", "fixed")}
+                          >
+                            {t("固定毫秒阈值")}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={resetPingLatency}
+                          className="theme-manage-button is-compact shrink-0 flex items-center gap-1.5"
+                          title={t("恢复为默认的智能相对基线及预设色")}
+                        >
+                          <RotateCcw size={13} />
+                          {t("重置延迟")}
+                        </button>
+                      </div>
+                    </div>
+
+                    {draft.pingLatencyColorMode === "smart" ? (
+                      <>
+                        {/* 智能相对基线双场景实时预览 */}
+                        <div className="flex flex-col gap-2.5 rounded-[12px] bg-(--surface-elev) p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
+                            <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
+                              <Sparkles size={13} className="text-(--accent-500)" />
+                              {t("智能相对基线实时效果")}
+                            </span>
+                            <span className="tabular font-medium text-(--text-tertiary) text-[11px]">
+                              {t("兜底红线：")}&gt; {draft.pingLatencySmartCeiling}ms
+                            </span>
+                          </div>
+                          <div className="grid gap-2.5 sm:grid-cols-2">
+                            <div className="flex flex-col gap-1.5 rounded-[10px] bg-(--surface-sunken) p-2.5">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-(--text-secondary)">{t("海外稳态（常年 148ms）")}</span>
+                                <span className="font-semibold text-(--text-primary)">{t("保持平静基线色")}</span>
                               </div>
+                              <LatencyBars
+                                buckets={PREVIEW_SMART_STEADY_BUCKETS}
+                                latencyThresholds={draft.pingLatencyThresholds}
+                                latencyColors={draft.pingLatencyColors}
+                                smartCeilingMs={draft.pingLatencySmartCeiling}
+                                colorMode="relative"
+                                height={16}
+                              />
                             </div>
-
-                            <p className="text-[11px] text-(--text-tertiary) leading-tight">
-                              {t(hint)}
-                            </p>
-
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--hairline)">
-                              <span className="text-[11px] text-(--text-secondary) shrink-0">
-                                {isThresholdEditable ? t("门槛上限") : t("高延迟区间")}
-                              </span>
-                              {isThresholdEditable ? (
-                                <div className="flex items-center gap-1">
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={9999}
-                                    value={thresholdVal ?? 0}
-                                    onChange={(e) => {
-                                      const num = parseInt(e.target.value, 10);
-                                      if (!Number.isNaN(num) && num > 0) {
-                                        patchPingLatencyThreshold(key, num);
-                                      }
-                                    }}
-                                    className="w-16 rounded-[6px] bg-(--surface-sunken) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:ring-2 focus:ring-(--accent-500)"
-                                  />
-                                  <span className="text-[11px] text-(--text-tertiary)">ms</span>
-                                </div>
-                              ) : (
-                                <span className="font-mono text-[11px] text-(--text-tertiary)">
-                                  &gt; {draft.pingLatencyThresholds.elevated}ms
+                            <div className="flex flex-col gap-1.5 rounded-[10px] bg-(--surface-sunken) p-2.5">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-(--text-secondary)">{t("偶发抖动（48 → 215ms）")}</span>
+                                <span className="font-semibold" style={{ color: draft.pingLatencyColors.critical }}>
+                                  {t("仅毛刺局部标色")}
                                 </span>
-                              )}
+                              </div>
+                              <LatencyBars
+                                buckets={PREVIEW_SMART_SPIKE_BUCKETS}
+                                latencyThresholds={draft.pingLatencyThresholds}
+                                latencyColors={draft.pingLatencyColors}
+                                smartCeilingMs={draft.pingLatencySmartCeiling}
+                                colorMode="relative"
+                                height={16}
+                              />
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+
+                        {/* 智能模式下实际生效的 3 个语义色 + 兜底上限 */}
+                        <div className="grid gap-2.5 sm:grid-cols-3">
+                          {SMART_LATENCY_TIER_CONFIG.map(({ key, label, hint, footLabel, footRule, isCeiling, defaultColor }) => {
+                            const currentColor = draft.pingLatencyColors[key];
+                            return (
+                              <div
+                                key={key}
+                                className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[13px] font-semibold text-(--text-primary)">
+                                    {t(label)}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <label
+                                      className="metric-color-swatch"
+                                      style={{ background: currentColor }}
+                                      title={t("点击调整颜色")}
+                                    >
+                                      <input
+                                        type="color"
+                                        value={currentColor}
+                                        onChange={(e) => patchPingLatencyColor(key, e.target.value)}
+                                      />
+                                    </label>
+                                    {currentColor.toLowerCase() !== defaultColor.toLowerCase() && (
+                                      <button
+                                        type="button"
+                                        onClick={() => patchPingLatencyColor(key, defaultColor)}
+                                        className="text-(--text-tertiary) hover:text-(--text-primary) transition-colors p-1"
+                                        title={t("恢复该项默认色")}
+                                      >
+                                        <RotateCcw size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <p className="text-[11px] text-(--text-tertiary) leading-tight">
+                                  {t(hint)}
+                                </p>
+
+                                <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--hairline)">
+                                  <span className="text-[11px] text-(--text-secondary) shrink-0">
+                                    {t(footLabel)}
+                                  </span>
+                                  {isCeiling ? (
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-[11px] text-(--text-tertiary)">&gt;</span>
+                                      <input
+                                        type="number"
+                                        min={80}
+                                        max={5000}
+                                        value={draft.pingLatencySmartCeiling}
+                                        onChange={(e) => {
+                                          const num = parseInt(e.target.value, 10);
+                                          if (!Number.isNaN(num) && num >= 80) {
+                                            patch("pingLatencySmartCeiling", Math.min(5000, num));
+                                          }
+                                        }}
+                                        className="w-16 rounded-[6px] bg-(--surface-sunken) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:ring-2 focus:ring-(--accent-500)"
+                                      />
+                                      <span className="text-[11px] text-(--text-tertiary)">ms</span>
+                                    </div>
+                                  ) : (
+                                    <span className="font-mono text-[11px] text-(--text-tertiary)">
+                                      {t(footRule ?? "")}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* 固定毫秒阈值：完整 5 档梯度预览 + 5 档编辑卡片 */}
+                        <div className="flex flex-col gap-2 rounded-[12px] bg-(--surface-elev) p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
+                            <span className="font-medium text-(--text-secondary) flex items-center gap-1.5">
+                              <Activity size={13} className="text-(--accent-500)" />
+                              {t("延迟光柱实时效果 (示例梯度 15ms ~ 320ms)")}
+                            </span>
+                            <span className="tabular font-medium text-(--text-tertiary) text-[11px]">
+                              {t("门槛：")}{draft.pingLatencyThresholds.excellent}ms / {draft.pingLatencyThresholds.good}ms / {draft.pingLatencyThresholds.moderate}ms / {draft.pingLatencyThresholds.elevated}ms
+                            </span>
+                          </div>
+                          <div className="rounded-md bg-(--surface-sunken) p-2">
+                            <LatencyBars
+                              buckets={PREVIEW_LATENCY_BUCKETS}
+                              latencyThresholds={draft.pingLatencyThresholds}
+                              latencyColors={draft.pingLatencyColors}
+                              colorMode="absolute"
+                              height={18}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                          {LATENCY_TIER_CONFIG.map(({ key, label, hint, defaultColor }) => {
+                            const currentColor = draft.pingLatencyColors[key];
+                            const isThresholdEditable = key !== "critical";
+                            const thresholdVal = isThresholdEditable
+                              ? draft.pingLatencyThresholds[key]
+                              : null;
+
+                            return (
+                              <div
+                                key={key}
+                                className="flex flex-col justify-between gap-2.5 rounded-[12px] bg-(--surface-elev) p-3"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[13px] font-semibold text-(--text-primary)">
+                                    {t(label)}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <label
+                                      className="metric-color-swatch"
+                                      style={{ background: currentColor }}
+                                      title={t("点击调整颜色")}
+                                    >
+                                      <input
+                                        type="color"
+                                        value={currentColor}
+                                        onChange={(e) => patchPingLatencyColor(key, e.target.value)}
+                                      />
+                                    </label>
+                                    {currentColor.toLowerCase() !== defaultColor.toLowerCase() && (
+                                      <button
+                                        type="button"
+                                        onClick={() => patchPingLatencyColor(key, defaultColor)}
+                                        className="text-(--text-tertiary) hover:text-(--text-primary) transition-colors p-1"
+                                        title={t("恢复该项默认色")}
+                                      >
+                                        <RotateCcw size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <p className="text-[11px] text-(--text-tertiary) leading-tight">
+                                  {t(hint)}
+                                </p>
+
+                                <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--hairline)">
+                                  <span className="text-[11px] text-(--text-secondary) shrink-0">
+                                    {isThresholdEditable ? t("门槛上限") : t("高延迟区间")}
+                                  </span>
+                                  {isThresholdEditable ? (
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={9999}
+                                        value={thresholdVal ?? 0}
+                                        onChange={(e) => {
+                                          const num = parseInt(e.target.value, 10);
+                                          if (!Number.isNaN(num) && num > 0) {
+                                            patchPingLatencyThreshold(key, num);
+                                          }
+                                        }}
+                                        className="w-16 rounded-[6px] bg-(--surface-sunken) px-2 py-0.5 text-right font-mono text-[12px] font-medium outline-none focus:ring-2 focus:ring-(--accent-500)"
+                                      />
+                                      <span className="text-[11px] text-(--text-tertiary)">ms</span>
+                                    </div>
+                                  ) : (
+                                    <span className="font-mono text-[11px] text-(--text-tertiary)">
+                                      &gt; {draft.pingLatencyThresholds.elevated}ms
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* 3. 丢包评级标准与色彩设置 */}
