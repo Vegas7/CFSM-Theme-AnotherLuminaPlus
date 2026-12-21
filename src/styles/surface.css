@@ -249,7 +249,8 @@
   pointer-events: auto;
 }
 
-.floating-controls-row {
+.floating-controls-row,
+.floating-controls-bar {
   position: relative;
   display: flex;
   align-items: center;
@@ -278,12 +279,15 @@
     visibility 0s linear 0s;
 }
 
+/* 偶数容器（30px）配偶数图标（16px）保证 1x/1080p 屏幕四边均为精确整数 7px，杜绝 0.5px 偏移。 */
 .floating-controls-actions .control-button,
 .floating-controls-trigger {
   width: 30px;
   min-width: 30px;
   height: 30px;
   flex: 0 0 30px;
+  padding: 0;
+  line-height: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -291,8 +295,10 @@
 
 .floating-controls-actions .control-button svg,
 .floating-controls-trigger svg {
-  width: 15px;
-  height: 15px;
+  display: block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 
 .floating-controls-actions .control-toggle.is-active {
@@ -551,8 +557,13 @@
 
 @media (max-width: 360px) {
   .floating-controls-row,
+  .floating-controls-bar,
   .floating-controls-actions {
     gap: 5px;
+  }
+
+  .floating-controls-bar {
+    height: 28px;
   }
 
   .floating-controls-actions {
@@ -565,6 +576,12 @@
     min-width: 28px;
     height: 28px;
     flex-basis: 28px;
+  }
+
+  .floating-controls-actions .control-button svg,
+  .floating-controls-trigger svg {
+    width: 14px;
+    height: 14px;
   }
 }
 
@@ -663,9 +680,10 @@
   color: var(--lg-label);
 }
 
-/* 整组竖排、贴底：浮层底边固定在 --fc-bottom，内容多了就往上长，返回圆钮始终紧贴在按钮栏上方 */
+/* 侧栏模式重写回竖排高度自适应，覆盖顶栏的固定 30px 高度。 */
 .has-side-column .floating-controls-bar {
   display: flex;
+  height: auto;
   flex-direction: column;
   align-items: center;
   gap: 12px;
@@ -713,8 +731,10 @@
 .has-side-column .floating-controls-actions .control-button svg,
 .has-side-column .floating-controls-back svg,
 .has-side-column .floating-controls-more svg {
-  width: 21px;
-  height: 21px;
+  display: block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
   stroke-width: 2;
 }
 .has-side-column .floating-controls-actions .control-button,

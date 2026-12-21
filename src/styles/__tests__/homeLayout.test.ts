@@ -125,6 +125,7 @@ describe("home responsive layout contracts", () => {
     expect(surfaceCss).toContain("--lg-fill:");
     expect(surfaceCss).toContain("--lg-blur:");
     expect(surfaceCss).toContain("height: 48px;");
+    expect(surfaceCss).toMatch(/\.floating-controls-actions \.control-button svg,\s*\.floating-controls-trigger svg\s*\{[^}]*width:\s*16px;\s*height:\s*16px;/);
     expect(siteFooterCss).toMatch(/\.home-footer-capsule\s*\{[\s\S]*border:\s*0;/);
     expect(siteFooterCss).not.toContain("home-footer-capsule::before");
   });
