@@ -240,5 +240,8 @@ describe("home responsive layout contracts", () => {
     expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
     expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
     expect(homeCss).toContain("aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;");
+    expect(homeCss).toContain("@keyframes node-filter-lift-a");
+    expect(homeCss).toContain("@keyframes node-filter-lift-b");
+    expect(nodeGridSource).toContain("data-filter-anim={filterAnimAttr}");
   });
 });

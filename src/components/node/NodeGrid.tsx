@@ -794,6 +794,24 @@ export function NodeGrid() {
   const sortDirection = sortEnabled ? sort.direction : themeSettings.homeSortDirection;
   const [selectedGroup, setSelectedGroup] = useState(HOME_ALL_GROUP);
   const [selectedRegion, setSelectedRegion] = useState(HOME_ALL_REGION);
+  const [groupAnimTick, setGroupAnimTick] = useState(0);
+  const [regionAnimTick, setRegionAnimTick] = useState(0);
+  const handleSelectGroup = useCallback(
+    (nextGroup: string) => {
+      if (nextGroup === selectedGroup) return;
+      setSelectedGroup(nextGroup);
+      setGroupAnimTick((n) => n + 1);
+    },
+    [selectedGroup],
+  );
+  const handleSelectRegion = useCallback(
+    (nextRegion: string) => {
+      if (nextRegion === selectedRegion) return;
+      setSelectedRegion(nextRegion);
+      setRegionAnimTick((n) => n + 1);
+    },
+    [selectedRegion],
+  );
   useHomepagePingOverview(mode);
 
   // 摘要不含名称，先从完整 meta 解析主题隐藏列表，再统一过滤各类数据。
@@ -1000,6 +1018,10 @@ export function NodeGrid() {
 
   // 列表按延后的分组重排：点分组时标签的滑动高亮先动起来，几十张卡片的重排随后再做，不卡住那一下。
   const deferredGroup = useDeferredValue(selectedGroup);
+  const deferredGroupAnimTick = useDeferredValue(groupAnimTick);
+  const totalFilterAnimTick = deferredGroupAnimTick + regionAnimTick;
+  const filterAnimAttr =
+    totalFilterAnimTick === 0 ? undefined : totalFilterAnimTick % 2 === 1 ? "a" : "b";
   const groupFilteredNodes = useMemo(
     () =>
       deferredGroup === HOME_ALL_GROUP
@@ -1118,7 +1140,11 @@ export function NodeGrid() {
       ? ({ "--mini-card-min-width": `${minColumnWidth}px` } as MiniGridStyle)
       : { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minColumnWidth}px), 1fr))` };
   const gridElement = (
-    <div className={gridWrapClassName} style={gridStyle}>
+    <div
+      className={clsx(gridWrapClassName, "node-grid-stage")}
+      style={gridStyle}
+      data-filter-anim={filterAnimAttr}
+    >
       {cards}
     </div>
   );
@@ -1214,7 +1240,7 @@ export function NodeGrid() {
                   <GroupTabs
                     groups={groupOptions}
                     selectedGroup={selectedGroup}
-                    onSelectGroup={setSelectedGroup}
+                    onSelectGroup={handleSelectGroup}
                   />
                 )}
                 {showHomeSort && <HomeSortControl state={sort} />}
@@ -1228,7 +1254,7 @@ export function NodeGrid() {
                 <GroupTabs
                   groups={groupOptions}
                   selectedGroup={selectedGroup}
-                  onSelectGroup={setSelectedGroup}
+                  onSelectGroup={handleSelectGroup}
                 />
               )}
               {showHomeSort && <HomeSortControl state={sort} />}
@@ -1239,12 +1265,14 @@ export function NodeGrid() {
           <RegionTabs
             regions={regionOptions}
             selectedRegion={selectedRegion}
-            onSelectRegion={setSelectedRegion}
+            onSelectRegion={handleSelectRegion}
             onReorder={handleRegionReorder}
           />
         )}
         {isList ? (
-          <NodeListView uuids={orderedUuids} />
+          <div className="node-list-stage" data-filter-anim={filterAnimAttr}>
+            <NodeListView uuids={orderedUuids} />
+          </div>
         ) : (
           gridElement
         )}
