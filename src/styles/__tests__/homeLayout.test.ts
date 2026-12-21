@@ -254,5 +254,8 @@ describe("home responsive layout contracts", () => {
     expect(appShellSource).toContain("useRetainNodeStore(canKeepRealtimeStore)");
     expect(detailClickSource).toContain("preloadInstancePage");
     expect(detailClickSource).toContain("prefetchInstanceHistory");
+    expect(appShellSource).toContain("saveHomeScrollY");
+    expect(appShellSource).toContain("consumeHomeScrollY");
+    expect(instanceSource).not.toContain("alignCharts");
   });
 });

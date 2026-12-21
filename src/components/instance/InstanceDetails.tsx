@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { Flag } from "@/components/ui/Flag";
 import { InstanceSwitcher } from "./InstanceSwitcher";
@@ -19,19 +19,11 @@ const TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
 
 export function InstanceDetails({
   uuid,
-  onNodeReady,
 }: {
   uuid: string;
-  onNodeReady?: () => (() => void) | void;
 }) {
   const meta = useNodeMeta(uuid);
   const metrics = useNodeMetrics(uuid);
-  const isReady = Boolean(meta && metrics);
-
-  useEffect(() => {
-    if (!isReady) return;
-    return onNodeReady?.();
-  }, [isReady, onNodeReady, uuid]);
 
   if (!meta || !metrics) return null;
 

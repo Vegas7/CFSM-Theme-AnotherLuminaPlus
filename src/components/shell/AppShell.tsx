@@ -14,7 +14,12 @@ import { useMetricColorsSync } from "@/hooks/useMetricColors";
 import { useNodeStoreStatus, useRetainNodeStore } from "@/hooks/useNode";
 import { getAdminUrl } from "@/services/cfsm/config";
 import { HomeSkeleton } from "./HomeSkeleton";
-import { markHomeReturnTransition } from "@/utils/routeTransition";
+import {
+  clearSavedHomeScrollY,
+  consumeHomeScrollY,
+  markHomeReturnTransition,
+  saveHomeScrollY,
+} from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 export function AppShell() {
   useLang();
@@ -63,14 +68,9 @@ export function AppShell() {
     new URLSearchParams(search).get("view") === "theme-manage" ||
     (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "theme-manage");
   const isHomeDashboard = normalizedPath === "/" && !isThemeManage;
+  const routeKey = `${pathname}${search}`;
   const pendingHomeScrollRef = useRef(false);
-
-  // 从别的页面点站点名回首页时，hash 路由不会把滚动位置归零；等新页面挂好后再回到顶部。
-  useLayoutEffect(() => {
-    if (!pendingHomeScrollRef.current) return;
-    pendingHomeScrollRef.current = false;
-    window.scrollTo({ top: 0, left: 0 });
-  }, [pathname, search]);
+  const prevRouteKeyRef = useRef<string | null>(null);
 
   const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
     // 带修饰键 / 非左键的点击（新标签页打开等）交给浏览器和 <Link> 自己处理
@@ -117,6 +117,48 @@ export function AppShell() {
   const isCheckingHomeData =
     canHydrateHome && !homeStoreStatus.hydrated && !homeStoreStatus.nodeInfoError;
   const isCheckingShell = isCheckingAccess || isCheckingHomeData;
+
+  // 路由切换滚动治理（先恢复/归零，再绑定首页滚动监听，避免返回首帧把旧位置覆盖为 0）：
+  // - 点击顶栏站点名回首页：清空旧位置并回顶；
+  // - 进入详情页/资产页/设置页或切换实例：始终瞬间回顶；
+  // - 从子页返回首页：首帧绘制前恢复离开首页前的滚动位置。
+  useLayoutEffect(() => {
+    if (isCheckingShell) return;
+    const prevKey = prevRouteKeyRef.current;
+    prevRouteKeyRef.current = routeKey;
+
+    if (pendingHomeScrollRef.current) {
+      pendingHomeScrollRef.current = false;
+      clearSavedHomeScrollY();
+      window.scrollTo({ top: 0, left: 0 });
+      return;
+    }
+
+    if (prevKey === null || prevKey === routeKey) return;
+
+    if (isHomeDashboard) {
+      const savedY = consumeHomeScrollY();
+      if (savedY != null) {
+        window.scrollTo({ top: savedY, left: 0 });
+      }
+      return;
+    }
+
+    window.scrollTo({ top: 0, left: 0 });
+  }, [isCheckingShell, isHomeDashboard, routeKey]);
+
+  // 首页停留期间被动记录滚动位置；离开首页时在 layout 阶段立即解绑，防止较短子页截断 scrollY。
+  useLayoutEffect(() => {
+    if (!isHomeDashboard || isCheckingShell) return;
+    const record = () => {
+      saveHomeScrollY(window.scrollY);
+    };
+    record();
+    window.addEventListener("scroll", record, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", record);
+    };
+  }, [isHomeDashboard, isCheckingShell]);
 
   return (
     <div className="relative flex min-h-screen flex-col">
