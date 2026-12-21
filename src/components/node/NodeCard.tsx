@@ -911,22 +911,30 @@ function TrafficDotStrip({
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       if (samples.length === 0) return;
-      const slotWidth = width / samples.length;
       // 一次性归一化:safeCanvasColor 解析 var() 并把 hsl() 转成 rgb(),所以
       // baseColor/inactiveColor 对 canvas 安全,mixSrgbTowardWhite 的 hex 输出也是 ——
       // 下面循环里不需要再逐点归一化颜色。
       const baseColor = safeCanvasColor(color);
       const inactiveColor = safeCanvasColor("var(--progress-bg)");
+      // 按画布实宽与点数自适应圆点最大半径，并预留首尾安全边距，避免大圆点相互挤压或被边缘切掉。
+      const maxRadius = Math.min(2.5, Math.max(1.3, (width / samples.length - 1.4) / 2));
+      const minRadius = Math.min(1.05, maxRadius * 0.45);
+      const padX = maxRadius + 0.6;
+      const usableW = Math.max(0, width - padX * 2);
 
       samples.forEach((sample, index) => {
         const hasTraffic = sample.value > 0;
-        const scale = hasTraffic ? 0.72 + sample.level * 0.82 : 0.46;
-        const radius = 2 * scale;
+        const radius = hasTraffic
+          ? minRadius + (maxRadius - minRadius) * (0.35 + sample.level * 0.65)
+          : minRadius;
         // 用 JS 做 sRGB 混色(不用 canvas 的 color-mix() 字符串,老 WebKit 不认)。
         const tone = hasTraffic
           ? mixSrgbTowardWhite(baseColor, (68 + sample.level * 20) / 100)
           : inactiveColor;
-        const x = index * slotWidth + slotWidth / 2;
+        const x =
+          samples.length === 1
+            ? width / 2
+            : padX + (index / (samples.length - 1)) * usableW;
         const y = height / 2;
 
         ctx.beginPath();
