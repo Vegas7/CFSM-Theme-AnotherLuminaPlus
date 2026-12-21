@@ -55,12 +55,12 @@ export function MetricBar({
           <span className="text-[11px] font-medium tracking-[0.02em]">{label}</span>
         </div>
         <div
-          className="tabular text-[13px] text-(--text-primary) whitespace-nowrap overflow-hidden text-ellipsis max-w-full text-right"
+          className="tabular text-[14.5px] text-(--text-primary) whitespace-nowrap overflow-hidden text-ellipsis max-w-full text-right tracking-[-0.02em]"
           style={alertValueColor ? { color: alertValueColor } : undefined}
         >
-          <span className="font-semibold">{valueText}</span>
+          <span className="font-bold">{valueText}</span>
           {unit && (
-            <span className="ml-[1px] text-[11px] text-(--text-tertiary)">{unit}</span>
+            <span className="ml-[1.5px] text-[11px] font-medium text-(--text-tertiary)">{unit}</span>
           )}
         </div>
       </div>

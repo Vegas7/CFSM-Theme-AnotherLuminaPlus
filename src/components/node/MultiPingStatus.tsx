@@ -14,7 +14,6 @@ import { LatencyBars } from "./LatencyBars";
 import { PingSparklineChart } from "./PingSparkline";
 import { PingLineSwitcher } from "./PingLineSwitcher";
 import { QualityBars } from "./QualityBars";
-import { formatHealthBucketTooltip } from "./pingBucketText";
 import { t, useLang } from "@/i18n";
 
 type MultiPingStatusDensity = "large" | "compact";
@@ -77,9 +76,6 @@ const MultiPingMetricRow = memo(function MultiPingMetricRow({
           : `${line.loss.toFixed(1)}%`;
   const hoveredBucket =
     hoveredIndex == null ? null : (line.buckets[hoveredIndex] ?? null);
-  const tooltip = hoveredBucket
-    ? formatHealthBucketTooltip(hoveredBucket, metric)
-    : null;
   const chartHeight = density === "compact" ? 9 : 11;
   const value = metric === "latency" ? line.lastValue : line.loss;
   const valueColor = metric === "latency" ? latencyColor : lossColor;
@@ -139,7 +135,9 @@ const MultiPingMetricRow = memo(function MultiPingMetricRow({
           />
         )}
         <HealthBucketTooltip
-          text={tooltip}
+          bucket={hoveredBucket}
+          kind={metric}
+          color={valueColor}
           index={hoveredIndex}
           count={line.buckets.length}
         />

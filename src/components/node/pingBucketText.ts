@@ -35,6 +35,25 @@ function formatLossBucketSummary(
   return `${trimFixed(bucket.loss, 1)}%${separator}${bucket.lost}/${bucket.total}`;
 }
 
+export interface HealthBucketTooltipParts {
+  time: string | null;
+  label: string;
+  value: string;
+}
+
+export function formatHealthBucketTooltipParts(
+  bucket: PingOverviewBucket,
+  kind: "latency" | "loss",
+): HealthBucketTooltipParts {
+  const time = formatPingBucketWindow(bucket);
+  const label = kind === "latency" ? t("延迟") : t("丢包");
+  const value =
+    kind === "latency"
+      ? formatLatencyBucketSummary(bucket)
+      : formatLossBucketSummary(bucket, " · ");
+  return { time, label, value };
+}
+
 export function formatHealthBucketTooltip(
   bucket: PingOverviewBucket,
   kind: "latency" | "loss",

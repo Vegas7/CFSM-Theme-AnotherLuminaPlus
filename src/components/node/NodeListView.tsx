@@ -1,6 +1,6 @@
 import { memo, useCallback, useState, type Ref } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, CircleDollarSign } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpFromLine, CircleDollarSign } from "lucide-react";
 import { clsx } from "clsx";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
@@ -16,9 +16,8 @@ import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparkline } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
-import { formatOsLabel, joinTagTitle, nodeDetailLinkLabels } from "./nodeCardShared";
+import { formatOsLabel, joinTagTitle, nodeDetailLinkLabels, shortOsPillLabel } from "./nodeCardShared";
 import { useNodeDetailPrefetch } from "./useNodeDetailClick";
-import { formatHealthBucketTooltip } from "./pingBucketText";
 import type { PingOverviewTaskLoadState } from "@/types/cfsm";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
 import { t, useLang } from "@/i18n";
@@ -196,9 +195,6 @@ function ListLatency({
   );
   const status = formatListPingStatus(latency, state);
   const hoveredBucket = hoveredIndex == null ? null : (buckets[hoveredIndex] ?? null);
-  const tooltip = hoveredBucket
-    ? formatHealthBucketTooltip(hoveredBucket, "latency")
-    : null;
 
   return (
     <div
@@ -230,7 +226,13 @@ function ListLatency({
             onHoverIndex={setHoveredIndex}
           />
         )}
-        <HealthBucketTooltip text={tooltip} index={hoveredIndex} count={buckets.length} />
+        <HealthBucketTooltip
+          bucket={hoveredBucket}
+          kind="latency"
+          color={latencyColor}
+          index={hoveredIndex}
+          count={buckets.length}
+        />
       </span>
     </div>
   );
@@ -356,9 +358,11 @@ const NodeRow = memo(function NodeRow({
       </div>
 
       <div className="node-list-cell col-os">
-        <OsLogo value={node.os} size={16} />
-        <span className="node-list-os-name" title={node.os || osName}>
-          {formatOsLabel(osName, node.os)}
+        <span className="node-list-os-pill" title={node.os || osName}>
+          <OsLogo value={node.os} size={13} />
+          <span className="node-list-os-name">
+            {formatOsLabel(shortOsPillLabel(osName) || osName, node.os)}
+          </span>
         </span>
       </div>
 
@@ -441,12 +445,12 @@ const NodeRow = memo(function NodeRow({
             return (
               <>
                 <StackLine
-                  icon={<ArrowUp size={11} strokeWidth={2.1} />}
+                  icon={<ArrowUpFromLine size={11} strokeWidth={2.1} />}
                   value={upTotal.value}
                   unit={upTotal.unit}
                 />
                 <StackLine
-                  icon={<ArrowDown size={11} strokeWidth={2.1} />}
+                  icon={<ArrowDownToLine size={11} strokeWidth={2.1} />}
                   value={downTotal.value}
                   unit={downTotal.unit}
                 />
@@ -480,7 +484,14 @@ const NodeRow = memo(function NodeRow({
       </div>
 
       <div className="node-list-cell col-life node-list-stack">
-        <StackLine value={uptime.value} unit={uptime.unit} color="var(--text-primary)" />
+        {!isOffline && uptime.value !== "—" ? (
+          <span className="node-list-uptime-pill tabular">
+            {uptime.value}
+            {uptime.unit}
+          </span>
+        ) : (
+          <StackLine value={uptime.value} unit={uptime.unit} color="var(--text-secondary)" />
+        )}
         <StackLine value={expire.value} unit={expire.unit} color={expireColor} />
       </div>
     </Link>

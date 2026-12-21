@@ -13,6 +13,9 @@ interface HoverInfo {
   time: number;
   rate: number;
   x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 const MAX_HISTORY_POINTS = 16;
@@ -122,7 +125,6 @@ function SingleTrafficCard({
   textColor = color,
   gradientTop,
   gradientBottom,
-  haloRgba,
 }: {
   title: string;
   direction: "up" | "down";
@@ -131,12 +133,12 @@ function SingleTrafficCard({
   textColor?: string;
   gradientTop: string;
   gradientBottom: string;
-  haloRgba: string;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const historyRef = useRef<SingleTrafficPoint[]>([]);
   const hoverIndexRef = useRef<number | null>(null);
+  const lastCoordsRef = useRef<{ x: number; y: number }[]>([]);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
   const hoverIndex = hoverInfo?.index ?? null;
 
@@ -263,21 +265,10 @@ function SingleTrafficCard({
       const isDark = typeof document !== "undefined" && document.documentElement.dataset.appearance === "dark";
       const hoverIdx = hoverIndexRef.current;
 
-      // 绘制悬浮垂直高亮轴
+      // 仅绘制干净的悬浮垂直引导虚线（去掉多余半透明宽条，与卡片延迟曲线视觉统一）
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < points.length) {
         const hoverX = paddingLeft + (hoverIdx / (points.length - 1)) * plotWidth;
-        const barWidth = 18;
-
-        ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.06)" : haloRgba;
-        ctx.beginPath();
-        if (typeof ctx.roundRect === "function") {
-          ctx.roundRect(hoverX - barWidth / 2, paddingTop - 2, barWidth, plotHeight + 4, 5);
-        } else {
-          ctx.rect(hoverX - barWidth / 2, paddingTop - 2, barWidth, plotHeight + 4);
-        }
-        ctx.fill();
-
-        ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.28)" : color;
+        ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)";
         ctx.lineWidth = 1;
         ctx.setLineDash([2, 2]);
         ctx.beginPath();
@@ -292,6 +283,7 @@ function SingleTrafficCard({
         x: paddingLeft + (idx / (points.length - 1)) * plotWidth,
         y: baselineY - (p.rate / maxVal) * plotHeight,
       }));
+      lastCoordsRef.current = coords;
 
       // 区域渐变填充（平滑三次曲线，与卡片延迟曲线视觉统一）
       const gradient = ctx.createLinearGradient(0, paddingTop, 0, baselineY);
@@ -329,7 +321,7 @@ function SingleTrafficCard({
         ctx.fill();
       }
     }
-  }, [color, gradientBottom, gradientTop, haloRgba, rate]);
+  }, [color, gradientBottom, gradientTop, rate]);
 
   // 数据或悬停位置变化时立即重绘（确保鼠标/触控移动实时跟随描边定位点与引导线）
   useEffect(() => {
@@ -391,17 +383,43 @@ function SingleTrafficCard({
     if (!point) return;
 
     const pointX = paddingLeft + (idx / (points.length - 1)) * plotWidth;
+    const coord = lastCoordsRef.current[idx];
+    const pointY = coord ? coord.y : rect.height * 0.5;
     setHoverInfo({
       index: idx,
       time: point.time,
       rate: point.rate,
       x: pointX,
+      y: pointY,
+      width: rect.width,
+      height: rect.height,
     });
   };
 
   const handlePointerLeave = () => {
     setHoverInfo(null);
   };
+
+  // 智能左右/上下避让并严格限制在当前带宽小卡内部
+  const tooltipStyle = (() => {
+    if (!hoverInfo) return undefined;
+    const tipWidth = 128;
+    const tipHeight = 46;
+    const pad = 6;
+    const gap = 12;
+    const maxLeft = Math.max(pad, hoverInfo.width - tipWidth - pad);
+    const preferRight = hoverInfo.x + gap + tipWidth <= hoverInfo.width - pad;
+    const left = Math.max(
+      pad,
+      Math.min(maxLeft, preferRight ? hoverInfo.x + gap : hoverInfo.x - gap - tipWidth),
+    );
+    const maxTop = Math.max(pad, hoverInfo.height - tipHeight - pad);
+    const top = Math.max(
+      pad,
+      Math.min(maxTop, hoverInfo.y > hoverInfo.height * 0.52 ? pad : maxTop),
+    );
+    return { left, top };
+  })();
 
   return (
     <div className="mao-realtime-chart-card">
@@ -445,24 +463,13 @@ function SingleTrafficCard({
         onContextMenu={(e) => e.preventDefault()}
       >
         <canvas ref={canvasRef} className="mao-realtime-chart-canvas" />
-        {hoverInfo && (
-          <div
-            className="mao-chart-tooltip"
-            style={{
-              left: `clamp(60px, ${hoverInfo.x}px, calc(100% - 60px))`,
-            }}
-          >
-            <div className="mao-chart-tooltip-header">
-              <span className="mao-chart-tooltip-time">{formatPointTime(hoverInfo.time)}</span>
-            </div>
+        {hoverInfo && tooltipStyle && (
+          <div className="mao-chart-tooltip" style={tooltipStyle}>
+            <div className="mao-chart-tooltip-time">{formatPointTime(hoverInfo.time)}</div>
             <div className="mao-chart-tooltip-row">
-              <span className="mao-chart-tooltip-label">
-                <i style={{ background: color }} />
-                {direction === "up" ? t("上传") : t("下载")}
-              </span>
-              <span className="mao-chart-tooltip-val" style={{ color: textColor }}>
-                {formatByteRateLabel(hoverInfo.rate)}
-              </span>
+              <span className="mao-chart-tooltip-dot" style={{ background: color }} />
+              <span>{direction === "up" ? t("上传") : t("下载")}</span>
+              <strong className="tabular">{formatByteRateLabel(hoverInfo.rate)}</strong>
             </div>
           </div>
         )}
@@ -503,7 +510,6 @@ export function OverviewTrafficChart({
           color={isDark ? "#2997ff" : "#0071e3"}
           gradientTop={isDark ? "rgba(41, 151, 255, 0.22)" : "rgba(0, 113, 227, 0.18)"}
           gradientBottom={isDark ? "rgba(41, 151, 255, 0.01)" : "rgba(0, 113, 227, 0.01)"}
-          haloRgba={isDark ? "rgba(41, 151, 255, 0.25)" : "rgba(0, 113, 227, 0.22)"}
         />
         <SingleTrafficCard
           title={t("下行网络")}
@@ -513,7 +519,6 @@ export function OverviewTrafficChart({
           textColor={isDark ? "#8381ff" : "#5856d6"}
           gradientTop={isDark ? "rgba(110, 108, 240, 0.22)" : "rgba(88, 86, 214, 0.18)"}
           gradientBottom={isDark ? "rgba(110, 108, 240, 0.01)" : "rgba(88, 86, 214, 0.01)"}
-          haloRgba={isDark ? "rgba(110, 108, 240, 0.25)" : "rgba(88, 86, 214, 0.22)"}
         />
       </div>
     </div>

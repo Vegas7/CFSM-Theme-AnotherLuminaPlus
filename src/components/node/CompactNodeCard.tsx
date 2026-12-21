@@ -36,6 +36,7 @@ import {
 } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import { formatHealthBucketTooltip } from "./pingBucketText";
+import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparklineChart } from "./PingSparkline";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 import { MultiPingStatus } from "./MultiPingStatus";
@@ -271,10 +272,17 @@ function HealthBars({
   const activeIndex = hoveredIndex ?? selectedIndex;
   const activeBucket = activeIndex == null ? null : bars[activeIndex] ?? null;
   const activeTooltip = activeBucket ? formatHealthBucketTooltip(activeBucket, kind) : null;
-  const activeLeft =
-    activeIndex == null || bars.length === 0
-      ? "50%"
-      : `clamp(42px, ${((activeIndex + 0.5) / bars.length) * 100}%, calc(100% - 42px))`;
+  const activeSlotColor = activeBucket
+    ? healthBarSlotModel(activeBucket, kind, {
+        latencyThresholds: pingLatencyThresholds,
+        latencyColors: pingLatencyColors,
+        lossThresholds: pingLossThresholds,
+        lossColors: pingLossColors,
+        baselineLatencyMs,
+        smartCeilingMs: pingLatencySmartCeiling,
+        absoluteColor: useAbsoluteColor,
+      }).color
+    : undefined;
 
   const selectIndex = (next: number) => {
     if (bars.length === 0) return;
@@ -307,7 +315,6 @@ function HealthBars({
       ref={containerRef}
       className="compact-node-health-bars"
       data-kind={kind}
-      style={{ "--compact-health-tooltip-x": activeLeft } as CSSProperties}
       tabIndex={0}
       role="group"
       aria-label={t(kind === "latency" ? "延迟历史{tip}，使用左右方向键查看" : "丢包历史{tip}，使用左右方向键查看", { tip: activeTooltip ? `${t("，")}${activeTooltip}` : "" })}
@@ -339,11 +346,13 @@ function HealthBars({
         event.preventDefault();
       }}
     >
-      {activeTooltip && (
-        <span className="compact-node-health-tooltip" role="status">
-          {activeTooltip}
-        </span>
-      )}
+      <HealthBucketTooltip
+        bucket={activeBucket}
+        kind={kind}
+        color={activeSlotColor}
+        index={activeIndex}
+        count={bars.length}
+      />
       {bars.map((bucket, index) => {
         const slot = healthBarSlotModel(bucket, kind, {
           latencyThresholds: pingLatencyThresholds,

@@ -324,4 +324,40 @@ describe("home responsive layout contracts", () => {
     expect(homeCss).toMatch(/\.mao-realtime-chart-card\s*\{[^}]*background:\s*var\(--surface-nested\)/);
     expect(homeCss).not.toContain("background: #141416;");
   });
+
+  it("unifies translucent frosted tooltips, removes bandwidth vertical highlight bar, and syncs Large/Mini/List view styles", () => {
+    const overviewChartSource = readFileSync(
+      new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
+      "utf8",
+    );
+    const nodeListSource = readFileSync(
+      new URL("../../components/node/NodeListView.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(255, 255, 255, 0.58);");
+    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(26, 26, 30, 0.52);");
+    expect(surfaceCss).toMatch(/\.instance-chart-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(homeCss).toMatch(/\.mao-chart-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(compactNodeCss).toMatch(/\.node-health-hover-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(compactNodeCss).not.toContain(".node-health-hover-tooltip::after");
+    expect(overviewChartSource).not.toContain("const barWidth = 18");
+
+    expect(nodeCardSource).toContain("ArrowUpFromLine");
+    expect(nodeCardSource).toContain("server-traffic-col");
+    expect(nodeCardSource).toContain("server-card-uptime-pill");
+    expect(nodeCardSource).not.toContain("GlobeArrow");
+    expect(nodeCardCss).toMatch(/\.server-metric-grid\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(nodeCardCss).toMatch(/\.server-traffic-section\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(nodeCardCss).toMatch(/\.metric-track-canvas\s*\{[^}]*height:\s*5px/);
+
+    expect(miniSource).toContain("ArrowUpFromLine");
+    expect(miniSource).toContain("mini-node-uptime-pill");
+    expect(miniNodeCss).toMatch(/\.mini-node-flow\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+
+    expect(nodeListSource).toContain("ArrowUpFromLine");
+    expect(nodeListSource).toContain("node-list-os-pill");
+    expect(nodeListSource).toContain("node-list-uptime-pill");
+    expect(nodeListCss).toMatch(/\.node-list-gauge-track\s*\{[^}]*height:\s*5px/);
+    expect(nodeListCss).toMatch(/\.node-list-line-icon\s*\{[^}]*color:\s*var\(--text-tertiary\)/);
+  });
 });

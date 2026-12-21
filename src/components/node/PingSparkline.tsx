@@ -14,7 +14,6 @@ import {
 } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
-import { formatHealthBucketTooltip } from "./pingBucketText";
 import { buildSparkline, lossSparklineRange } from "./sparklineGeometry";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 
@@ -320,7 +319,6 @@ export function PingSparklineChart({
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const hoveredBucket = hoveredIndex == null ? null : (buckets[hoveredIndex] ?? null);
-  const tooltip = hoveredBucket ? formatHealthBucketTooltip(hoveredBucket, metric) : null;
   return (
     <span className={["ping-sparkline-wrap", className].filter(Boolean).join(" ")}>
       <PingSparkline
@@ -330,7 +328,12 @@ export function PingSparklineChart({
         value={value}
         onHoverIndex={setHoveredIndex}
       />
-      <HealthBucketTooltip text={tooltip} index={hoveredIndex} count={buckets.length} />
+      <HealthBucketTooltip
+        bucket={hoveredBucket}
+        kind={metric}
+        index={hoveredIndex}
+        count={buckets.length}
+      />
     </span>
   );
 }

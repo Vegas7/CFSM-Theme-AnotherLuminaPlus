@@ -146,6 +146,21 @@
   color: var(--text-secondary);
 }
 
+/* 柔绿 22px 在线天数微胶囊，与小卡右上角严格一致。 */
+.server-card-uptime-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-success) 13%, transparent);
+  color: var(--status-success);
+  font-size: 10.5px;
+  font-weight: 660;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* 方案 C：22px 全圆角 OS 胶囊徽标，无独立方形悬停框（整张卡片可点进详情）。 */
 .server-card-os-pill {
   flex: 0 0 auto;
@@ -229,13 +244,30 @@
 .server-card-stack {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 10px;
 }
 
+/* 大卡指标与流量区统一采用 Apple HIG 浅色叠加内嵌平面块，随外卡悬停同步提亮。 */
 .server-metric-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  gap: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface-nested);
+  padding: 12px 13px;
+  transition: background-color 180ms ease;
+}
+
+.server-card:hover .server-metric-grid,
+.server-card:hover .server-traffic-section {
+  background: var(--surface-nested-hover);
+}
+
+.server-card.is-offline .server-metric-grid,
+.server-card.is-offline .server-traffic-section,
+.server-card.is-offline:hover .server-metric-grid,
+.server-card.is-offline:hover .server-traffic-section {
+  background: var(--surface);
 }
 
 .metric-item {
@@ -270,27 +302,131 @@
 }
 
 .metric-track {
-  height: 8px;
+  height: 5px;
   min-width: 0;
 }
 
 .metric-track-canvas {
   display: block;
   width: 100%;
-  height: 8px;
+  height: 5px;
 }
 
-/* 大卡分区使用一套连续节奏，避免每个数据块都变成小卡片。 */
+/* 大卡内嵌块之间靠 10px 间距呼吸，非内嵌块（配额/连接/延迟）之间保留克制发丝线。 */
 .server-card-stack > .card-metric-section + .card-metric-section {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hairline);
+  margin-top: 0;
+  padding-top: 2px;
+  border-top: 0;
 }
 
+/* 大卡流量区：左列「实时上下行速率」+ 右列「本期上下行总量」，双列浅色叠加块分列展示。 */
 .server-traffic-section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 0;
+  border-radius: 12px;
+  background: var(--surface-nested);
+  padding: 10px 0;
+  transition: background-color 180ms ease;
+}
+
+.server-traffic-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 13px;
+}
+
+.server-traffic-col + .server-traffic-col {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.server-traffic-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.server-traffic-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.server-traffic-live-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 999px;
+  background: var(--status-success);
+  flex: 0 0 auto;
+}
+
+.server-traffic-live-dot[data-live="false"] {
+  background: var(--status-offline);
+  opacity: 0.65;
+}
+
+.server-traffic-state {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.server-traffic-state[data-live="false"] {
+  color: var(--status-offline);
+}
+
+.server-traffic-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.server-traffic-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.server-traffic-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.server-traffic-row-label svg {
+  color: var(--text-tertiary);
+  flex: 0 0 auto;
+}
+
+.server-traffic-row-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  text-align: right;
 }
 
 .traffic-stat {
@@ -791,6 +927,10 @@
   gap: 10px;
 }
 
+.server-card-meta-single {
+  display: block;
+}
+
 .server-card-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -872,6 +1012,12 @@
   .server-card-meta-grid {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+
+  .server-traffic-col + .server-traffic-col {
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 10px;
   }
 }
 

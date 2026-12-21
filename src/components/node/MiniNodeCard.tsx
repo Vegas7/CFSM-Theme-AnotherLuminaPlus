@@ -2,7 +2,9 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
+  ArrowDownToLine,
   ArrowUp,
+  ArrowUpFromLine,
   CircleDollarSign,
   Clock3,
   Cpu,
@@ -27,12 +29,12 @@ import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
 import { computeLatencyBaseline, resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import {
+  formatCompactUptimeParts,
   healthBarSlotModel,
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
 } from "./nodeCardShared";
-import { formatHealthBucketTooltip } from "./pingBucketText";
 import { formatBytes, formatBytesParts, type ByteRateDisplay } from "@/utils/format";
 import type { NodeInfo, NodeMetrics, PingOverviewItem, PingOverviewBucket } from "@/types/cfsm";
 import { t, useLang } from "@/i18n";
@@ -46,9 +48,11 @@ type MiniTag = { label: string; color: string };
 function MiniHeader({
   node,
   osName,
+  uptime,
 }: {
   node: MiniNode;
   osName: string;
+  uptime?: { label: string; value: string; unit: string; full: string } | null;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
   const detailHref = nodeDetailPath(node.uuid);
@@ -58,15 +62,23 @@ function MiniHeader({
       <Link to={detailHref} className="mini-node-title" title={node.name}>
         {node.name}
       </Link>
-      {/* 22px 圆形胶囊徽标：整张卡片可点进详情（见 useNodeDetailClick），无独立方形悬停框。 */}
-      <span
-        className="mini-node-os"
-        title={detailLabels.title}
-        role="img"
-        aria-label={detailLabels.ariaLabel}
-      >
-        <OsLogo value={node.os} size={13} />
-      </span>
+      <div className="mini-node-actions">
+        {uptime && (
+          <span className="mini-node-uptime-pill tabular" title={uptime.full}>
+            {uptime.value}
+            {uptime.unit}
+          </span>
+        )}
+        {/* 22px 圆形胶囊徽标：整张卡片可点进详情（见 useNodeDetailClick），无独立方形悬停框。 */}
+        <span
+          className="mini-node-os"
+          title={detailLabels.title}
+          role="img"
+          aria-label={detailLabels.ariaLabel}
+        >
+          <OsLogo value={node.os} size={13} />
+        </span>
+      </div>
     </header>
   );
 }
@@ -263,23 +275,29 @@ function MiniFlow({
   node,
   upRate,
   downRate,
+  isOffline,
 }: {
   node: MiniNode;
   upRate: ByteRateDisplay;
   downRate: ByteRateDisplay;
+  isOffline: boolean;
 }) {
   return (
     <div className="mini-node-flow">
       <div className="mini-node-flow-group" aria-label={t("实时网速")}>
+        <span className="mini-node-flow-eyebrow" aria-hidden="true">
+          <span className="mini-node-live-dot" data-live={isOffline ? "false" : "true"} />
+          <span>{t("实时")}</span>
+        </span>
         <MiniFlowRow
-          icon={<ArrowUp size={12} strokeWidth={2.4} />}
+          icon={<ArrowUp size={11} strokeWidth={2.3} />}
           value={upRate.value}
           unit={upRate.unit}
           valueColor={speedRateValueColor(upRate.unit, node.netUp)}
           title={t("实时上行")}
         />
         <MiniFlowRow
-          icon={<ArrowDown size={12} strokeWidth={2.4} />}
+          icon={<ArrowDown size={11} strokeWidth={2.3} />}
           value={downRate.value}
           unit={downRate.unit}
           valueColor={speedRateValueColor(downRate.unit, node.netDown)}
@@ -287,19 +305,22 @@ function MiniFlow({
         />
       </div>
       <div className="mini-node-flow-group" aria-label={t("本期流量")}>
+        <span className="mini-node-flow-eyebrow" aria-hidden="true">
+          <span>{t("本期")}</span>
+        </span>
         {(() => {
           const upTotal = formatBytesParts(node.trafficUpMonthly);
           const downTotal = formatBytesParts(node.trafficDownMonthly);
           return (
             <>
               <MiniFlowRow
-                icon={<ArrowUp size={12} strokeWidth={2.2} />}
+                icon={<ArrowUpFromLine size={11} strokeWidth={2.2} />}
                 value={upTotal.value}
                 unit={upTotal.unit}
                 title={t("本期上行")}
               />
               <MiniFlowRow
-                icon={<ArrowDown size={12} strokeWidth={2.2} />}
+                icon={<ArrowDownToLine size={11} strokeWidth={2.2} />}
                 value={downTotal.value}
                 unit={downTotal.unit}
                 title={t("本期下行")}
@@ -339,7 +360,17 @@ function MiniHealthBars({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveredBucket = hoveredIndex == null ? null : (buckets[hoveredIndex] ?? null);
-  const tooltip = hoveredBucket ? formatHealthBucketTooltip(hoveredBucket, kind) : null;
+  const hoveredColor = hoveredBucket
+    ? healthBarSlotModel(hoveredBucket, kind, {
+        latencyThresholds: pingLatencyThresholds,
+        latencyColors: pingLatencyColors,
+        lossThresholds: pingLossThresholds,
+        lossColors: pingLossColors,
+        baselineLatencyMs,
+        smartCeilingMs: pingLatencySmartCeiling,
+        absoluteColor: useAbsoluteColor,
+      }).color
+    : undefined;
 
   useEffect(
     () => () => {
@@ -415,7 +446,13 @@ function MiniHealthBars({
           );
         })}
       </svg>
-      <HealthBucketTooltip text={tooltip} index={hoveredIndex} count={buckets.length} />
+      <HealthBucketTooltip
+        bucket={hoveredBucket}
+        kind={kind}
+        color={hoveredColor}
+        index={hoveredIndex}
+        count={buckets.length}
+      />
     </div>
   );
 }
@@ -551,6 +588,8 @@ export const MiniNodeCard = memo(function MiniNodeCard({
     osName,
   } = model;
 
+  const uptimeParts = !isOffline ? formatCompactUptimeParts(node.uptime) : null;
+
   return (
     <article
       className={clsx("mini-node-card is-detail-clickable", isOffline && "is-offline")}
@@ -560,6 +599,7 @@ export const MiniNodeCard = memo(function MiniNodeCard({
         <MiniHeader
           node={node}
           osName={osName}
+          uptime={uptimeParts}
         />
         <MiniChips
           tags={footerTags}
@@ -569,7 +609,7 @@ export const MiniNodeCard = memo(function MiniNodeCard({
         />
       </div>
       <MiniVitals node={node} loadFraction={loadFraction} />
-      <MiniFlow node={node} upRate={upRate} downRate={downRate} />
+      <MiniFlow node={node} upRate={upRate} downRate={downRate} isOffline={isOffline} />
       <MiniHealth
         ping={ping}
         pingBuckets={pingBuckets}

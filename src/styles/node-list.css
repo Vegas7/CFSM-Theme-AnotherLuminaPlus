@@ -45,7 +45,7 @@
 }
 
 .node-list-row:not(.node-list-head):hover {
-  background: color-mix(in srgb, var(--hover-bg-a) 72%, var(--surface-a));
+  background: var(--surface-nested);
 }
 
 @media (any-hover: hover) {
@@ -79,9 +79,9 @@
 }
 
 .node-list-row.is-offline {
-  background: color-mix(in srgb, var(--surface-bg) 60%, var(--surface-elev) 40%);
-  filter: grayscale(1);
-  opacity: 0.72;
+  background: var(--surface-sunken);
+  filter: saturate(0.15);
+  opacity: 0.62;
 }
 
 .node-list-row.is-loading {
@@ -164,9 +164,20 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 7px;
   min-width: 0;
   text-align: left;
+}
+
+.node-list-os-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
 }
 
 .node-list-os-name {
@@ -175,9 +186,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 640;
   letter-spacing: -0.01em;
+}
+
+.node-list-uptime-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-success) 13%, transparent);
+  color: var(--status-success);
+  font-size: 10.5px;
+  font-weight: 660;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .node-list-row.is-offline .node-list-os-name {
@@ -229,7 +254,7 @@
   display: block;
   width: 100%;
   max-width: 120px;
-  height: 8px;
+  height: 5px;
 }
 
 /* ── 堆叠格(实时/流量/网络/在线到期):每行一个值 ── */
@@ -249,7 +274,7 @@
 .node-list-line-icon {
   flex: 0 0 auto;
   display: inline-flex;
-  color: var(--accent-500);
+  color: var(--text-tertiary);
 }
 
 .node-list-line-value {

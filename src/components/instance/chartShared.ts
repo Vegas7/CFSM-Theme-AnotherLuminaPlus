@@ -237,8 +237,12 @@ function getChartTooltipPosition({
       : anchorX - estimatedWidth - offsetX;
   left = clamp(left, margin, maxLeft);
 
-  let top = anchorY - estimatedHeight - offsetY;
+  let top =
+    anchorY > containerHeight * 0.55
+      ? anchorY - estimatedHeight - offsetY
+      : anchorY + offsetY;
   if (top < margin) top = anchorY + offsetY;
+  if (top > maxTop) top = anchorY - estimatedHeight - offsetY;
   top = clamp(top, margin, maxTop);
 
   return { left, top };

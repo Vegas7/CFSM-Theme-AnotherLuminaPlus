@@ -6,13 +6,13 @@ import {
   Gauge,
   MemoryStick,
   HardDrive,
-  Globe,
   ArrowDown,
+  ArrowDownToLine,
   ArrowUp,
+  ArrowUpFromLine,
   Clock3,
   Unplug,
   Calendar,
-  RefreshCw,
   CircleDollarSign,
   Database,
   Network,
@@ -38,6 +38,7 @@ import { PingSparkline } from "./PingSparkline";
 import { QualityBars } from "./QualityBars";
 import { CanvasStrip, mixSrgbTowardWhite, safeCanvasColor } from "./CanvasStrip";
 import {
+  formatCompactUptimeParts,
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
@@ -48,7 +49,6 @@ import { IpStackBadges } from "./IpStackBadges";
 import { nodeDetailPath, useNodeDetailClick } from "./useNodeDetailClick";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { MultiPingStatus } from "./MultiPingStatus";
-import { formatHealthBucketTooltip } from "./pingBucketText";
 import { clsx } from "clsx";
 import type { NodeInfo, NodeMetrics, PingOverviewBucket, PingOverviewItem, TrafficTrendSample } from "@/types/cfsm";
 import type { ByteRateDisplay } from "@/utils/format";
@@ -115,7 +115,6 @@ export const NodeCard = memo(function NodeCard({
     subtitle,
     expire,
     expireColor,
-    uptime,
     renewalPrice: metaRenewalPrice,
     showCardPrice,
     isPriceVisible,
@@ -134,6 +133,7 @@ export const NodeCard = memo(function NodeCard({
   } = model;
   const renewalPrice = showCardPrice && Boolean(isPriceVisible) ? metaRenewalPrice : null;
   const showConnections = themeSettings.isReady && themeSettings.showConnections;
+  const headerUptime = !isOffline ? formatCompactUptimeParts(node.uptime) : null;
 
   return (
     <article
@@ -146,6 +146,7 @@ export const NodeCard = memo(function NodeCard({
           node={node}
           subtitle={subtitle}
           osName={osName}
+          uptime={headerUptime}
         />
 
         <div className="server-card-stack">
@@ -218,7 +219,6 @@ export const NodeCard = memo(function NodeCard({
         <NodeCardFooter
           expire={expire}
           expireColor={expireColor}
-          uptime={uptime}
           footerTags={footerTags}
           renewalPrice={renewalPrice}
         />
@@ -231,10 +231,12 @@ function NodeCardHeader({
   node,
   subtitle,
   osName,
+  uptime,
 }: {
   node: NodeCardNode;
   subtitle: string;
   osName: string;
+  uptime?: { label: string; value: string; unit: string; full: string } | null;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
   const osPillLabel = shortOsPillLabel(osName);
@@ -263,6 +265,12 @@ function NodeCardHeader({
         )}
       </div>
       <div className="server-card-actions">
+        {uptime && (
+          <span className="server-card-uptime-pill tabular" title={uptime.full}>
+            {uptime.value}
+            {uptime.unit}
+          </span>
+        )}
         {/* 方案 C：22px 圆角胶囊徽标，无独立方形悬停框（整张卡片可点进详情）。 */}
         <span
           className={clsx("server-card-os-pill", !osPillLabel && "is-icon-only")}
@@ -366,35 +374,103 @@ function NodeTrafficSection({
   isOnline: boolean;
   redrawKey: string;
 }) {
+  const upTotal = formatBytesParts(node.trafficUpMonthly);
+  const downTotal = formatBytesParts(node.trafficDownMonthly);
+  const combinedSamples = useMemo<TrafficTrendSample[]>(() => {
+    const count = Math.max(trafficTrend.up.length, trafficTrend.down.length);
+    return Array.from({ length: count }, (_, idx) => {
+      const upSample = trafficTrend.up[idx];
+      const downSample = trafficTrend.down[idx];
+      const value = Math.max(upSample?.value ?? 0, downSample?.value ?? 0);
+      const level = Math.max(upSample?.level ?? 0, downSample?.level ?? 0);
+      const opacity = Math.max(upSample?.opacity ?? 0, downSample?.opacity ?? 0);
+      return { value, level, opacity };
+    });
+  }, [trafficTrend.down, trafficTrend.up]);
+  const dominantRateUnit = node.netDown >= node.netUp ? downRate.unit : upRate.unit;
+  const pulseColor = speedRateColor(dominantRateUnit);
+  const active = node.netUp > 0 || node.netDown > 0;
+
   return (
     <div className="card-metric-section server-traffic-section">
-      <TrafficStat
-        direction="上行"
-        totalLabel="出站"
-        rate={upRate}
-        rateBytes={node.netUp}
-        // 本计费周期的用量（按重置日清零，和下面流量进度条同一口径），不是开机以来的累计。
-        total={formatBytesParts(node.trafficUpMonthly)}
-        samples={trafficTrend.up}
-        live={isOnline}
-        active={node.netUp > 0}
-        redrawKey={redrawKey}
-        color="var(--traffic-up)"
-        icon={<ArrowUp size={15} strokeWidth={2.4} />}
-      />
-      <TrafficStat
-        direction="下行"
-        totalLabel="入站"
-        rate={downRate}
-        rateBytes={node.netDown}
-        total={formatBytesParts(node.trafficDownMonthly)}
-        samples={trafficTrend.down}
-        live={isOnline}
-        active={node.netDown > 0}
-        redrawKey={redrawKey}
-        color="var(--traffic-down)"
-        icon={<ArrowDown size={15} strokeWidth={2.4} />}
-      />
+      {/* 左列：实时上下行速率 + 脉搏点阵 */}
+      <div className="server-traffic-col" aria-label={t("实时速率")}>
+        <div className="server-traffic-col-head">
+          <span className="server-traffic-eyebrow">
+            <span className="server-traffic-live-dot" data-live={isOnline ? "true" : "false"} />
+            <span>{t("实时速率")}</span>
+          </span>
+          <span className="server-traffic-state" data-live={isOnline ? "true" : "false"}>
+            {isOnline ? (active ? t("实时") : t("空闲")) : t("离线")}
+          </span>
+        </div>
+        <div className="server-traffic-rows">
+          <div className="server-traffic-row">
+            <span className="server-traffic-row-label">
+              <ArrowUp size={12} strokeWidth={2.3} />
+              <span>{t("上行")}</span>
+            </span>
+            <strong
+              className="server-traffic-row-value tabular"
+              style={{ color: speedRateValueColor(upRate.unit, node.netUp) }}
+            >
+              {upRate.value}
+              <small className="traffic-stat-unit">{upRate.unit}</small>
+            </strong>
+          </div>
+          <div className="server-traffic-row">
+            <span className="server-traffic-row-label">
+              <ArrowDown size={12} strokeWidth={2.3} />
+              <span>{t("下行")}</span>
+            </span>
+            <strong
+              className="server-traffic-row-value tabular"
+              style={{ color: speedRateValueColor(downRate.unit, node.netDown) }}
+            >
+              {downRate.value}
+              <small className="traffic-stat-unit">{downRate.unit}</small>
+            </strong>
+          </div>
+        </div>
+        <div className="traffic-stat-trend">
+          <TrafficDotStrip samples={combinedSamples} color={pulseColor} redrawKey={redrawKey} />
+        </div>
+      </div>
+
+      {/* 右列：本期上下行总流量（与实时速率分列独立展示） */}
+      <div
+        className="server-traffic-col"
+        aria-label={t("本期流量")}
+        title={t("本期流量（按重置日清零）")}
+      >
+        <div className="server-traffic-col-head">
+          <span className="server-traffic-eyebrow">
+            <span>{t("本期流量")}</span>
+          </span>
+        </div>
+        <div className="server-traffic-rows">
+          <div className="server-traffic-row">
+            <span className="server-traffic-row-label">
+              <ArrowUpFromLine size={12} strokeWidth={2.2} />
+              <span>{t("上行")}</span>
+            </span>
+            <strong className="server-traffic-row-value tabular">
+              {upTotal.value}
+              <small className="traffic-stat-total-unit">{upTotal.unit}</small>
+            </strong>
+          </div>
+          <div className="server-traffic-row">
+            <span className="server-traffic-row-label">
+              <ArrowDownToLine size={12} strokeWidth={2.2} />
+              <span>{t("下行")}</span>
+            </span>
+            <strong className="server-traffic-row-value tabular">
+              {downTotal.value}
+              <small className="traffic-stat-total-unit">{downTotal.unit}</small>
+            </strong>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -464,7 +540,7 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
           <Database
             size={13}
             strokeWidth={2}
-            style={{ color: quotaColor.kind === "solid" ? quotaColor.color : "var(--accent-500)" }}
+            style={{ color: "var(--text-tertiary)" }}
           />
           <span>{t("剩余流量")}</span>
           <strong className="traffic-quota-remain">{remainingLabel}</strong>
@@ -541,12 +617,6 @@ const NodeHealthSection = memo(function NodeHealthSection({
     hoveredLatencyIndex == null ? null : (pingBuckets[hoveredLatencyIndex] ?? null);
   const hoveredLossBucket =
     hoveredLossIndex == null ? null : (pingBuckets[hoveredLossIndex] ?? null);
-  const latencyTooltip = hoveredLatencyBucket
-    ? formatHealthBucketTooltip(hoveredLatencyBucket, "latency")
-    : null;
-  const lossTooltip = hoveredLossBucket
-    ? formatHealthBucketTooltip(hoveredLossBucket, "loss")
-    : null;
 
   return (
     <div className="card-metric-section server-health-grid" data-detail-click="off">
@@ -597,7 +667,9 @@ const NodeHealthSection = memo(function NodeHealthSection({
             <div className="server-health-placeholder">{t("未配置首页 Ping")}</div>
           )}
           <HealthBucketTooltip
-            text={latencyTooltip}
+            bucket={hoveredLatencyBucket}
+            kind="latency"
+            color={latencyColor}
             index={hoveredLatencyIndex}
             count={pingBuckets.length}
           />
@@ -651,7 +723,9 @@ const NodeHealthSection = memo(function NodeHealthSection({
             <div className="server-health-placeholder">{t("未配置首页 Ping")}</div>
           )}
           <HealthBucketTooltip
-            text={lossTooltip}
+            bucket={hoveredLossBucket}
+            kind="loss"
+            color={lossColor}
             index={hoveredLossIndex}
             count={pingBuckets.length}
           />
@@ -735,13 +809,11 @@ function observeFooterRow(row: Element, fit: FooterFit) {
 function NodeCardFooter({
   expire,
   expireColor,
-  uptime,
   footerTags,
   renewalPrice,
 }: {
   expire: DisplayStat;
   expireColor: string;
-  uptime: DisplayStat;
   footerTags: DisplayTag[];
   renewalPrice: string | null;
 }) {
@@ -794,14 +866,7 @@ function NodeCardFooter({
 
   return (
     <div className="server-card-footer">
-      <div className="server-card-meta-grid">
-        <FooterStat
-          icon={<RefreshCw size={13} strokeWidth={2} />}
-          label={t("在线")}
-          value={uptime.value}
-          unit={uptime.unit}
-          color="var(--text-primary)"
-        />
+      <div className="server-card-meta-single">
         <FooterStat
           icon={<Calendar size={13} strokeWidth={2} />}
           label={t("到期")}
@@ -826,77 +891,6 @@ function NodeCardFooter({
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function TrafficStat({
-  direction,
-  totalLabel,
-  rate,
-  rateBytes,
-  total,
-  samples,
-  live,
-  active,
-  redrawKey,
-  color,
-  icon,
-}: {
-  direction: "下行" | "上行";
-  totalLabel: "入站" | "出站";
-  rate: ByteRateDisplay;
-  rateBytes: number;
-  total: { value: string; unit: string };
-  samples: TrafficTrendSample[];
-  live: boolean;
-  active: boolean;
-  redrawKey: string;
-  color: string;
-  icon: ReactNode;
-}) {
-  // 方案 B：图标统一 Apple 蓝，标签中性灰，速率数字常规白/空闲灰/高突发橙红，脉冲圆点随速率量级着色。
-  const speedColor = speedRateColor(rate.unit);
-  const valueColor = speedRateValueColor(rate.unit, rateBytes);
-  return (
-    <div className="traffic-stat">
-      <div className="traffic-stat-head">
-        <div className="traffic-stat-label">
-          <span style={{ color }}>{icon}</span>
-          <span>{t(direction)}</span>
-        </div>
-        <span className="traffic-stat-value tabular" style={{ color: valueColor }}>
-          {rate.value}
-          <span className="traffic-stat-unit">{rate.unit}</span>
-        </span>
-      </div>
-      <div className="traffic-stat-trend">
-        <TrafficDotStrip samples={samples} color={speedColor} redrawKey={redrawKey} />
-        <span
-          className="traffic-stat-live"
-          data-live={live ? "true" : "false"}
-          title={live ? (active ? t("实时") : t("空闲")) : t("离线")}
-          aria-label={live ? (active ? t("实时") : t("空闲")) : t("离线")}
-        >
-          <span
-            className="traffic-stat-live-dot"
-            style={{
-              background: speedColor,
-            }}
-          />
-          {live && <span>{active ? t("实时") : t("空闲")}</span>}
-        </span>
-      </div>
-      <div className="traffic-stat-foot" title={t("本周期{label}（按重置日清零）", { label: t(totalLabel) })}>
-        <div className="traffic-stat-total-label">
-          <GlobeArrow direction={totalLabel} color={color} />
-          <span>{totalLabel === "入站" ? t("本期入站") : t("本期出站")}</span>
-        </div>
-        <span className="tabular">
-          {total.value}
-          <small className="traffic-stat-total-unit">{total.unit}</small>
-        </span>
-      </div>
     </div>
   );
 }
@@ -952,42 +946,6 @@ function TrafficDotStrip({
       redrawKey={redrawKey}
       draw={draw}
     />
-  );
-}
-
-function GlobeArrow({
-  direction,
-  color,
-}: {
-  direction: "入站" | "出站";
-  color: string;
-}) {
-  const isInbound = direction === "入站";
-  return (
-    <span
-      className="relative inline-flex items-center justify-center"
-      style={{
-        width: 18,
-        height: 18,
-        color,
-      }}
-      aria-hidden
-    >
-      <Globe size={15} strokeWidth={1.9} />
-      {isInbound ? (
-        <ArrowDown
-          size={9}
-          strokeWidth={2.4}
-          className="absolute -right-0.5 -bottom-px"
-        />
-      ) : (
-        <ArrowUp
-          size={9}
-          strokeWidth={2.4}
-          className="absolute -right-0.5 -bottom-px"
-        />
-      )}
-    </span>
   );
 }
 
