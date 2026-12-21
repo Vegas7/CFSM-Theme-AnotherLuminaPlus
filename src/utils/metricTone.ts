@@ -56,21 +56,69 @@ export function resolveCustomLatencyColor(
   return c.critical;
 }
 
-/** 方案 3 延迟数值读数色：常态（<= good）保持高对比主色白/黑，仅偏高或告警时跳出语义橙/红。 */
-export function resolveLatencyValueColor(
+/** 计算一组延迟样本的中位数作为节点自身常态基线（抗 1–3 根偶发毛刺干扰）。 */
+export function computeLatencyBaseline(
+  values: ReadonlyArray<number | null | undefined>,
+): number | null {
+  const valid: number[] = [];
+  for (const v of values) {
+    if (v != null && Number.isFinite(v) && v >= 0) valid.push(v);
+  }
+  if (valid.length === 0) return null;
+  valid.sort((a, b) => a - b);
+  const mid = Math.floor(valid.length / 2);
+  return valid.length % 2 === 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
+}
+
+/** 方案 D 相对基线偏移分级：稳态节点（含美西/欧洲常态 140–190ms）保持平静，仅相对自身突发飙升或极端高延迟标告警。 */
+export function classifyRelativeLatency(
+  ms: number,
+  baselineMs: number | null | undefined,
+  thresholds?: PingLatencyThresholds,
+): "steady" | "warning" | "critical" {
+  const t = thresholds ?? DEFAULT_PING_LATENCY_THRESHOLDS;
+  const criticalCeiling = Math.max(225, t.elevated * 1.125);
+  const base =
+    baselineMs != null && Number.isFinite(baselineMs) && baselineMs > 0 ? baselineMs : ms;
+  const ratio = ms / Math.max(20, base);
+  const delta = ms - base;
+  if (ms > criticalCeiling || (ratio > 2.4 && delta > 120)) return "critical";
+  if (ratio > 1.55 && delta > 35) return "warning";
+  return "steady";
+}
+
+/** 方案 D 延迟图形着色：稳态纯 Apple 蓝，仅突发偏移或极端高延迟局部标琥珀/红。 */
+export function resolveRelativeLatencyColor(
   ms: number | null | undefined,
+  baselineMs: number | null | undefined,
   thresholds?: PingLatencyThresholds,
   colors?: PingLatencyColors,
 ): string {
   if (ms == null || !Number.isFinite(ms) || ms < 0) {
     return "var(--text-tertiary)";
   }
-  const t = thresholds ?? DEFAULT_PING_LATENCY_THRESHOLDS;
-  if (ms <= t.good) return "var(--text-primary)";
   const c = colors ?? DEFAULT_PING_LATENCY_COLORS;
-  if (ms <= t.moderate) return c.moderate;
-  if (ms <= t.elevated) return c.elevated;
-  return c.critical;
+  const severity = classifyRelativeLatency(ms, baselineMs, thresholds);
+  if (severity === "critical") return c.critical;
+  if (severity === "warning") return c.moderate;
+  return c.excellent;
+}
+
+/** 方案 D 延迟数值读数色：稳态保持高对比主色白/黑，仅相对自身突发偏移或极端告警时跳出语义琥珀/红。 */
+export function resolveLatencyValueColor(
+  ms: number | null | undefined,
+  thresholds?: PingLatencyThresholds,
+  colors?: PingLatencyColors,
+  baselineMs?: number | null,
+): string {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) {
+    return "var(--text-tertiary)";
+  }
+  const c = colors ?? DEFAULT_PING_LATENCY_COLORS;
+  const severity = classifyRelativeLatency(ms, baselineMs, thresholds);
+  if (severity === "critical") return c.critical;
+  if (severity === "warning") return c.moderate;
+  return "var(--text-primary)";
 }
 
 export function latencyHeatColor(ms: number | null | undefined): string {

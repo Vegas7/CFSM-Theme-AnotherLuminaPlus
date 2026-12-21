@@ -27,6 +27,7 @@ import { formatBytes, formatBytesParts } from "@/utils/format";
 import { splitRenewalPriceParts } from "@/utils/billing";
 import {
   buildTrafficHeatSpectrum,
+  computeLatencyBaseline,
   resolveMetricPaint,
   resolveThresholdColor,
   resolveTrafficQuotaColor,
@@ -241,8 +242,17 @@ function HealthBars({
     pingLatencyColors,
     pingLossThresholds,
     pingLossColors,
+    trafficSpectrumMode,
   } = useThemeSettings();
   const bars = buckets.slice(-HEALTH_BAR_COUNT);
+  const useAbsoluteColor = trafficSpectrumMode === "spectrum";
+  const baselineLatencyMs = useMemo(
+    () =>
+      kind === "latency" && !useAbsoluteColor
+        ? computeLatencyBaseline(bars.map((bucket) => bucket.value))
+        : null,
+    [bars, kind, useAbsoluteColor],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -329,6 +339,8 @@ function HealthBars({
           latencyColors: pingLatencyColors,
           lossThresholds: pingLossThresholds,
           lossColors: pingLossColors,
+          baselineLatencyMs,
+          absoluteColor: useAbsoluteColor,
         });
         const style = {
           "--compact-health-height": `${slot.heightFraction * 100}%`,

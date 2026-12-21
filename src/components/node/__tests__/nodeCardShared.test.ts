@@ -23,17 +23,28 @@ function bucket(value: number | null, loss: number | null = 0): PingOverviewBuck
 }
 
 describe("healthBarSlotModel", () => {
-  it("scales latency bucket heights dynamically like iOS battery bars while color carries severity", () => {
+  it("scales latency bucket heights dynamically and supports both Option D relative colors and absolute threshold colors", () => {
     const values = [0, 20, 55, 88.5, 151, 400];
-    const slots = values.map((value) => healthBarSlotModel(bucket(value), "latency"));
+    const relativeSlots = values.map((value) => healthBarSlotModel(bucket(value), "latency"));
+    const absoluteSlots = values.map((value) =>
+      healthBarSlotModel(bucket(value), "latency", { absoluteColor: true }),
+    );
 
-    expect(slots.every((slot) => slot.active)).toBe(true);
+    expect(relativeSlots.every((slot) => slot.active)).toBe(true);
     // 延迟越高，波形柱高度严格递增（直到封顶）
-    expect(slots[0]!.heightFraction).toBeLessThan(slots[2]!.heightFraction);
-    expect(slots[2]!.heightFraction).toBeLessThan(slots[3]!.heightFraction);
-    expect(slots[3]!.heightFraction).toBeLessThan(slots[4]!.heightFraction);
-    expect(slots[4]!.heightFraction).toBeLessThan(slots[5]!.heightFraction);
-    expect(slots.map((slot) => slot.color)).toEqual([
+    expect(relativeSlots[0]!.heightFraction).toBeLessThan(relativeSlots[2]!.heightFraction);
+    expect(relativeSlots[2]!.heightFraction).toBeLessThan(relativeSlots[3]!.heightFraction);
+    expect(relativeSlots[3]!.heightFraction).toBeLessThan(relativeSlots[4]!.heightFraction);
+    expect(relativeSlots[4]!.heightFraction).toBeLessThan(relativeSlots[5]!.heightFraction);
+    expect(relativeSlots.map((slot) => slot.color)).toEqual([
+      "#2997ff",
+      "#2997ff",
+      "#2997ff",
+      "#2997ff",
+      "#2997ff",
+      "#ff453a",
+    ]);
+    expect(absoluteSlots.map((slot) => slot.color)).toEqual([
       "var(--latency-excellent)",
       "var(--latency-excellent)",
       "var(--latency-excellent)",
@@ -57,6 +68,23 @@ describe("healthBarSlotModel", () => {
     expect(zeroLoss).toMatchObject({ active: true, heightFraction: 0.26 });
     expect(spikeLoss.active).toBe(true);
     expect(spikeLoss.heightFraction).toBeGreaterThan(0.9);
+  });
+
+  it("keeps steady overseas nodes calm Apple Blue while flagging relative spikes (Option D)", () => {
+    const steadyOverseas = healthBarSlotModel(bucket(148), "latency", {
+      baselineLatencyMs: 148,
+    });
+    const mildSpike = healthBarSlotModel(bucket(138), "latency", {
+      baselineLatencyMs: 48,
+    });
+    const severeSpike = healthBarSlotModel(bucket(215), "latency", {
+      baselineLatencyMs: 48,
+    });
+
+    expect(steadyOverseas.color).toBe("#2997ff");
+    expect(mildSpike.color).toBe("#ff9f0a");
+    expect(severeSpike.color).toBe("#ff453a");
+    expect(severeSpike.alpha).toBeGreaterThan(steadyOverseas.alpha);
   });
 
   it("uses the shared hover lift and sibling fade for canvas renderers", () => {

@@ -234,6 +234,7 @@ describe("home responsive layout contracts", () => {
     expect(costSummaryCss).toContain("saturate(180%) blur(20px)");
     expect(homeCss).toMatch(/\.mao-node-block\.is-online\s*\{[^}]*background:\s*var\(--accent-500\)/);
     expect(chartSharedSource).toContain("getChartPalette");
+    expect(chartSharedSource).toContain("Math.round((index * 360) / total)");
     expect(surfaceCss).toContain(".setting-inset-group");
     expect(surfaceCss).toContain(".apple-switch-track");
     expect(themeManageSource).toContain("AppleSwitch");

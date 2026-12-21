@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
+import { computeLatencyBaseline } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import {
   getBarGeometry,
@@ -20,6 +21,8 @@ interface LatencyBarsProps {
   onHoverIndex?: (index: number | null) => void;
   latencyThresholds?: PingLatencyThresholds;
   latencyColors?: PingLatencyColors;
+  /** 默认按方案 D 相对基线着色（spectrum 模式下走绝对阈值）；设置页预览传 "absolute"。 */
+  colorMode?: "relative" | "absolute";
 }
 
 export function LatencyBars({
@@ -29,24 +32,33 @@ export function LatencyBars({
   onHoverIndex,
   latencyThresholds,
   latencyColors,
+  colorMode,
 }: LatencyBarsProps) {
   const themeSettings = useThemeSettings();
   const effectiveThresholds = latencyThresholds ?? themeSettings.pingLatencyThresholds;
   const effectiveColors = latencyColors ?? themeSettings.pingLatencyColors;
+  const useAbsoluteColor =
+    colorMode === "absolute" ||
+    (colorMode !== "relative" && themeSettings.trafficSpectrumMode === "spectrum");
 
   const bars = useMemo(
     () => {
       // CSS 色或配置变化时需要重新解析预计算的 canvas 色值。
       void redrawKey;
+      const baselineLatencyMs = useAbsoluteColor
+        ? null
+        : computeLatencyBaseline(buckets.map((bucket) => bucket.value));
       return buckets.map((bucket) => {
         const slot = healthBarSlotModel(bucket, "latency", {
           latencyThresholds: effectiveThresholds,
           latencyColors: effectiveColors,
+          baselineLatencyMs,
+          absoluteColor: useAbsoluteColor,
         });
         return { ...slot, tone: safeCanvasColor(slot.color) };
       });
     },
-    [buckets, redrawKey, effectiveThresholds, effectiveColors],
+    [buckets, redrawKey, effectiveThresholds, effectiveColors, useAbsoluteColor],
   );
 
   const getHoverIndex = useCallback(

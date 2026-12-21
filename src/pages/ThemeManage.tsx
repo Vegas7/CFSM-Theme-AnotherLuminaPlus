@@ -2806,6 +2806,7 @@ export function ThemeManage() {
                           buckets={PREVIEW_LATENCY_BUCKETS}
                           latencyThresholds={draft.pingLatencyThresholds}
                           latencyColors={draft.pingLatencyColors}
+                          colorMode="absolute"
                           height={18}
                         />
                       </div>

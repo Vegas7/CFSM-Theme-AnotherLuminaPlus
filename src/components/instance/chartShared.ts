@@ -29,34 +29,42 @@ export function getChartPalette(isDark: boolean) {
       };
 }
 
-// 人工策划的 Apple HIG 8 色有序色盘（蓝 → 靛蓝 → 天青 → 紫 → 柔绿 → 琥珀 → 粉 → 蓝青），
-// 替代等分 360° 色相环，彻底避免刺眼荧光黄绿与荧光粉。
-const APPLE_SERIES_LIGHT = [
-  "#0071e3", // Apple Blue
-  "#5856d6", // Apple Indigo
-  "#00a2d4", // Apple Cyan/Teal
-  "#af52de", // Apple Purple
-  "#28965f", // Soft Emerald
-  "#f56300", // Apple Orange
-  "#ff2d55", // Apple Pink
-  "#32ade6", // Apple Sky
+// 备用定性色板（仅缺少总数时用）；正常走下面的 360° OKLCH 均分色环以保证多线路高区分度。
+const CHART_SERIES_COLORS = [
+  "#4878d0", // 蓝
+  "#ee854a", // 橙
+  "#6acc64", // 绿
+  "#d65f5f", // 红
+  "#956cb4", // 紫
+  "#8c613c", // 棕
+  "#dc7ec0", // 粉
+  "#4aa7a0", // 青
+  "#c7b446", // 芥黄
+  "#82c6e2", // 浅蓝
 ] as const;
 
-const APPLE_SERIES_DARK = [
-  "#2997ff", // Apple Dark Blue
-  "#6e6cf0", // Apple Dark Indigo
-  "#64d2ff", // Apple Dark Sky
-  "#bf5af2", // Apple Dark Purple
-  "#34a86e", // Soft Emerald Dark
-  "#ff9f0a", // Apple Dark Amber
-  "#ff375f", // Apple Dark Pink
-  "#40c8e0", // Apple Dark Teal
-] as const;
+let oklchSupported: boolean | null = null;
+function supportsOklch(): boolean {
+  if (oklchSupported === null) {
+    oklchSupported =
+      typeof window !== "undefined" &&
+      typeof window.CSS !== "undefined" &&
+      typeof window.CSS.supports === "function" &&
+      window.CSS.supports("color", "oklch(0.7 0.2 120 / 0.85)");
+  }
+  return oklchSupported;
+}
 
-export function colorForSeries(index: number, total?: number, isDark = false): string {
-  void total;
-  const palette = isDark ? APPLE_SERIES_DARK : APPLE_SERIES_LIGHT;
-  return palette[((index % palette.length) + palette.length) % palette.length];
+export function colorForSeries(index: number, total?: number): string {
+  // 没有总数时（防御性调用）退回精选板。
+  if (typeof total !== "number" || total <= 0) {
+    return CHART_SERIES_COLORS[index % CHART_SERIES_COLORS.length];
+  }
+  // 色相按总数均分，用 OKLCH 渲染：固定明度让每条线一样亮、中等彩度区分鲜明，不支持则降级 HSL。
+  const hue = Math.round((index * 360) / total);
+  return supportsOklch()
+    ? `oklch(0.7 0.2 ${hue} / 0.95)`
+    : `hsl(${hue}, 50%, 60%)`;
 }
 
 // uPlot 图表的坐标轴网格/文字颜色。单一来源，避免 LoadChart 和 PingChart 在 dark/light 字面量上漂移。

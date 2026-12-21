@@ -28,6 +28,7 @@ import {
   parseTags,
 } from "@/utils/format";
 import {
+  computeLatencyBaseline,
   resolveLatencyValueColor,
   resolveLossValueColor,
   trafficUsageColor,
@@ -223,31 +224,38 @@ export function useNodeCardModel(
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
   }, [meta, now, showCardGroup, showCardPrice, isPriceVisible, renewalReminderDays, lang]);
 
-  // ping 派生的数值读数色：常态保持主色白/黑，仅异常延迟或丢包 > 0% 时高亮语义橙/红。
+  // ping 派生的数值读数色（方案 D）：稳态保持高对比主色白/黑，仅相对自身突发偏移或丢包 > 0% 时高亮语义色。
   const pingModel = useMemo(
-    () => ({
-      latencyColor: resolveLatencyValueColor(
-        ping.lastValue,
-        pingLatencyThresholds,
-        pingLatencyColors,
-      ),
-      lossColor: resolveLossValueColor(
-        ping.loss,
-        pingLossThresholds,
-        pingLossColors,
-      ),
-      hasRealHomepagePingBinding,
-      // 保留旧字段供外部模型消费者兼容；它表示真实配置状态。
-      hasHomepagePingBinding: hasRealHomepagePingBinding,
-      shouldRenderPingBars,
-      pingLoading,
-      pingError,
-    }),
+    () => {
+      const baselineLatencyMs = computeLatencyBaseline(
+        pingBuckets.map((bucket) => bucket.value),
+      );
+      return {
+        latencyColor: resolveLatencyValueColor(
+          ping.lastValue,
+          pingLatencyThresholds,
+          pingLatencyColors,
+          baselineLatencyMs,
+        ),
+        lossColor: resolveLossValueColor(
+          ping.loss,
+          pingLossThresholds,
+          pingLossColors,
+        ),
+        hasRealHomepagePingBinding,
+        // 保留旧字段供外部模型消费者兼容；它表示真实配置状态。
+        hasHomepagePingBinding: hasRealHomepagePingBinding,
+        shouldRenderPingBars,
+        pingLoading,
+        pingError,
+      };
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
     [
       hasRealHomepagePingBinding,
       lang,
       ping,
+      pingBuckets,
       pingError,
       pingLatencyColors,
       pingLatencyThresholds,

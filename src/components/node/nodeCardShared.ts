@@ -189,13 +189,22 @@ import type {
   PingLossColors,
   PingLossThresholds,
 } from "@/types/cfsm";
-import { resolveCustomLatencyColor, resolveCustomLossColor } from "@/utils/metricTone";
+import {
+  classifyRelativeLatency,
+  resolveCustomLatencyColor,
+  resolveCustomLossColor,
+  resolveRelativeLatencyColor,
+} from "@/utils/metricTone";
 
 export interface HealthBarOptions {
   latencyThresholds?: PingLatencyThresholds;
   latencyColors?: PingLatencyColors;
   lossThresholds?: PingLossThresholds;
   lossColors?: PingLossColors;
+  /** 方案 D 相对基线中位数（ms）；未提供且未强制 absoluteColor 时按单值极端阈值判断。 */
+  baselineLatencyMs?: number | null;
+  /** 设置页色阶预览或 spectrum 多色模式使用绝对阈值配色。 */
+  absoluteColor?: boolean;
 }
 
 const HEALTH_OFFLINE_BAR_HEIGHT = 0.96;
@@ -234,11 +243,33 @@ export function healthBarSlotModel(
   if (kind === "latency") {
     const value = bucket.value;
     if (value != null && Number.isFinite(value) && value >= 0) {
+      const heightFraction = latencyWaveHeight(value, options?.latencyThresholds);
+      if (options?.absoluteColor) {
+        return {
+          active: true,
+          heightFraction,
+          color:
+            options.latencyThresholds || options.latencyColors
+              ? resolveCustomLatencyColor(value, options.latencyThresholds, options.latencyColors)
+              : latencyHeatColor(value),
+          alpha: 0.92,
+        };
+      }
+      const severity = classifyRelativeLatency(
+        value,
+        options?.baselineLatencyMs,
+        options?.latencyThresholds,
+      );
       return {
         active: true,
-        heightFraction: latencyWaveHeight(value, options?.latencyThresholds),
-        color: options?.latencyThresholds || options?.latencyColors ? resolveCustomLatencyColor(value, options?.latencyThresholds, options?.latencyColors) : latencyHeatColor(value),
-        alpha: 0.92,
+        heightFraction,
+        color: resolveRelativeLatencyColor(
+          value,
+          options?.baselineLatencyMs,
+          options?.latencyThresholds,
+          options?.latencyColors,
+        ),
+        alpha: severity === "steady" ? 0.56 + heightFraction * 0.36 : 0.95,
       };
     }
     return {
@@ -254,7 +285,7 @@ export function healthBarSlotModel(
       active: true,
       heightFraction: lossWaveHeight(loss, options?.lossThresholds),
       color: options?.lossThresholds || options?.lossColors ? resolveCustomLossColor(loss, options?.lossThresholds, options?.lossColors) : lossHeatColor(loss),
-      alpha: loss === 0 ? 0.8 : 0.94,
+      alpha: loss === 0 ? 0.46 : 0.95,
     };
   }
   return {

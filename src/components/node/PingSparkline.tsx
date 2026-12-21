@@ -6,7 +6,12 @@ import type {
   PingLatencyThresholds,
   PingOverviewBucket,
 } from "@/types/cfsm";
-import { resolveCustomLatencyColor, resolveCustomLossColor } from "@/utils/metricTone";
+import {
+  computeLatencyBaseline,
+  resolveCustomLatencyColor,
+  resolveCustomLossColor,
+  resolveRelativeLatencyColor,
+} from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { formatHealthBucketTooltip } from "./pingBucketText";
@@ -53,6 +58,7 @@ export const PingSparkline = memo(function PingSparkline({
 }) {
   const themeSettings = useThemeSettings();
   const gradientId = useId();
+  const strokeGradientId = `${gradientId}-stroke`;
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -69,28 +75,78 @@ export const PingSparkline = memo(function PingSparkline({
     [values, height, metric],
   );
 
-  const colorValue = useMemo(() => {
-    if (value != null) return value;
-    for (let i = values.length - 1; i >= 0; i--) {
-      const sample = values[i];
-      if (sample != null && Number.isFinite(sample) && sample >= 0) return sample;
-    }
-    return null;
-  }, [value, values]);
-  const color =
-    colorValue == null
-      ? "var(--text-tertiary)"
-      : metric === "loss"
-        ? resolveCustomLossColor(
-            colorValue,
-            themeSettings.pingLossThresholds,
-            themeSettings.pingLossColors,
-          )
-        : resolveCustomLatencyColor(
-            colorValue,
-            latencyThresholds ?? themeSettings.pingLatencyThresholds,
-            latencyColors ?? themeSettings.pingLatencyColors,
+  const effectiveLatencyThresholds = latencyThresholds ?? themeSettings.pingLatencyThresholds;
+  const effectiveLatencyColors = latencyColors ?? themeSettings.pingLatencyColors;
+  const useAbsoluteColor = themeSettings.trafficSpectrumMode === "spectrum";
+
+  // 方案 D：曲线不再按最后一个点整根变色；稳态保持平静 Apple 蓝，仅按水平位置局部染色突发异常点。
+  const baselineMs = useMemo(
+    () => (metric === "latency" ? computeLatencyBaseline(values) : null),
+    [metric, values],
+  );
+  const baseColor =
+    metric === "loss"
+      ? themeSettings.pingLossColors.zero
+      : effectiveLatencyColors.excellent;
+
+  const bucketColors = useMemo(() => {
+    return values.map((sample) => {
+      if (sample == null || !Number.isFinite(sample) || sample < 0) return baseColor;
+      if (metric === "loss") {
+        return resolveCustomLossColor(
+          sample,
+          themeSettings.pingLossThresholds,
+          themeSettings.pingLossColors,
+        );
+      }
+      return useAbsoluteColor
+        ? resolveCustomLatencyColor(sample, effectiveLatencyThresholds, effectiveLatencyColors)
+        : resolveRelativeLatencyColor(
+            sample,
+            baselineMs,
+            effectiveLatencyThresholds,
+            effectiveLatencyColors,
           );
+    });
+  }, [
+    baseColor,
+    baselineMs,
+    effectiveLatencyColors,
+    effectiveLatencyThresholds,
+    metric,
+    themeSettings.pingLossColors,
+    themeSettings.pingLossThresholds,
+    useAbsoluteColor,
+    values,
+  ]);
+
+  const hasColorVariation = useMemo(() => {
+    if (bucketColors.length <= 1) return false;
+    const first = bucketColors[0];
+    return bucketColors.some((c) => c !== first);
+  }, [bucketColors]);
+
+  const uniformStrokeColor = bucketColors[0] ?? baseColor;
+  const strokePaint = hasColorVariation ? `url(#${strokeGradientId})` : uniformStrokeColor;
+  const activeDotColor =
+    hoveredIndex != null
+      ? (bucketColors[hoveredIndex] ?? baseColor)
+      : value != null && Number.isFinite(value)
+        ? metric === "loss"
+          ? resolveCustomLossColor(
+              value,
+              themeSettings.pingLossThresholds,
+              themeSettings.pingLossColors,
+            )
+          : useAbsoluteColor
+            ? resolveCustomLatencyColor(value, effectiveLatencyThresholds, effectiveLatencyColors)
+            : resolveRelativeLatencyColor(
+                value,
+                baselineMs,
+                effectiveLatencyThresholds,
+                effectiveLatencyColors,
+              )
+        : uniformStrokeColor;
   const failColor = resolveCustomLossColor(
     100,
     themeSettings.pingLossThresholds,
@@ -128,7 +184,7 @@ export const PingSparkline = memo(function PingSparkline({
   return (
     <span
       className={["ping-sparkline", className].filter(Boolean).join(" ")}
-      style={{ height, "--sparkline-color": color } as CSSProperties}
+      style={{ height, "--sparkline-color": activeDotColor } as CSSProperties}
       onPointerDown={(event) => {
         if (supportsFineHover(event.pointerType)) return;
         handleTouchPick(event.clientX, event.currentTarget.getBoundingClientRect());
@@ -158,9 +214,27 @@ export const PingSparkline = memo(function PingSparkline({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.28 }} />
-            <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
+            <stop offset="0%" style={{ stopColor: baseColor, stopOpacity: 0.22 }} />
+            <stop offset="100%" style={{ stopColor: baseColor, stopOpacity: 0 }} />
           </linearGradient>
+          {hasColorVariation && (
+            <linearGradient
+              id={strokeGradientId}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2={geometry.width}
+              y2="0"
+            >
+              {bucketColors.map((stopColor, index) => (
+                <stop
+                  key={index}
+                  offset={`${((index + 0.5) / Math.max(1, bucketColors.length)) * 100}%`}
+                  style={{ stopColor }}
+                />
+              ))}
+            </linearGradient>
+          )}
         </defs>
         {/* 底边一条淡虚线当轨道：还没采到样本的时段（如页面刚打开）看得出是「空」，与点阵模式的灰格对应 */}
         <line
@@ -181,7 +255,7 @@ export const PingSparkline = memo(function PingSparkline({
                 key={`l${index}`}
                 className="ping-sparkline-line"
                 d={d}
-                style={{ stroke: color }}
+                style={{ stroke: strokePaint }}
                 vectorEffect="non-scaling-stroke"
               />
             ))}

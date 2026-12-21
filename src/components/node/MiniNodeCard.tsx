@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -26,7 +26,7 @@ import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
-import { resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
+import { computeLatencyBaseline, resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
 import { supportsFineHover } from "@/utils/mediaQuery";
 import {
   healthBarSlotModel,
@@ -327,7 +327,16 @@ function MiniHealthBars({
     pingLatencyColors,
     pingLossThresholds,
     pingLossColors,
+    trafficSpectrumMode,
   } = useThemeSettings();
+  const useAbsoluteColor = trafficSpectrumMode === "spectrum";
+  const baselineLatencyMs = useMemo(
+    () =>
+      kind === "latency" && !useAbsoluteColor
+        ? computeLatencyBaseline(buckets.map((bucket) => bucket.value))
+        : null,
+    [buckets, kind, useAbsoluteColor],
+  );
   const width = Math.max(1, buckets.length * 4 - 1);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -387,6 +396,8 @@ function MiniHealthBars({
             latencyColors: pingLatencyColors,
             lossThresholds: pingLossThresholds,
             lossColors: pingLossColors,
+            baselineLatencyMs,
+            absoluteColor: useAbsoluteColor,
           });
           const barHeight = 16 * slot.heightFraction;
 
