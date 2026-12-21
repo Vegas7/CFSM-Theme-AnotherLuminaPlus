@@ -200,6 +200,9 @@ describe("home responsive layout contracts", () => {
     expect(compactCardSource).not.toContain('"var(--status-success)"');
     expect(nodeCardSource).toContain("speedRateValueColor");
     expect(miniSource).toContain("speedRateValueColor");
+    expect(miniNodeCss).toMatch(/\.mini-metric-label svg\s*\{[^}]*var\(--mini-metric-color/);
+    expect(miniNodeCss).toMatch(/\.mini-node-price-tag svg\s*\{[^}]*var\(--accent-500\)/);
+    expect(nodeCardCss).toMatch(/\.dstatus-price-chip svg\s*\{[^}]*var\(--accent-500\)/);
   });
 
   it("styles .instance-page-back as a borderless Apple pill and applies Option A soft emerald tokens", () => {

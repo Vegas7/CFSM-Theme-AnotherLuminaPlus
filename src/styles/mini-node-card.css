@@ -102,6 +102,7 @@
 
 .mini-node-price-tag svg {
   flex: 0 0 auto;
+  color: var(--accent-500);
 }
 
 .mini-node-tag-lane {
@@ -167,6 +168,11 @@
   font-weight: 560;
   letter-spacing: 0.02em;
   white-space: nowrap;
+}
+
+.mini-metric-label svg {
+  flex: 0 0 auto;
+  color: var(--mini-metric-color, var(--accent-500));
 }
 
 .mini-metric-value {

@@ -145,6 +145,7 @@ function MiniMetricBar({
   return (
     <div
       className="metric-item"
+      style={style}
       data-tip-open={tip.open ? "true" : undefined}
       {...tip.handlers}
     >
@@ -163,7 +164,7 @@ function MiniMetricBar({
           {unit && <small>{unit}</small>}
         </span>
       </div>
-      <span className="mini-metric-track" style={style} aria-hidden />
+      <span className="mini-metric-track" aria-hidden />
     </div>
   );
 }

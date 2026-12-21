@@ -802,6 +802,7 @@
 
 .dstatus-price-chip svg {
   flex: 0 0 auto;
+  color: var(--accent-500);
 }
 
 @media (max-width: 720px) {
