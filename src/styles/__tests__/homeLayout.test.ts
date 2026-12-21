@@ -239,5 +239,6 @@ describe("home responsive layout contracts", () => {
     expect(homeCss).toMatch(/\.mao-section-header \+ \.home-region-bar[\s\S]*border-top:\s*1px solid var\(--hairline\)/);
     expect(homeCss).toMatch(/\.home-region-chip\[data-active="true"\]\s*\{[^}]*background:\s*var\(--accent-tint\)/);
     expect(homeCss).not.toMatch(/\.home-region-chip-count\s*\{[^}]*border-radius:/);
+    expect(homeCss).toContain("aurora-text-flow var(--aurora-speed, 8s) ease-in-out infinite;");
   });
 });
