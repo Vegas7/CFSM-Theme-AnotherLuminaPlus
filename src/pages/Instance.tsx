@@ -15,11 +15,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
+import { DEFAULT_INSTANCE_PING_HOURS } from "@/services/instancePageLoader";
 import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
 // 档位里不再有 10 / 30 分钟：负载默认「实时」（底下只拉最近 10 分钟打底），Ping 默认最短的 1 小时。
-const DEFAULT_PING_HOURS = 1;
+const DEFAULT_PING_HOURS = DEFAULT_INSTANCE_PING_HOURS;
 const DEFAULT_LOAD_HOURS = 0;
 /** `/api/history/all` 的 hours 上限。 */
 const MAX_HISTORY_HOURS = 168;

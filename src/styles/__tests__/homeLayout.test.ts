@@ -246,4 +246,13 @@ describe("home responsive layout contracts", () => {
     expect(nodeGridSource).toContain("useFlipGrid");
     expect(nodeGridSource).toContain("data-flip-id={uuid}");
   });
+
+  it("preloads Instance chunk, keeps realtime store alive across detail transitions, and prefetches history on click commit", () => {
+    expect(nodeGridSource).toContain("preloadInstancePage");
+    expect(routerSource).toContain("getLoadedInstancePage");
+    expect(routerSource).toContain("loadInstancePage");
+    expect(appShellSource).toContain("useRetainNodeStore(canKeepRealtimeStore)");
+    expect(detailClickSource).toContain("preloadInstancePage");
+    expect(detailClickSource).toContain("prefetchInstanceHistory");
+  });
 });

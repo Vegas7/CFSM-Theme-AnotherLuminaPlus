@@ -17,6 +17,7 @@ import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparkline } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatOsLabel, joinTagTitle, nodeDetailLinkLabels } from "./nodeCardShared";
+import { useNodeDetailPrefetch } from "./useNodeDetailClick";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import type { PingOverviewTaskLoadState } from "@/types/cfsm";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
@@ -260,6 +261,7 @@ const NodeRow = memo(function NodeRow({
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HOMEPAGE_PING_BUCKET_COUNT,
   });
+  const detailPrefetch = useNodeDetailPrefetch(uuid);
   const leavingStyle = getLeavingItemStyle(leaving);
 
   if (!model.node) {
@@ -329,6 +331,7 @@ const NodeRow = memo(function NodeRow({
       aria-hidden={leaving ? true : undefined}
       title={detailLabels.title}
       aria-label={rowLabel}
+      {...(leaving ? undefined : detailPrefetch)}
     >
       <div className="node-list-cell node-list-node">
         <div className="node-list-node-text">

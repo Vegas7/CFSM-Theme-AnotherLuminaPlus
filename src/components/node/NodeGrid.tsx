@@ -52,6 +52,7 @@ import { getLeavingItemStyle, useFlipGrid } from "@/hooks/useFlipGrid";
 import type { FlipSnapshot } from "@/utils/flipLayout";
 import { clsx } from "clsx";
 import { preloadAssetsPage } from "@/services/assetsPageLoader";
+import { preloadInstancePage } from "@/services/instancePageLoader";
 import { HomeSortControl } from "./HomeSortControl";
 import {
   getOverviewRating,
@@ -946,6 +947,21 @@ export function NodeGrid() {
     const handle = window.setTimeout(preloadAssetsPage, 1_000);
     return () => window.clearTimeout(handle);
   }, [showCostDetailButton, showCostFloatingButton]);
+
+  // 首页就绪后在浏览器空闲时预取详情页代码包与 uPlot 样式（纯静态资源，不打后端接口），
+  // 消除用户首次点击服务器卡片进入详情页时的懒加载白屏与转圈等待。
+  useEffect(() => {
+    if (!hasNodes) return;
+
+    const idleWindow = window as IdleCapableWindow;
+    if (idleWindow.requestIdleCallback) {
+      const handle = idleWindow.requestIdleCallback(preloadInstancePage, { timeout: 2_000 });
+      return () => idleWindow.cancelIdleCallback?.(handle);
+    }
+
+    const handle = window.setTimeout(preloadInstancePage, 800);
+    return () => window.clearTimeout(handle);
+  }, [hasNodes]);
 
   // 资产入口存在时预热汇率，供概览、价格排序和资产页复用。
   const costNeeded = showAssetCard || showCostFloatingButton;

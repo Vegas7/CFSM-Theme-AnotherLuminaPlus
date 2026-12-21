@@ -11,7 +11,7 @@ import { usePublicConfig } from "@/hooks/usePublicConfig";
 import { useSiteMetadata, readStoredSiteMetadata } from "@/hooks/useSiteMetadata";
 import { useTurnstileVerificationRequired } from "@/hooks/useTurnstileVerification";
 import { useMetricColorsSync } from "@/hooks/useMetricColors";
-import { useNodeStoreStatus } from "@/hooks/useNode";
+import { useNodeStoreStatus, useRetainNodeStore } from "@/hooks/useNode";
 import { getAdminUrl } from "@/services/cfsm/config";
 import { HomeSkeleton } from "./HomeSkeleton";
 import { markHomeReturnTransition } from "@/utils/routeTransition";
@@ -96,12 +96,23 @@ export function AppShell() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   };
+  const isInstanceRoute =
+    normalizedPath.startsWith("/server/") || normalizedPath.startsWith("/instance/");
   const canHydrateHome =
     isHomeDashboard &&
     !isCheckingAccess &&
     !accessError &&
     !awaitingVerification &&
     !isPrivateVisitor;
+  // 首页与详情页之间切换时（即便详情页还在 Suspense 拉取 chunk），保持实时 store 不断开；
+  // 直接深链打开详情页时也能与 chunk 下载并行拉起 /api/servers。
+  const canKeepRealtimeStore =
+    (isHomeDashboard || isInstanceRoute) &&
+    !isCheckingAccess &&
+    !accessError &&
+    !awaitingVerification &&
+    !isPrivateVisitor;
+  useRetainNodeStore(canKeepRealtimeStore);
   const homeStoreStatus = useNodeStoreStatus(canHydrateHome);
   const isCheckingHomeData =
     canHydrateHome && !homeStoreStatus.hydrated && !homeStoreStatus.nodeInfoError;

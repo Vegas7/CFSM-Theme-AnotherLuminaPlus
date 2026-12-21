@@ -13,6 +13,7 @@ import uPlot from "uplot";
 import { ArrowDown, ArrowUp, Cpu, Gauge, HardDrive, MemoryStick, Network, RefreshCw, Workflow } from "lucide-react";
 import { useLoadRecords } from "@/hooks/useRecords";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
+import { DEFAULT_INSTANCE_LOAD_QUERY_HOURS } from "@/services/instancePageLoader";
 import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
@@ -46,7 +47,7 @@ const LOAD_HISTORY_RENDER_LIMIT = 720;
  * 每个档位都会把实时样本接在历史后面之后（v1.2.18），「实时」要是还拿一小时打底，
  * 它和「1 小时」画出来就是同一张图（站长 2026-09-21：「这个实时和 1 小时都是 1 小时的数据」）。
  */
-const REALTIME_QUERY_HOURS = 0.167;
+const REALTIME_QUERY_HOURS = DEFAULT_INSTANCE_LOAD_QUERY_HOURS;
 /** 打底的行数上限：10 分钟按 30 秒一行约 20 行，留点余量给上报更密的探针。 */
 const REALTIME_HISTORY_SEED_LIMIT = 60;
 /**

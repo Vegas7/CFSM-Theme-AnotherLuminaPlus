@@ -1,9 +1,55 @@
-import { useCallback, type MouseEvent } from "react";
+import { useCallback, type MouseEvent, type PointerEvent } from "react";
 import { useHref, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useThemeSettings } from "@/hooks/useThemeSettings";
+import {
+  prefetchInstanceHistory,
+  preloadInstancePage,
+} from "@/services/instancePageLoader";
 
 /** 节点详情页的路由地址（几种卡片共用）。 */
 export function nodeDetailPath(uuid: string) {
   return `/server/${encodeURIComponent(uuid)}`;
+}
+
+function isPrimaryPlainPointer(event: PointerEvent<HTMLElement>): boolean {
+  return (
+    event.button === 0 &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/**
+ * 独立 `<Link>` 入口（列表行、资产页节点链接）的详情预加载：
+ * - 悬停/聚焦仅预取静态代码包（零后端请求）；
+ * - 主键按下（pointerdown）才提前发起该节点历史查询，抢跑 100-200ms 且不浪费 D1 读行。
+ */
+export function useNodeDetailPrefetch(uuid: string) {
+  const queryClient = useQueryClient();
+  const themeSettings = useThemeSettings();
+  const includePing = themeSettings.isReady && themeSettings.showPingChart;
+
+  const onPointerEnter = useCallback(() => {
+    preloadInstancePage();
+  }, []);
+
+  const onFocus = useCallback(() => {
+    preloadInstancePage();
+  }, []);
+
+  const onPointerDown = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      preloadInstancePage();
+      if (!isPrimaryPlainPointer(event)) return;
+      prefetchInstanceHistory(queryClient, uuid, includePing);
+    },
+    [includePing, queryClient, uuid],
+  );
+
+  return { onPointerEnter, onFocus, onPointerDown };
 }
 
 /**
@@ -20,6 +66,9 @@ export function nodeDetailPath(uuid: string) {
  */
 export function useNodeDetailClick(uuid: string) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const themeSettings = useThemeSettings();
+  const includePing = themeSettings.isReady && themeSettings.showPingChart;
   const path = nodeDetailPath(uuid);
   const href = useHref(path);
 
@@ -54,5 +103,25 @@ export function useNodeDetailClick(uuid: string) {
     [open],
   );
 
-  return { onClick, onAuxClick };
+  const onPointerEnter = useCallback(() => {
+    preloadInstancePage();
+  }, []);
+
+  const onFocus = useCallback(() => {
+    preloadInstancePage();
+  }, []);
+
+  const onPointerDown = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      preloadInstancePage();
+      if (!isPrimaryPlainPointer(event)) return;
+      const target = event.target as Element | null;
+      if (target?.closest("button, input, select, textarea, [role='button']")) return;
+      if (target?.closest('[data-detail-click="off"]')) return;
+      prefetchInstanceHistory(queryClient, uuid, includePing);
+    },
+    [includePing, queryClient, uuid],
+  );
+
+  return { onClick, onAuxClick, onPointerEnter, onFocus, onPointerDown };
 }
