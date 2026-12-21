@@ -6,6 +6,7 @@
 }
 
 .node-list {
+  position: relative;
   display: flex;
   min-width: 1120px;
   flex-direction: column;

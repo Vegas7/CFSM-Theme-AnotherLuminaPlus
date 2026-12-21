@@ -48,6 +48,8 @@ import { useHomeSort } from "@/hooks/useHomeSort";
 import { useHomeNodeOrder } from "@/hooks/useHomeNodeOrder";
 import { useHourlyClock } from "@/hooks/useClock";
 import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
+import { getLeavingItemStyle, useFlipGrid } from "@/hooks/useFlipGrid";
+import type { FlipSnapshot } from "@/utils/flipLayout";
 import { clsx } from "clsx";
 import { preloadAssetsPage } from "@/services/assetsPageLoader";
 import { HomeSortControl } from "./HomeSortControl";
@@ -794,24 +796,8 @@ export function NodeGrid() {
   const sortDirection = sortEnabled ? sort.direction : themeSettings.homeSortDirection;
   const [selectedGroup, setSelectedGroup] = useState(HOME_ALL_GROUP);
   const [selectedRegion, setSelectedRegion] = useState(HOME_ALL_REGION);
-  const [groupAnimTick, setGroupAnimTick] = useState(0);
-  const [regionAnimTick, setRegionAnimTick] = useState(0);
-  const handleSelectGroup = useCallback(
-    (nextGroup: string) => {
-      if (nextGroup === selectedGroup) return;
-      setSelectedGroup(nextGroup);
-      setGroupAnimTick((n) => n + 1);
-    },
-    [selectedGroup],
-  );
-  const handleSelectRegion = useCallback(
-    (nextRegion: string) => {
-      if (nextRegion === selectedRegion) return;
-      setSelectedRegion(nextRegion);
-      setRegionAnimTick((n) => n + 1);
-    },
-    [selectedRegion],
-  );
+  const [groupSnapshot, setGroupSnapshot] = useState<FlipSnapshot | null>(null);
+  const [regionSnapshot, setRegionSnapshot] = useState<FlipSnapshot | null>(null);
   useHomepagePingOverview(mode);
 
   // 摘要不含名称，先从完整 meta 解析主题隐藏列表，再统一过滤各类数据。
@@ -1018,10 +1004,19 @@ export function NodeGrid() {
 
   // 列表按延后的分组重排：点分组时标签的滑动高亮先动起来，几十张卡片的重排随后再做，不卡住那一下。
   const deferredGroup = useDeferredValue(selectedGroup);
-  const deferredGroupAnimTick = useDeferredValue(groupAnimTick);
-  const totalFilterAnimTick = deferredGroupAnimTick + regionAnimTick;
-  const filterAnimAttr =
-    totalFilterAnimTick === 0 ? undefined : totalFilterAnimTick % 2 === 1 ? "a" : "b";
+  const deferredGroupSnapshot = useDeferredValue(groupSnapshot);
+  const activeSnapshot = useMemo(() => {
+    if (deferredGroupSnapshot && regionSnapshot) {
+      return deferredGroupSnapshot.id >= regionSnapshot.id
+        ? deferredGroupSnapshot
+        : regionSnapshot;
+    }
+    return deferredGroupSnapshot ?? regionSnapshot;
+  }, [deferredGroupSnapshot, regionSnapshot]);
+  const clearSnapshot = useCallback((snapshotId: number) => {
+    setGroupSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
+    setRegionSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
+  }, []);
   const groupFilteredNodes = useMemo(
     () =>
       deferredGroup === HOME_ALL_GROUP
@@ -1050,12 +1045,18 @@ export function NodeGrid() {
     },
     [homeRegionOrder, regionOptions],
   );
+  // 切换分组后若旧地区在新分组里不存在，本帧即按全部地区筛选，避免空列表闪烁一帧再回退。
+  const effectiveRegion =
+    selectedRegion === HOME_ALL_REGION ||
+    regionOptions.some((option) => option.code === selectedRegion)
+      ? selectedRegion
+      : HOME_ALL_REGION;
   const filteredNodes = useMemo(
     () =>
-      selectedRegion === HOME_ALL_REGION
+      effectiveRegion === HOME_ALL_REGION
         ? groupFilteredNodes
-        : groupFilteredNodes.filter((node) => getDisplayRegionCode(node.region) === selectedRegion),
-    [groupFilteredNodes, selectedRegion],
+        : groupFilteredNodes.filter((node) => getDisplayRegionCode(node.region) === effectiveRegion),
+    [groupFilteredNodes, effectiveRegion],
   );
   // 排序在分组筛选之后。离线永远沉底(写死,见 homeSort);实时网速走防抖(键平滑+滞回+5s 重排)。
   const orderedNodes = useHomeNodeOrder({
@@ -1105,13 +1106,46 @@ export function NodeGrid() {
     () => (uuidsKey ? uuidsKey.split(UUID_KEY_SEPARATOR) : []),
     [uuidsKey],
   );
+  const isMini = mode === "mini";
+  const isList = mode === "list";
+  const { containerRef, renderItems, captureSnapshot } = useFlipGrid({
+    orderedUuids,
+    activeSnapshot,
+    scope: mode,
+    isList,
+    onClearSnapshot: clearSnapshot,
+  });
+  const handleSelectGroup = useCallback(
+    (nextGroup: string) => {
+      if (nextGroup === selectedGroup) return;
+      const snapshot = captureSnapshot();
+      setSelectedGroup(nextGroup);
+      if (snapshot) setGroupSnapshot(snapshot);
+    },
+    [captureSnapshot, selectedGroup],
+  );
+  const handleSelectRegion = useCallback(
+    (nextRegion: string) => {
+      if (nextRegion === selectedRegion) return;
+      const snapshot = captureSnapshot();
+      setSelectedRegion(nextRegion);
+      if (snapshot) setRegionSnapshot(snapshot);
+    },
+    [captureSnapshot, selectedRegion],
+  );
   // 列表档由下方 NodeListView 渲染,这里不必构造卡片元素。
   const cards = useMemo(
     () =>
       mode === "list"
         ? null
-        : orderedUuids.map((uuid) => (
-          <div key={uuid} className="min-w-0">
+        : renderItems.map(({ uuid, leaving }) => (
+          <div
+            key={uuid}
+            data-flip-id={uuid}
+            className={clsx("min-w-0 node-flip-item", leaving && "is-flip-leaving")}
+            style={getLeavingItemStyle(leaving)}
+            aria-hidden={leaving ? true : undefined}
+          >
             {mode === "mini" ? (
               <MiniNodeCard uuid={uuid} />
             ) : mode === "compact" ? (
@@ -1121,7 +1155,7 @@ export function NodeGrid() {
             )}
           </div>
         )),
-    [orderedUuids, mode],
+    [renderItems, mode],
   );
   const showGroupTabs =
     themeSettings.isReady && themeSettings.showGroupTabs && groupOptions.length > 0;
@@ -1130,8 +1164,6 @@ export function NodeGrid() {
   const showRegionBar =
     themeSettings.isReady && themeSettings.showRegionBar && regionOptions.length > 1;
   // 分组标签栏与卡片网格共用列定义，让标签栏左缘对齐首卡。
-  const isMini = mode === "mini";
-  const isList = mode === "list";
   const { className: gridClassName, minColumnWidth } = GRID_LAYOUT[mode];
   const gridWrapClassName = isMini ? `${gridClassName} node-grid-mini` : gridClassName;
   const gridStyle = isList
@@ -1141,9 +1173,9 @@ export function NodeGrid() {
       : { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minColumnWidth}px), 1fr))` };
   const gridElement = (
     <div
+      ref={containerRef}
       className={clsx(gridWrapClassName, "node-grid-stage")}
       style={gridStyle}
-      data-filter-anim={filterAnimAttr}
     >
       {cards}
     </div>
@@ -1270,9 +1302,7 @@ export function NodeGrid() {
           />
         )}
         {isList ? (
-          <div className="node-list-stage" data-filter-anim={filterAnimAttr}>
-            <NodeListView uuids={orderedUuids} />
-          </div>
+          <NodeListView items={renderItems} listRef={containerRef} />
         ) : (
           gridElement
         )}
