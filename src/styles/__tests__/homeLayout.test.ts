@@ -298,7 +298,9 @@ describe("home responsive layout contracts", () => {
     );
     expect(overviewChartSource).toContain("traceMonotoneCurve");
     expect(overviewChartSource).toContain("ctx.bezierCurveTo(");
+    expect(overviewChartSource).toContain("[draw, hoverIndex]");
     expect(overviewChartSource).not.toContain("points.forEach((p, idx) =>");
+    expect(surfaceCss).toMatch(/\.instance-uplot-wrap \.u-cursor-pt\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--surface-a\)/);
 
     expect(compactCardSource).toContain("compact-node-os-pill");
     expect(compactNodeCss).toMatch(/\.compact-node-os-pill\s*\{[^}]*height:\s*22px/);

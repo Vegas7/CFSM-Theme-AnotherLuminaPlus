@@ -2662,6 +2662,20 @@
   opacity: 0.4;
 }
 
+/* 统一全站曲线悬停定位点：与首页卡片延迟曲线（7px 圆点 + 2px 表面色描边环）保持一致 */
+.instance-uplot-wrap .u-cursor-pt {
+  border-width: 0 !important;
+  box-shadow: 0 0 0 2px var(--surface-a);
+}
+
+.instance-chart-card .instance-uplot-wrap .u-cursor-pt {
+  box-shadow: 0 0 0 2px var(--surface-nested);
+}
+
+.instance-chart-card:hover .instance-uplot-wrap .u-cursor-pt {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
+}
+
 /* 丢包面积没有自己的悬停圆点：延迟线上已经有一个，底边再排一行点只会添乱 */
 .instance-uplot-wrap .u-cursor-pt.ping-loss-area {
   display: none;

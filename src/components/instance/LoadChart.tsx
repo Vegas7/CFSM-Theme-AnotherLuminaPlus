@@ -272,7 +272,7 @@ function buildBaseOptions({
 
   return {
     padding: [8, 12, 10, 2],
-    cursor: { drag: { x: true, y: false } },
+    cursor: { drag: { x: true, y: false }, points: { size: 7 } },
     legend: { show: false },
     scales: {
       x: xRangeRef

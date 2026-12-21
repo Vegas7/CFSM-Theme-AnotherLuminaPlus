@@ -411,7 +411,7 @@ export function PingChart({
     });
     return {
       padding: [10, CHART_PADDING_RIGHT, 12, CHART_PADDING_LEFT],
-      cursor: { drag: { x: true, y: false } },
+      cursor: { drag: { x: true, y: false }, points: { size: 7 } },
       legend: { show: false },
       scales: {
         x: requestedXRange

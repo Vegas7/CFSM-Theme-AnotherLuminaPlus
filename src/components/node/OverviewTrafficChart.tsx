@@ -138,8 +138,9 @@ function SingleTrafficCard({
   const historyRef = useRef<SingleTrafficPoint[]>([]);
   const hoverIndexRef = useRef<number | null>(null);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
+  const hoverIndex = hoverInfo?.index ?? null;
 
-  hoverIndexRef.current = hoverInfo?.index ?? null;
+  hoverIndexRef.current = hoverIndex;
 
   // 记录滚动历史点
   useEffect(() => {
@@ -314,30 +315,27 @@ function SingleTrafficCard({
       ctx.lineJoin = "round";
       ctx.stroke();
 
-      // 常态不画节点圆点，仅在悬停时高亮当前采样点（与延迟曲线交互统一）
+      // 常态不画节点圆点，仅在悬停时绘制与卡片延迟曲线（.ping-sparkline-dot）统一的 7px 描边定位点
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < coords.length) {
         const pt = coords[hoverIdx];
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = haloRgba;
+        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? "#1e1e21" : "#ffffff";
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
-        ctx.strokeStyle = isDark ? "#1e1e21" : "#ffffff";
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
       }
     }
   }, [color, gradientBottom, gradientTop, haloRgba, rate]);
 
-  // 当依赖更新时立即重绘
+  // 数据或悬停位置变化时立即重绘（确保鼠标/触控移动实时跟随描边定位点与引导线）
   useEffect(() => {
     const animId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animId);
-  }, [draw]);
+  }, [draw, hoverIndex]);
 
   // 监听容器与视口尺寸变化，自适应重绘，杜绝任何桌面端与移动端切换时的拉伸形变
   useEffect(() => {
