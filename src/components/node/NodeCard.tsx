@@ -9,7 +9,6 @@ import {
   Globe,
   ArrowDown,
   ArrowUp,
-  ChevronRight,
   Clock3,
   Unplug,
   Calendar,
@@ -92,6 +91,8 @@ export const NodeCard = memo(function NodeCard({
     [trafficBandFraction, themeSettings.trafficSpectrumMode, themeSettings.trafficSpectrumColors],
   );
 
+  const detailClick = useNodeDetailClick(uuid);
+
   if (!model.node) {
     return (
       <div
@@ -133,11 +134,11 @@ export const NodeCard = memo(function NodeCard({
   const renewalPrice = showCardPrice && Boolean(isPriceVisible) ? metaRenewalPrice : null;
   const showConnections = themeSettings.isReady && themeSettings.showConnections;
 
-
   return (
     <article
       id={`node-card-${uuid}`}
-      className={clsx("server-card", isOffline && "is-offline")}
+      className={clsx("server-card is-detail-clickable", isOffline && "is-offline")}
+      {...detailClick}
     >
       <div className="server-card-content">
         <NodeCardHeader
@@ -235,9 +236,8 @@ function NodeCardHeader({
   osName: string;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
-  const detailClick = useNodeDetailClick(node.uuid);
   return (
-    <header className="server-card-header node-card-head" {...detailClick}>
+    <header className="server-card-header">
       <div className="server-card-title-block">
         <div className="server-card-title-row">
           <Flag region={node.region} size={15} />
@@ -250,7 +250,7 @@ function NodeCardHeader({
           </Link>
         </div>
         {(subtitle || node.ipv4 || node.ipv6) && (
-          <div className="server-card-subtitle-row" data-detail-click="off">
+          <div className="server-card-subtitle-row">
             {subtitle && (
               <span className="server-card-subtitle" title={subtitle}>
                 {subtitle}
@@ -261,7 +261,7 @@ function NodeCardHeader({
         )}
       </div>
       <div className="server-card-actions">
-        {/* 只是个图标：整块头部都能点进详情（见 useNodeDetailClick），这里不再单独做链接。 */}
+        {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧贴齐边缘。 */}
         <span
           className="server-card-detail-link"
           title={detailLabels.title}
@@ -270,7 +270,6 @@ function NodeCardHeader({
         >
           <OsLogo value={node.os} size={15} />
         </span>
-        <ChevronRight size={14} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
       </div>
     </header>
   );
@@ -547,7 +546,7 @@ const NodeHealthSection = memo(function NodeHealthSection({
     : null;
 
   return (
-    <div className="card-metric-section server-health-grid">
+    <div className="card-metric-section server-health-grid" data-detail-click="off">
       <div className="server-health-block">
         <div className="server-health-head">
           <div className="server-health-label">

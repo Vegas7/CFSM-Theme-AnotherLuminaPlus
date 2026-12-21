@@ -2495,23 +2495,23 @@ export function ThemeManage() {
                     <div>
                       <span className="setting-subhead-title">{t("延迟图形")}</span>
                       <p className="setting-hint mt-1">
-                        {t("点阵：每格一种颜色；曲线：平滑折线，延迟、丢包各按当前值取色（多线模式下丢包显示为数字）。大卡、小卡、迷你卡与列表都会跟着切换。")}
+                        {t("曲线（默认）：平滑折线与局部异常渐变；点阵：动态高度波形柱，均跟随延迟着色模式。大卡、小卡、迷你卡与列表都会跟着切换。")}
                       </p>
                     </div>
                     <div className="instance-segmented is-prominent is-even is-stack-mobile">
-                      <button
-                        type="button"
-                        data-active={draft.homepagePingStyle === "bars" ? "true" : "false"}
-                        onClick={() => patch("homepagePingStyle", "bars")}
-                      >
-                        {t("点阵")}
-                      </button>
                       <button
                         type="button"
                         data-active={draft.homepagePingStyle === "line" ? "true" : "false"}
                         onClick={() => patch("homepagePingStyle", "line")}
                       >
                         {t("曲线")}
+                      </button>
+                      <button
+                        type="button"
+                        data-active={draft.homepagePingStyle === "bars" ? "true" : "false"}
+                        onClick={() => patch("homepagePingStyle", "bars")}
+                      >
+                        {t("点阵")}
                       </button>
                     </div>
                   </div>

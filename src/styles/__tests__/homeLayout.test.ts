@@ -232,7 +232,8 @@ describe("home responsive layout contracts", () => {
     expect(compactNodeCss).toMatch(/\.compact-node-gauge-track\s*\{[^}]*height:\s*5px/);
     expect(compactNodeCss).not.toContain("repeating-linear-gradient");
     expect(miniNodeCss).toMatch(/\.mini-metric-track\s*\{[^}]*height:\s*5px/);
-    expect(nodeCardCss).toContain(".node-card-hover-chevron");
+    expect(nodeCardCss).toContain(".is-detail-clickable");
+    expect(nodeCardCss).not.toContain(".node-card-hover-chevron");
     expect(homeCss).toContain("saturate(180%) blur(20px)");
     expect(costSummaryCss).toContain("saturate(180%) blur(20px)");
     expect(homeCss).toMatch(/\.mao-node-block\.is-online\s*\{[^}]*background:\s*var\(--status-success\)/);

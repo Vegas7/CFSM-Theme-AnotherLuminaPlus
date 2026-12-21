@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
-  ChevronRight,
   CircleDollarSign,
   Clock3,
   Cpu,
@@ -16,8 +15,7 @@ import { clsx } from "clsx";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
 import { IpStackBadges } from "./IpStackBadges";
-import { NodeCardHead } from "./NodeCardHead";
-import { nodeDetailPath } from "./useNodeDetailClick";
+import { nodeDetailPath, useNodeDetailClick } from "./useNodeDetailClick";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparklineChart } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
@@ -60,7 +58,7 @@ function MiniHeader({
       <Link to={detailHref} className="mini-node-title" title={node.name}>
         {node.name}
       </Link>
-      {/* 只是个图标：整块头部都能点进详情（见 useNodeDetailClick），这里不再单独做链接。 */}
+      {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧贴齐边缘。 */}
       <span
         className="mini-node-os"
         title={detailLabels.title}
@@ -69,7 +67,6 @@ function MiniHeader({
       >
         <OsLogo value={node.os} size={14} />
       </span>
-      <ChevronRight size={12} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
     </header>
   );
 }
@@ -89,7 +86,7 @@ function MiniChips({
   if (!renewalPrice && tags.length === 0 && !ipv4 && !ipv6) return null;
   const tagTitle = joinTagTitle(tags);
   return (
-    <div className="mini-node-chip-row" data-detail-click="off">
+    <div className="mini-node-chip-row">
       {renewalPrice && (
         <span className="mini-node-price-tag" title={t("续费价格 {price}", { price: renewalPrice })}>
           <CircleDollarSign size={11} strokeWidth={2.2} />
@@ -451,6 +448,7 @@ const MiniHealth = memo(function MiniHealth({
   return (
     <div
       className="mini-node-health"
+      data-detail-click="off"
       data-ping-state={ping.loadState ?? "ready"}
       title={
         pingError && (ping.lastValue != null || ping.loss != null)
@@ -525,6 +523,7 @@ export const MiniNodeCard = memo(function MiniNodeCard({
   uuid: string;
 }) {
   useLang();
+  const detailClick = useNodeDetailClick(uuid);
   const model = useNodeCardModel(uuid, {
     pingBucketCount: HOMEPAGE_PING_BUCKET_COUNT,
   });
@@ -553,8 +552,11 @@ export const MiniNodeCard = memo(function MiniNodeCard({
   } = model;
 
   return (
-    <article className={clsx("mini-node-card", isOffline && "is-offline")}>
-      <NodeCardHead uuid={node.uuid}>
+    <article
+      className={clsx("mini-node-card is-detail-clickable", isOffline && "is-offline")}
+      {...detailClick}
+    >
+      <div className="node-card-head-stack">
         <MiniHeader
           node={node}
           osName={osName}
@@ -565,7 +567,7 @@ export const MiniNodeCard = memo(function MiniNodeCard({
           ipv4={node.ipv4}
           ipv6={node.ipv6}
         />
-      </NodeCardHead>
+      </div>
       <MiniVitals node={node} loadFraction={loadFraction} />
       <MiniFlow node={node} upRate={upRate} downRate={downRate} />
       <MiniHealth

@@ -296,6 +296,7 @@ export const MultiPingStatus = memo(function MultiPingStatus({
     return (
       <div
         className={clsx("multi-ping-status", "is-line", `is-${density}`, className)}
+        data-detail-click="off"
         role="group"
         aria-label={t("各线路延迟与丢包")}
       >
@@ -310,6 +311,7 @@ export const MultiPingStatus = memo(function MultiPingStatus({
   return (
     <div
       className={clsx("multi-ping-status", `is-${density}`, className)}
+      data-detail-click="off"
       role="group"
       aria-label={t("各线路延迟与丢包")}
     >

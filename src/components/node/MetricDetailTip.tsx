@@ -59,9 +59,10 @@ export function useMetricDetailTip() {
     onPointerDown: (event: ReactPointerEvent) => {
       pointerTypeRef.current = event.pointerType;
     },
-    onClick: () => {
-      // 鼠标靠悬停，点击不再切换（否则悬停弹出后一点反而收起了）。
+    onClick: (event: { stopPropagation: () => void }) => {
+      // 鼠标靠悬停，点击透传给整卡进详情；触屏点按展示数值气泡并阻止触发整卡导航。
       if (pointerTypeRef.current === "mouse") return;
+      event.stopPropagation();
       if (open) close();
       else show(true);
     },

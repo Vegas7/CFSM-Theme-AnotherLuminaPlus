@@ -30,25 +30,45 @@
   --node-card-bg: var(--hover-bg-a);
 }
 
-/* 悬停卡片时头部右侧柔和浮现 › 指示箭头，传达可点击进入详情页。 */
-.node-card-hover-chevron {
-  flex: 0 0 auto;
-  color: var(--text-tertiary);
-  opacity: 0;
-  transform: translateX(-3px);
-  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+/* 方案 1（Apple Store 极简卡片）：整卡可点进详情，无幽灵占位箭头，按下轻盈回弹。 */
+.server-card.is-detail-clickable,
+.compact-node-card.is-detail-clickable,
+.mini-node-card.is-detail-clickable {
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.server-card:hover .node-card-hover-chevron,
-.compact-node-card:hover .node-card-hover-chevron,
-.mini-node-card:hover .node-card-hover-chevron {
-  opacity: 0.72;
-  transform: translateX(0);
+.server-card.is-detail-clickable:hover .server-card-title-link,
+.compact-node-card.is-detail-clickable:hover .compact-node-title,
+.mini-node-card.is-detail-clickable:hover .mini-node-title {
+  color: var(--accent-500);
+}
+
+.server-card.is-detail-clickable:active,
+.compact-node-card.is-detail-clickable:active,
+.mini-node-card.is-detail-clickable:active {
+  transform: scale(0.992);
+}
+
+.server-card.is-detail-clickable [data-detail-click="off"],
+.compact-node-card.is-detail-clickable [data-detail-click="off"],
+.mini-node-card.is-detail-clickable [data-detail-click="off"] {
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .node-card-hover-chevron {
-    transition: none;
+  .server-card.is-detail-clickable,
+  .compact-node-card.is-detail-clickable,
+  .mini-node-card.is-detail-clickable {
+    transition: background-color 180ms ease;
+  }
+
+  .server-card.is-detail-clickable:active,
+  .compact-node-card.is-detail-clickable:active,
+  .mini-node-card.is-detail-clickable:active {
+    transform: none;
   }
 }
 

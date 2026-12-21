@@ -7,7 +7,6 @@ import {
   ArrowUp,
   ArrowUpFromLine,
   Calendar,
-  ChevronRight,
   CircleDollarSign,
   Clock3,
   Cpu,
@@ -52,8 +51,7 @@ import {
   TRAFFIC_SLIVER_RATIO,
 } from "./nodeCardShared";
 import { IpStackBadges } from "./IpStackBadges";
-import { NodeCardHead } from "./NodeCardHead";
-import { nodeDetailPath } from "./useNodeDetailClick";
+import { nodeDetailPath, useNodeDetailClick } from "./useNodeDetailClick";
 import { MetricDetailTip, useMetricDetailTip } from "./MetricDetailTip";
 import type {
   NodeInfo,
@@ -447,7 +445,7 @@ function CompactNodeHeader({
             {uptime.unit}
           </span>
         )}
-        {/* 只是个图标：整块头部都能点进详情（见 useNodeDetailClick），这里不再单独做链接。 */}
+        {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧严丝合缝贴齐边缘。 */}
         <span
           className="compact-node-detail-link"
           title={detailLabels.title}
@@ -456,7 +454,6 @@ function CompactNodeHeader({
         >
           <OsLogo value={node.os} size={15} />
         </span>
-        <ChevronRight size={13} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
       </div>
     </header>
   );
@@ -478,7 +475,7 @@ function CompactNodeChips({
   const tagTitle = joinTagTitle(tags);
 
   return (
-    <div className="compact-node-chip-row" data-detail-click="off">
+    <div className="compact-node-chip-row">
       {subtitle && (
         <span className="compact-node-subtitle" title={subtitle}>
           {subtitle}
@@ -809,6 +806,7 @@ const CompactNodeHealth = memo(function CompactNodeHealth({
   return (
     <div
       className="compact-node-bottom"
+      data-detail-click="off"
       data-ping-state={ping.loadState ?? "ready"}
       title={
         pingError && (ping.lastValue != null || ping.loss != null)
@@ -858,6 +856,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
     includeMultiPing: true,
   });
   const themeSettings = useThemeSettings();
+  const detailClick = useNodeDetailClick(uuid);
   const trafficFraction = model.node ? model.traffic.fraction : 0;
   const trafficQuota = useMemo(
     () =>
@@ -916,16 +915,17 @@ export const CompactNodeCard = memo(function CompactNodeCard({
   return (
     <article
       id={`node-card-${uuid}`}
-      className={clsx("compact-node-card", isOffline && "is-offline")}
+      className={clsx("compact-node-card is-detail-clickable", isOffline && "is-offline")}
+      {...detailClick}
     >
-      <NodeCardHead uuid={node.uuid}>
+      <div className="node-card-head-stack">
         <CompactNodeHeader
           node={node}
           osName={osName}
           uptime={uptimeParts}
         />
         <CompactNodeChips subtitle={subtitle} tags={footerTags} ipv4={node.ipv4} ipv6={node.ipv6} />
-      </NodeCardHead>
+      </div>
       <CompactNodeVitals node={node} loadFraction={loadFraction} overriddenColors={overriddenColors} />
       <CompactNodeInfoStrip
         node={node}
