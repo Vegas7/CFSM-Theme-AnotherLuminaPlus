@@ -1,7 +1,7 @@
 /* Apple Developer 无边框共享表面样式 */
 
 .surface-inset {
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   border: 0;
   border-radius: 12px;
 }
@@ -1212,7 +1212,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 14px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
 }
 
 .setting-toggle-row {
@@ -1223,13 +1223,13 @@
   gap: 14px;
   padding: 12px 16px;
   cursor: pointer;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   border-radius: 14px;
   transition: background 150ms ease;
 }
 
 .setting-toggle-row:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .setting-toggle-row.is-disabled {
@@ -1238,7 +1238,7 @@
 }
 
 .setting-toggle-row.is-disabled:hover {
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
 }
 
 .setting-inset-group > .setting-toggle-row {
@@ -1247,7 +1247,7 @@
 }
 
 .setting-inset-group > .setting-toggle-row:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .setting-inset-group > .setting-toggle-row.is-disabled:hover {
@@ -1362,7 +1362,7 @@
   text-align: left;
   padding: 14px 16px 16px;
   border-radius: 14px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   border: 0;
   box-shadow: none;
   cursor: pointer;
@@ -1373,7 +1373,7 @@
 }
 
 .setting-mode-card:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .setting-mode-card[data-active="true"] {
@@ -1464,7 +1464,7 @@
   justify-content: space-between;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   border: 0;
   box-shadow: none;
   cursor: pointer;
@@ -1475,7 +1475,7 @@
 }
 
 .setting-color-theme-card:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .setting-color-theme-card[data-active="true"] {
@@ -1719,7 +1719,7 @@
   padding: 14px 16px;
   border: 0;
   border-radius: 14px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   color: var(--text-secondary);
   font-size: 13px;
 }
@@ -2090,7 +2090,7 @@
   min-width: 0;
   border: 0;
   border-radius: 16px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   padding: 13px 16px;
 }
 
@@ -2490,13 +2490,13 @@
   border: 0;
   border-radius: 14px;
   padding: 12px 14px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   box-shadow: none;
   transition: background 160ms ease;
 }
 
 .instance-chart-card:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .instance-chart-card-head {
@@ -2618,7 +2618,7 @@
   padding: 6px 12px;
   border: 0;
   border-radius: 980px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
@@ -2628,7 +2628,7 @@
 }
 
 .instance-ping-task:hover {
-  background: var(--hover-bg);
+  background: color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
 }
 
 .instance-ping-task-dot {

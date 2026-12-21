@@ -118,6 +118,14 @@ export function formatOsLabel(osName: string, rawOs?: string | null): string {
   return match ? `${osName} ${match[0]}` : osName;
 }
 
+/** 卡片右上角 OS 药丸简短名：将 "Alpine Linux" / "Arch Linux" 收敛为 "Alpine" / "Arch"，"Linux" 保持不变。 */
+export function shortOsPillLabel(osName: string): string {
+  const trimmed = osName.trim();
+  if (!trimmed || /^unknown$/i.test(trimmed)) return "";
+  const stripped = trimmed.replace(/\s+linux$/i, "").trim();
+  return stripped || trimmed;
+}
+
 /**
  * 节点卡片头部系统图标的 title 和 aria-label。
  *

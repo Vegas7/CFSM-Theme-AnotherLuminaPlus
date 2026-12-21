@@ -58,14 +58,14 @@ function MiniHeader({
       <Link to={detailHref} className="mini-node-title" title={node.name}>
         {node.name}
       </Link>
-      {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧贴齐边缘。 */}
+      {/* 22px 圆形胶囊徽标：整张卡片可点进详情（见 useNodeDetailClick），无独立方形悬停框。 */}
       <span
         className="mini-node-os"
         title={detailLabels.title}
         role="img"
         aria-label={detailLabels.ariaLabel}
       >
-        <OsLogo value={node.os} size={14} />
+        <OsLogo value={node.os} size={13} />
       </span>
     </header>
   );

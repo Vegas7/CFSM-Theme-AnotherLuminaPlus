@@ -146,24 +146,34 @@
   color: var(--text-secondary);
 }
 
-.server-card-detail-link {
+/* 方案 C：22px 全圆角 OS 胶囊徽标，无独立方形悬停框（整张卡片可点进详情）。 */
+.server-card-os-pill {
   flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  color: var(--text-tertiary);
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5px;
+  height: 22px;
+  padding: 0 8px 0 6px;
   border: 0;
-  transition:
-    color 160ms ease,
-    background 160ms ease,
-    outline-color 160ms ease;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 640;
+  line-height: 1;
+  white-space: nowrap;
 }
-.server-card-detail-link:hover {
-  color: var(--progress-cpu);
-  background: var(--fill-tertiary);
+
+.server-card-os-pill.is-icon-only {
+  width: 22px;
+  padding: 0;
+}
+
+.server-card-os-name {
+  max-width: 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .server-card-subtitle {

@@ -22,6 +22,69 @@ function formatPointTime(timeMs: number): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
 }
 
+/** 单调三次插值（Fritsch–Carlson），与首页延迟曲线保持一致：平滑且绝不冲过极值或跌破 0 B/s 基线。 */
+function traceMonotoneCurve(
+  ctx: CanvasRenderingContext2D,
+  coords: { x: number; y: number }[],
+) {
+  const n = coords.length;
+  if (n === 0) return;
+  ctx.moveTo(coords[0].x, coords[0].y);
+  if (n === 1) return;
+  if (n === 2) {
+    ctx.lineTo(coords[1].x, coords[1].y);
+    return;
+  }
+
+  const dx: number[] = new Array(n - 1);
+  const slopes: number[] = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    const h = Math.max(1e-6, coords[i + 1].x - coords[i].x);
+    dx[i] = h;
+    slopes[i] = (coords[i + 1].y - coords[i].y) / h;
+  }
+
+  const tangents: number[] = new Array(n);
+  tangents[0] = slopes[0];
+  tangents[n - 1] = slopes[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const a = slopes[i - 1];
+    const b = slopes[i];
+    tangents[i] = a * b <= 0 ? 0 : (a + b) / 2;
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    const m = slopes[i];
+    if (m === 0) {
+      tangents[i] = 0;
+      tangents[i + 1] = 0;
+      continue;
+    }
+    const a = tangents[i] / m;
+    const b = tangents[i + 1] / m;
+    const s = a * a + b * b;
+    if (s > 9) {
+      const tau = 3 / Math.sqrt(s);
+      tangents[i] = tau * a * m;
+      tangents[i + 1] = tau * b * m;
+    }
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const p0 = coords[i];
+    const p1 = coords[i + 1];
+    ctx.bezierCurveTo(
+      p0.x + h / 3,
+      p0.y + (tangents[i] * h) / 3,
+      p1.x - h / 3,
+      p1.y - (tangents[i + 1] * h) / 3,
+      p1.x,
+      p1.y,
+    );
+  }
+}
+
 // 动态整值标尺刻度对齐算法：确保 Y 轴在动态缩放时数值始终整洁优雅（如 400 MB/s、200 MB/s、0）
 function getNiceRateCeiling(value: number): number {
   const KIB = 1024;
@@ -223,57 +286,50 @@ function SingleTrafficCard({
         ctx.setLineDash([]);
       }
 
-      // 区域渐变填充
-      const gradient = ctx.createLinearGradient(0, paddingTop, 0, paddingTop + plotHeight);
+      const baselineY = paddingTop + plotHeight;
+      const coords = points.map((p, idx) => ({
+        x: paddingLeft + (idx / (points.length - 1)) * plotWidth,
+        y: baselineY - (p.rate / maxVal) * plotHeight,
+      }));
+
+      // 区域渐变填充（平滑三次曲线，与卡片延迟曲线视觉统一）
+      const gradient = ctx.createLinearGradient(0, paddingTop, 0, baselineY);
       gradient.addColorStop(0, gradientTop);
       gradient.addColorStop(1, gradientBottom);
 
       ctx.beginPath();
-      points.forEach((p, idx) => {
-        const x = paddingLeft + (idx / (points.length - 1)) * plotWidth;
-        const y = paddingTop + plotHeight - (p.rate / maxVal) * plotHeight;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.lineTo(paddingLeft + plotWidth, paddingTop + plotHeight);
-      ctx.lineTo(paddingLeft, paddingTop + plotHeight);
+      traceMonotoneCurve(ctx, coords);
+      ctx.lineTo(coords[coords.length - 1].x, baselineY);
+      ctx.lineTo(coords[0].x, baselineY);
       ctx.closePath();
       ctx.fillStyle = gradient;
       ctx.fill();
 
-      // 折线
+      // 平滑无点曲线描边
       ctx.beginPath();
-      points.forEach((p, idx) => {
-        const x = paddingLeft + (idx / (points.length - 1)) * plotWidth;
-        const y = paddingTop + plotHeight - (p.rate / maxVal) * plotHeight;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      traceMonotoneCurve(ctx, coords);
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.75;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.stroke();
 
-      // 数据圆圈节点（内部线条色，外圈纯白）
-      points.forEach((p, idx) => {
-        const x = paddingLeft + (idx / (points.length - 1)) * plotWidth;
-        const y = paddingTop + plotHeight - (p.rate / maxVal) * plotHeight;
-        const isHovered = hoverIdx === idx;
-
-        if (isHovered) {
-          ctx.beginPath();
-          ctx.arc(x, y, 6.5, 0, Math.PI * 2);
-          ctx.fillStyle = haloRgba;
-          ctx.fill();
-        }
+      // 常态不画节点圆点，仅在悬停时高亮当前采样点（与延迟曲线交互统一）
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < coords.length) {
+        const pt = coords[hoverIdx];
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = haloRgba;
+        ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(x, y, isHovered ? 3.3 : 2.5, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = isHovered ? 2 : 1.5;
+        ctx.strokeStyle = isDark ? "#1e1e21" : "#ffffff";
+        ctx.lineWidth = 1.8;
         ctx.stroke();
-      });
+      }
     }
   }, [color, gradientBottom, gradientTop, haloRgba, rate]);
 

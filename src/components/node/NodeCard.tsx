@@ -41,6 +41,7 @@ import {
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
+  shortOsPillLabel,
   TRAFFIC_SLIVER_RATIO,
 } from "./nodeCardShared";
 import { IpStackBadges } from "./IpStackBadges";
@@ -236,6 +237,7 @@ function NodeCardHeader({
   osName: string;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
+  const osPillLabel = shortOsPillLabel(osName);
   return (
     <header className="server-card-header">
       <div className="server-card-title-block">
@@ -261,14 +263,15 @@ function NodeCardHeader({
         )}
       </div>
       <div className="server-card-actions">
-        {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧贴齐边缘。 */}
+        {/* 方案 C：22px 圆角胶囊徽标，无独立方形悬停框（整张卡片可点进详情）。 */}
         <span
-          className="server-card-detail-link"
+          className={clsx("server-card-os-pill", !osPillLabel && "is-icon-only")}
           title={detailLabels.title}
           role="img"
           aria-label={detailLabels.ariaLabel}
         >
-          <OsLogo value={node.os} size={15} />
+          <OsLogo value={node.os} size={13} />
+          {osPillLabel && <span className="server-card-os-name">{osPillLabel}</span>}
         </span>
       </div>
     </header>

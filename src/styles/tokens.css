@@ -10,6 +10,8 @@
   --surface: #f5f5f7;
   --surface-elev: #ededf0;
   --surface-sunken: #f8f8fa;
+  --surface-nested: #ffffff;
+  --surface-nested-hover: #ffffff;
   --hover-bg: #ededf0;
 
   --nav-bg: rgba(255, 255, 255, 0.78);
@@ -154,7 +156,9 @@
   --surface: #161617;
   --surface-elev: #1d1d1f;
   --surface-sunken: #111112;
-  --hover-bg: #1f1f21;
+  --surface-nested: #1e1e21;
+  --surface-nested-hover: #26262a;
+  --hover-bg: #1c1c1f;
 
   --nav-bg: rgba(22, 22, 23, 0.76);
   --ctrl-bg: rgba(255, 255, 255, 0.08);

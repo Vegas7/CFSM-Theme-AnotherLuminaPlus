@@ -48,6 +48,7 @@ import {
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
+  shortOsPillLabel,
   TRAFFIC_SLIVER_RATIO,
 } from "./nodeCardShared";
 import { IpStackBadges } from "./IpStackBadges";
@@ -424,6 +425,7 @@ function CompactNodeHeader({
   uptime?: { label: string; value: string; unit: string; full: string } | null;
 }) {
   const detailLabels = nodeDetailLinkLabels(node.name, osName);
+  const osPillLabel = shortOsPillLabel(osName);
   return (
     <header className="compact-node-header">
       <div className="compact-node-title-wrap">
@@ -445,14 +447,15 @@ function CompactNodeHeader({
             {uptime.unit}
           </span>
         )}
-        {/* 只是个图标：整张卡片都能点进详情（见 useNodeDetailClick），右侧严丝合缝贴齐边缘。 */}
+        {/* 方案 C：与在线天数同高同圆角的 22px 胶囊徽标，无独立方形悬停框（整张卡片可点进详情）。 */}
         <span
-          className="compact-node-detail-link"
+          className={clsx("compact-node-os-pill", !osPillLabel && "is-icon-only")}
           title={detailLabels.title}
           role="img"
           aria-label={detailLabels.ariaLabel}
         >
-          <OsLogo value={node.os} size={15} />
+          <OsLogo value={node.os} size={13} />
+          {osPillLabel && <span className="compact-node-os-name">{osPillLabel}</span>}
         </span>
       </div>
     </header>

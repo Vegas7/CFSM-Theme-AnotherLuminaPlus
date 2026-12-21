@@ -290,4 +290,36 @@ describe("home responsive layout contracts", () => {
     expect(appShellSource).toContain("consumeHomeScrollY");
     expect(instanceSource).not.toContain("alignCharts");
   });
+
+  it("uses smooth dot-free bandwidth curves, Option C 22px OS pills, and Apple HIG elevated nested surfaces with hover lift", () => {
+    const overviewChartSource = readFileSync(
+      new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(overviewChartSource).toContain("traceMonotoneCurve");
+    expect(overviewChartSource).toContain("ctx.bezierCurveTo(");
+    expect(overviewChartSource).not.toContain("points.forEach((p, idx) =>");
+
+    expect(compactCardSource).toContain("compact-node-os-pill");
+    expect(compactNodeCss).toMatch(/\.compact-node-os-pill\s*\{[^}]*height:\s*22px/);
+    expect(compactNodeCss).toMatch(/\.compact-node-os-pill\s*\{[^}]*border-radius:\s*999px/);
+    expect(compactNodeCss).not.toContain(".compact-node-detail-link");
+    expect(nodeCardSource).toContain("server-card-os-pill");
+    expect(nodeCardCss).toMatch(/\.server-card-os-pill\s*\{[^}]*height:\s*22px/);
+    expect(nodeCardCss).not.toContain(".server-card-detail-link");
+    expect(miniNodeCss).toMatch(/\.mini-node-os\s*\{[^}]*border-radius:\s*999px/);
+    expect(miniNodeCss).not.toContain(".mini-node-os:hover");
+
+    expect(tokensCss).toContain("--surface-nested: #ffffff;");
+    expect(tokensCss).toContain("--surface-nested: #1e1e21;");
+    expect(tokensCss).toContain("--surface-nested-hover: #26262a;");
+    expect(tokensCss).toContain("--hover-bg: #1c1c1f;");
+    expect(compactNodeCss).toMatch(/\.compact-node-vitals\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(compactNodeCss).toMatch(/\.compact-node-info-strip\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(compactNodeCss).toContain(".compact-node-card:hover .compact-node-vitals");
+    expect(miniNodeCss).toMatch(/\.mini-node-vitals\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(miniNodeCss).toContain(".mini-node-card:hover .mini-node-vitals");
+    expect(homeCss).toMatch(/\.mao-realtime-chart-card\s*\{[^}]*background:\s*var\(--surface-nested\)/);
+    expect(homeCss).not.toContain("background: #141416;");
+  });
 });

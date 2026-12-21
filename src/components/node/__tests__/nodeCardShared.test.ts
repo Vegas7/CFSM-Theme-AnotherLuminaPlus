@@ -6,6 +6,7 @@ import {
   formatCompactExpireParts,
   healthBarInteractionModel,
   healthBarSlotModel,
+  shortOsPillLabel,
 } from "@/components/node/nodeCardShared";
 import { splitRenewalPriceParts } from "@/utils/billing";
 import { formatBytesParts } from "@/utils/format";
@@ -154,5 +155,17 @@ describe("formatCompactBillingCycle", () => {
     expect(formatCompactBillingCycle("")).toBe("年付");
     expect(formatCompactBillingCycle(null)).toBe("年付");
     expect(formatCompactBillingCycle(undefined)).toBe("年付");
+  });
+});
+
+describe("shortOsPillLabel", () => {
+  it("keeps concise distro names and strips redundant trailing Linux suffix", () => {
+    expect(shortOsPillLabel("Debian")).toBe("Debian");
+    expect(shortOsPillLabel("Ubuntu")).toBe("Ubuntu");
+    expect(shortOsPillLabel("Alpine Linux")).toBe("Alpine");
+    expect(shortOsPillLabel("Arch Linux")).toBe("Arch");
+    expect(shortOsPillLabel("Linux")).toBe("Linux");
+    expect(shortOsPillLabel("Unknown")).toBe("");
+    expect(shortOsPillLabel("  ")).toBe("");
   });
 });

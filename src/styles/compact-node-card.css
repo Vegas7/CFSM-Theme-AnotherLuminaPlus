@@ -23,7 +23,7 @@
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  min-height: 30px;
+  min-height: 24px;
   gap: 10px;
 }
 
@@ -109,23 +109,34 @@
   white-space: nowrap;
 }
 
-.compact-node-detail-link {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
+/* 方案 C：与在线天数胶囊严格等高（22px）、同圆角（999px）的 OS 药丸徽标，无独立方形悬停框。 */
+.compact-node-os-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5px;
+  height: 22px;
+  padding: 0 8px 0 6px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-tertiary);
-  transition:
-    background 160ms ease,
-    color 160ms ease;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 640;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.compact-node-detail-link:hover {
-  background: var(--fill-tertiary);
-  color: var(--progress-cpu);
+.compact-node-os-pill.is-icon-only {
+  width: 22px;
+  padding: 0;
+}
+
+.compact-node-os-name {
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .compact-node-chip-row {
@@ -180,7 +191,7 @@
   text-overflow: ellipsis;
 }
 
-/* 扁平 4 + 扁平 2 融合：双浅底平面块 + 4 列大号粗体竖排核心指标，窄卡自动回落 2×2。 */
+/* 扁平 4 + 扁平 2 融合：Apple HIG 浅色叠加内嵌平面块 + 4 列大号粗体竖排核心指标，窄卡自动回落 2×2。 */
 .compact-node-vitals {
   container-type: inline-size;
   display: grid;
@@ -188,8 +199,9 @@
   gap: 10px 10px;
   border-top: 0;
   border-radius: 12px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   padding: 11px 12px;
+  transition: background-color 180ms ease;
 }
 
 @media (max-width: 420px) {
@@ -274,8 +286,22 @@
   overflow: hidden;
   border: 0;
   border-radius: 12px;
-  background: var(--surface-sunken);
+  background: var(--surface-nested);
   padding: 2px 0;
+  transition: background-color 180ms ease;
+}
+
+/* 卡片整体悬停时，内嵌浅色叠加块同步柔和提亮，保持一致的 Apple 层级对比。 */
+.compact-node-card:hover .compact-node-vitals,
+.compact-node-card:hover .compact-node-info-strip {
+  background: var(--surface-nested-hover);
+}
+
+.compact-node-card.is-offline .compact-node-vitals,
+.compact-node-card.is-offline .compact-node-info-strip,
+.compact-node-card.is-offline:hover .compact-node-vitals,
+.compact-node-card.is-offline:hover .compact-node-info-strip {
+  background: var(--surface);
 }
 
 /* 必显的流量配额条。复用 .compact-node-gauge-track(由该容器上设置的 --compact-gauge-*
@@ -773,6 +799,15 @@
 @media (max-width: 390px) {
   .compact-node-card {
     padding: 12px;
+  }
+
+  .compact-node-os-pill {
+    width: 22px;
+    padding: 0;
+  }
+
+  .compact-node-os-name {
+    display: none;
   }
 
   .compact-node-vitals {
