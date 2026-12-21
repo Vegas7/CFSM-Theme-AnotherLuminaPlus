@@ -2563,13 +2563,13 @@
   min-width: 126px;
   max-width: 220px;
   pointer-events: none;
-  border: 1px solid var(--tooltip-glass-border);
+  border: 0;
   border-radius: 11px;
   background: var(--tooltip-glass-bg);
   box-shadow: var(--tooltip-glass-shadow);
   padding: 7px 10px;
-  -webkit-backdrop-filter: saturate(170%) blur(12px);
-  backdrop-filter: saturate(170%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
   transition:
     left 110ms cubic-bezier(0.2, 0.8, 0.2, 1),
     top 110ms cubic-bezier(0.2, 0.8, 0.2, 1),

@@ -1123,14 +1123,14 @@
   transform: translate(-50%, -100%);
   z-index: 50;
   pointer-events: none !important;
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--tooltip-glass-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
   color: var(--text-primary);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 6px 9px;
-  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.12), 0 3px 6px -2px rgba(0, 0, 0, 0.05);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: var(--tooltip-glass-shadow);
+  border: 0;
   width: max-content;
   max-width: 230px;
   animation: mao-tooltip-fade-top 120ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -1142,10 +1142,10 @@
 }
 
 :root[data-appearance="dark"] .mao-heatmap-tooltip {
-  background: rgba(24, 24, 27, 0.94);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.45), 0 4px 8px -2px rgba(0, 0, 0, 0.3);
+  background: var(--tooltip-glass-bg);
+  color: var(--text-primary);
+  border: 0;
+  box-shadow: var(--tooltip-glass-shadow);
 }
 
 @keyframes mao-tooltip-fade-top {
@@ -1480,7 +1480,7 @@
   position: relative;
   width: 100%;
   height: 88px;
-  overflow: hidden;
+  overflow: visible;
   touch-action: pan-y;
   cursor: crosshair;
   -webkit-touch-callout: none;
@@ -1498,7 +1498,7 @@
   user-select: none;
 }
 
-/* 实时图表节点悬浮详情卡片：与详情页 .instance-chart-tooltip 统一高透毛玻璃材质与智能避让 */
+/* 实时图表节点悬浮详情卡片：无边框高透毛玻璃材质，智能避让且保留可见磨砂层次 */
 .mao-chart-tooltip {
   position: absolute;
   z-index: 20;
@@ -1509,12 +1509,12 @@
   min-width: 118px;
   max-width: 196px;
   padding: 6px 9px;
+  border: 0;
   border-radius: 10px;
   background: var(--tooltip-glass-bg);
-  border: 1px solid var(--tooltip-glass-border);
   box-shadow: var(--tooltip-glass-shadow);
-  backdrop-filter: saturate(170%) blur(12px);
-  -webkit-backdrop-filter: saturate(170%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
   color: var(--text-primary);
   transition:
     left 110ms cubic-bezier(0.2, 0.8, 0.2, 1),

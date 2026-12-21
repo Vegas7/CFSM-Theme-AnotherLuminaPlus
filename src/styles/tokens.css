@@ -15,9 +15,8 @@
   --hover-bg: #ededf0;
 
   --nav-bg: rgba(255, 255, 255, 0.78);
-  --tooltip-glass-bg: rgba(255, 255, 255, 0.58);
-  --tooltip-glass-border: rgba(0, 0, 0, 0.08);
-  --tooltip-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.11);
+  --tooltip-glass-bg: rgba(246, 246, 249, 0.72);
+  --tooltip-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
   --ctrl-bg: rgba(0, 0, 0, 0.055);
   --ctrl-hover: rgba(0, 0, 0, 0.095);
   --chip-bg: rgba(0, 0, 0, 0.055);
@@ -164,9 +163,8 @@
   --hover-bg: #1c1c1f;
 
   --nav-bg: rgba(22, 22, 23, 0.76);
-  --tooltip-glass-bg: rgba(26, 26, 30, 0.52);
-  --tooltip-glass-border: rgba(255, 255, 255, 0.11);
-  --tooltip-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --tooltip-glass-bg: rgba(48, 48, 54, 0.62);
+  --tooltip-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.28);
   --ctrl-bg: rgba(255, 255, 255, 0.08);
   --ctrl-hover: rgba(255, 255, 255, 0.14);
   --chip-bg: rgba(255, 255, 255, 0.075);

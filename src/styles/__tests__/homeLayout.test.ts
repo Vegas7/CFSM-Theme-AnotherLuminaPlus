@@ -334,11 +334,11 @@ describe("home responsive layout contracts", () => {
       new URL("../../components/node/NodeListView.tsx", import.meta.url),
       "utf8",
     );
-    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(255, 255, 255, 0.58);");
-    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(26, 26, 30, 0.52);");
-    expect(surfaceCss).toMatch(/\.instance-chart-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
-    expect(homeCss).toMatch(/\.mao-chart-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
-    expect(compactNodeCss).toMatch(/\.node-health-hover-tooltip\s*\{[^}]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(246, 246, 249, 0.72);");
+    expect(tokensCss).toContain("--tooltip-glass-bg: rgba(48, 48, 54, 0.62);");
+    expect(surfaceCss).toMatch(/\.instance-chart-tooltip\s*\{[^}]*border:\s*0;[\s\S]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(homeCss).toMatch(/\.mao-chart-tooltip\s*\{[^}]*border:\s*0;[\s\S]*background:\s*var\(--tooltip-glass-bg\)/);
+    expect(compactNodeCss).toMatch(/\.node-health-hover-tooltip\s*\{[^}]*border:\s*0;[\s\S]*background:\s*var\(--tooltip-glass-bg\)/);
     expect(compactNodeCss).not.toContain(".node-health-hover-tooltip::after");
     expect(overviewChartSource).not.toContain("const barWidth = 18");
 

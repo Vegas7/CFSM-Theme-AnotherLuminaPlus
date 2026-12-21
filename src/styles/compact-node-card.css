@@ -644,12 +644,12 @@
   max-width: min(190px, 100%);
   white-space: nowrap;
   pointer-events: none;
-  border: 1px solid var(--tooltip-glass-border);
+  border: 0;
   border-radius: 10px;
   background: var(--tooltip-glass-bg);
   box-shadow: var(--tooltip-glass-shadow);
-  -webkit-backdrop-filter: saturate(170%) blur(12px);
-  backdrop-filter: saturate(170%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
   color: var(--text-primary);
   padding: 5.5px 8.5px;
   text-align: left;
