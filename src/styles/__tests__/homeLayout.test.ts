@@ -343,7 +343,7 @@ describe("home responsive layout contracts", () => {
     expect(overviewChartSource).not.toContain("const barWidth = 18");
 
     expect(nodeCardSource).toContain("ArrowUpFromLine");
-    expect(nodeCardSource).toContain("server-traffic-col");
+    expect(nodeCardSource).toContain("TrafficStat");
     expect(nodeCardSource).toContain("server-card-uptime-pill");
     expect(nodeCardSource).not.toContain("GlobeArrow");
     expect(nodeCardCss).toMatch(/\.server-metric-grid\s*\{[^}]*background:\s*var\(--surface-nested\)/);

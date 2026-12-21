@@ -319,114 +319,15 @@
   border-top: 0;
 }
 
-/* 大卡流量区：左列「实时上下行速率」+ 右列「本期上下行总量」，双列浅色叠加块分列展示。 */
+/* 大卡流量区：保持经典左右双栏（左栏上行、右栏下行），装入浅色叠加内嵌块并同步悬停提亮。 */
 .server-traffic-section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   border-radius: 12px;
   background: var(--surface-nested);
-  padding: 10px 0;
+  padding: 11px 0;
   transition: background-color 180ms ease;
-}
-
-.server-traffic-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-  padding: 0 13px;
-}
-
-.server-traffic-col + .server-traffic-col {
-  border-left: 1px solid var(--border-subtle);
-}
-
-.server-traffic-col-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.server-traffic-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.server-traffic-live-dot {
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 999px;
-  background: var(--status-success);
-  flex: 0 0 auto;
-}
-
-.server-traffic-live-dot[data-live="false"] {
-  background: var(--status-offline);
-  opacity: 0.65;
-}
-
-.server-traffic-state {
-  color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.server-traffic-state[data-live="false"] {
-  color: var(--status-offline);
-}
-
-.server-traffic-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.server-traffic-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.server-traffic-row-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text-secondary);
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.server-traffic-row-label svg {
-  color: var(--text-tertiary);
-  flex: 0 0 auto;
-}
-
-.server-traffic-row-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
-  text-align: right;
 }
 
 .traffic-stat {
@@ -434,6 +335,11 @@
   flex-direction: column;
   gap: 7px;
   min-width: 0;
+  padding: 0 13px;
+}
+
+.traffic-stat + .traffic-stat {
+  border-left: 1px solid var(--border-subtle);
 }
 
 .traffic-stat-head,
@@ -541,7 +447,9 @@
 }
 
 .server-card-meta-label svg,
-.server-health-label svg {
+.server-health-label svg,
+.traffic-stat-label svg,
+.traffic-stat-total-label svg {
   color: var(--text-tertiary);
 }
 
@@ -1014,7 +922,7 @@
     gap: 12px;
   }
 
-  .server-traffic-col + .server-traffic-col {
+  .traffic-stat + .traffic-stat {
     border-left: 0;
     border-top: 1px solid var(--border-subtle);
     padding-top: 10px;
