@@ -66,7 +66,13 @@ describe("pickSideColumn", () => {
 
 describe("isDuoFullScreen", () => {
   // 展开后 screen 仍报外屏的 466×678（真机实测），所以内屏也用这组 screen。
-  const duo = { touchIOS: true, isIPhoneUA: true, screenWidth: 466, screenHeight: 678 };
+  const duo = {
+    touchIOS: true,
+    isIPhoneUA: true,
+    isStandalone: true,
+    screenWidth: 466,
+    screenHeight: 678,
+  };
 
   it("recognises a page that runs under the column on either display", () => {
     expect(isDuoFullScreen({ ...duo, width: 466, height: 678 })).toBe(true);
@@ -83,8 +89,12 @@ describe("isDuoFullScreen", () => {
     expect(isDuoFullScreen({ ...duo, width: 585, height: 951 })).toBe(false);
   });
 
-  it("ignores Safari's narrower page", () => {
-    expect(isDuoFullScreen({ ...duo, width: 382, height: 580 })).toBe(false);
+  it("ignores regular Safari including inner-display split screen even when aspect ratio matches", () => {
+    expect(isDuoFullScreen({ ...duo, isStandalone: false, width: 382, height: 580 })).toBe(false);
+    // 普通 Safari 内屏分屏：半屏窗口宽高比（如 440×638 ≈ 1.45）落入 Duo 比例区间，但非 PWA 绝不能触发
+    expect(isDuoFullScreen({ ...duo, isStandalone: false, width: 440, height: 638 })).toBe(false);
+    expect(isDuoFullScreen({ ...duo, isStandalone: false, width: 466, height: 678 })).toBe(false);
+    expect(isDuoFullScreen({ ...duo, isStandalone: false, width: 951, height: 669 })).toBe(false);
   });
 
   it("ignores regular iPhones, iPads and non-touch devices", () => {
@@ -99,6 +109,7 @@ describe("isDuoFullScreen", () => {
       isDuoFullScreen({
         touchIOS: true,
         isIPhoneUA: false,
+        isStandalone: true,
         screenWidth: 820,
         screenHeight: 1180,
         width: 560,
@@ -108,7 +119,7 @@ describe("isDuoFullScreen", () => {
     expect(isDuoFullScreen({ ...duo, touchIOS: false, width: 466, height: 678 })).toBe(false);
   });
 
-  it("still works if the Duo stops saying iPhone in its user agent", () => {
+  it("still works in PWA mode if the Duo stops saying iPhone in its user agent", () => {
     expect(isDuoFullScreen({ ...duo, isIPhoneUA: false, width: 466, height: 678 })).toBe(true);
   });
 });

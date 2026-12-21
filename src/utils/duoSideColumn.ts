@@ -61,18 +61,19 @@ export function isDuoDevice(): boolean {
 }
 
 /**
- * 页面是不是铺满了一块 Duo 的屏幕（延伸到侧栏下面），按页面自己的长宽比判断。
- * Safari 里那一列是不透明的浏览器栏、主屏幕 App 被系统放在侧栏旁边时，页面都窄 84px，比例对不上，不算。
+ * 页面是不是铺满了一块 Duo 的屏幕（延伸到侧栏下面），仅在主屏幕 App（PWA / standalone）下生效。
+ * 普通 Safari（含内屏分屏模式）自带不透明浏览器侧栏，窗口比例可能恰好落在 Duo 区间内，绝不能触发。
  */
 export function isDuoFullScreen(input: {
   touchIOS: boolean;
   isIPhoneUA: boolean;
+  isStandalone: boolean;
   screenWidth: number;
   screenHeight: number;
   width: number;
   height: number;
 }): boolean {
-  if (!input.touchIOS) return false;
+  if (!input.touchIOS || !input.isStandalone) return false;
   // UA 里没有 iPhone（比如被当成 iPad / 桌面版）时，靠屏幕短边排除真正的 iPad。
   const screenShort = Math.min(input.screenWidth, input.screenHeight);
   if (!input.isIPhoneUA && screenShort > DUO_MAX_SHORT_SIDE) return false;
@@ -218,6 +219,7 @@ export function installSideColumnDetection(): void {
     const duoFullScreen = isDuoFullScreen({
       touchIOS,
       isIPhoneUA: isIPhone,
+      isStandalone,
       screenWidth: window.screen?.width ?? 0,
       screenHeight: window.screen?.height ?? 0,
       width,
@@ -323,9 +325,8 @@ export function installSideColumnDetection(): void {
   });
   requestAnimationFrame(() => requestAnimationFrame(update));
   for (const ms of [150, 500, 1000, 2000, 3000]) window.setTimeout(update, ms);
-  // 兜底：ResizeObserver 对隐藏的探针不一定触发。iOS 触屏设备上每秒比对一次，有变化才重新检测。
-  // 不再要求主屏幕 App：系统换了报法时 standalone 也可能判不准，比对一次的开销可以忽略。
-  if (touchIOS) {
+  // 兜底：ResizeObserver 对隐藏的探针不一定触发。仅在主屏幕 App（PWA）下每秒比对一次，普通 Safari 无需轮询。
+  if (touchIOS && isStandalone) {
     let lastKey = "";
     window.setInterval(() => {
       const sa = readInsets();
