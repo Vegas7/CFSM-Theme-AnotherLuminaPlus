@@ -23,12 +23,16 @@ function bucket(value: number | null, loss: number | null = 0): PingOverviewBuck
 }
 
 describe("healthBarSlotModel", () => {
-  it("keeps every valid latency bucket at one height while color carries severity", () => {
+  it("scales latency bucket heights dynamically like iOS battery bars while color carries severity", () => {
     const values = [0, 20, 55, 88.5, 151, 400];
     const slots = values.map((value) => healthBarSlotModel(bucket(value), "latency"));
 
     expect(slots.every((slot) => slot.active)).toBe(true);
-    expect(new Set(slots.map((slot) => slot.heightFraction))).toEqual(new Set([0.84]));
+    // 延迟越高，波形柱高度严格递增（直到封顶）
+    expect(slots[0]!.heightFraction).toBeLessThan(slots[2]!.heightFraction);
+    expect(slots[2]!.heightFraction).toBeLessThan(slots[3]!.heightFraction);
+    expect(slots[3]!.heightFraction).toBeLessThan(slots[4]!.heightFraction);
+    expect(slots[4]!.heightFraction).toBeLessThan(slots[5]!.heightFraction);
     expect(slots.map((slot) => slot.color)).toEqual([
       "var(--latency-excellent)",
       "var(--latency-excellent)",
@@ -42,31 +46,26 @@ describe("healthBarSlotModel", () => {
   it("renders missing latency as a short neutral gap", () => {
     expect(healthBarSlotModel(bucket(null, null), "latency")).toMatchObject({
       active: false,
-      heightFraction: 0.25,
+      heightFraction: 0.2,
       color: "var(--progress-bg)",
     });
   });
 
-  it("keeps loss buckets on the same fixed-height visual language", () => {
-    expect(healthBarSlotModel(bucket(20), "latency")).toMatchObject({
-      active: true,
-      heightFraction: 0.84,
-      alpha: 0.94,
-    });
-    expect(healthBarSlotModel(bucket(20, 12.5), "loss")).toMatchObject({
-      active: true,
-      heightFraction: 0.84,
-      alpha: 0.94,
-    });
+  it("keeps zero loss calm and lifts packet-loss spikes sharply", () => {
+    const zeroLoss = healthBarSlotModel(bucket(20, 0), "loss");
+    const spikeLoss = healthBarSlotModel(bucket(20, 12.5), "loss");
+    expect(zeroLoss).toMatchObject({ active: true, heightFraction: 0.26 });
+    expect(spikeLoss.active).toBe(true);
+    expect(spikeLoss.heightFraction).toBeGreaterThan(0.9);
   });
 
   it("uses the shared hover lift and sibling fade for canvas renderers", () => {
     const slot = healthBarSlotModel(bucket(55), "latency");
+    const hovered = healthBarInteractionModel(slot, true, 1);
 
-    expect(healthBarInteractionModel(slot, true, 1)).toMatchObject({
-      heightFraction: 1,
-      alpha: 1,
-    });
+    expect(hovered.alpha).toBe(1);
+    expect(hovered.heightFraction).toBeGreaterThan(slot.heightFraction);
+    expect(hovered.heightFraction).toBeLessThanOrEqual(1);
     expect(healthBarInteractionModel(slot, false, 1).alpha).toBeCloseTo(slot.alpha * 0.54);
     expect(healthBarInteractionModel(slot, true, 0)).toMatchObject({
       heightFraction: slot.heightFraction,

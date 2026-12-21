@@ -6,6 +6,7 @@ import {
   formatBytes,
   formatUptimeDays,
 } from "@/utils/format";
+import { resolveThresholdColor } from "@/utils/metricTone";
 import { resolveTrafficUsage } from "@/utils/traffic";
 import { InstancePanel } from "./InstancePanel";
 import { t } from "@/i18n";
@@ -29,6 +30,8 @@ export function InstanceDetails({
 
   const isOnline = metrics.online;
   const uptime = formatUptimeDays(metrics.uptime);
+  const ramFraction = metrics.ramTotal > 0 ? Math.min(1, Math.max(0, metrics.ramUsed / metrics.ramTotal)) : 0;
+  const diskFraction = metrics.diskTotal > 0 ? Math.min(1, Math.max(0, metrics.diskUsed / metrics.diskTotal)) : 0;
   // 按 traffic_limit_type (max/sum/up/down/min) 归并上下行，和卡片、后端保持一致——
   // 对非 "sum" 节点直接把上下行相加是错的。配额用按周期重置的月度累计值。
   const trafficUsage = resolveTrafficUsage(
@@ -51,6 +54,12 @@ export function InstanceDetails({
           titleIcon={<Flag region={meta.region} size={15} />}
         />
       }
+      aside={
+        <span className={`instance-status-pill ${isOnline ? "is-online" : "is-offline"}`}>
+          <span className="instance-status-pill-dot" aria-hidden />
+          {isOnline ? t("在线") : t("离线")}
+        </span>
+      }
       description={
         isOnline ? undefined : t("节点当前离线，以下展示最近一次上报的缓存数据。")
       }
@@ -58,7 +67,6 @@ export function InstanceDetails({
       <div className="instance-info-groups">
         <div className="instance-info-group">
           <div className="instance-info-group-title">{t("系统")}</div>
-          <InfoRow label={t("状态")} value={isOnline ? t("在线") : t("离线")} />
           <InfoRow
             label="CPU"
             value={`${meta.cpu_name || "—"}${meta.cpu_cores > 0 ? ` (x${meta.cpu_cores})` : ""}`}
@@ -73,7 +81,23 @@ export function InstanceDetails({
 
         <div className="instance-info-group">
           <div className="instance-info-group-title">{t("资源")}</div>
-          <InfoRow label={t("内存")} value={`${formatBytes(metrics.ramUsed)} / ${formatBytes(metrics.ramTotal)}`} />
+          <div className="instance-info-item is-meter">
+            <div className="instance-info-meter-head">
+              <span className="instance-info-label">{t("内存")}</span>
+              <span className="instance-info-value tabular">
+                {`${formatBytes(metrics.ramUsed)} / ${formatBytes(metrics.ramTotal)}`}
+              </span>
+            </div>
+            <div className="instance-progress-track" aria-hidden>
+              <span
+                className="instance-progress-fill"
+                style={{
+                  width: `${ramFraction * 100}%`,
+                  background: resolveThresholdColor(ramFraction),
+                }}
+              />
+            </div>
+          </div>
           <InfoRow
             label="Swap"
             value={
@@ -82,7 +106,23 @@ export function InstanceDetails({
                 : t("无")
             }
           />
-          <InfoRow label={t("磁盘")} value={`${formatBytes(metrics.diskUsed)} / ${formatBytes(metrics.diskTotal)}`} />
+          <div className="instance-info-item is-meter">
+            <div className="instance-info-meter-head">
+              <span className="instance-info-label">{t("磁盘")}</span>
+              <span className="instance-info-value tabular">
+                {`${formatBytes(metrics.diskUsed)} / ${formatBytes(metrics.diskTotal)}`}
+              </span>
+            </div>
+            <div className="instance-progress-track" aria-hidden>
+              <span
+                className="instance-progress-fill"
+                style={{
+                  width: `${diskFraction * 100}%`,
+                  background: resolveThresholdColor(diskFraction),
+                }}
+              />
+            </div>
+          </div>
           <InfoRow
             label={t("负载")}
             value={`${metrics.load1.toFixed(2)} | ${metrics.load5.toFixed(2)} | ${metrics.load15.toFixed(2)}`}
@@ -113,7 +153,10 @@ export function InstanceDetails({
                   <div className="instance-progress-track" aria-hidden>
                     <span
                       className="instance-progress-fill"
-                      style={{ width: `${trafficUsage.fraction * 100}%` }}
+                      style={{
+                        width: `${trafficUsage.fraction * 100}%`,
+                        background: resolveThresholdColor(trafficUsage.fraction),
+                      }}
                     />
                   </div>
                   <span className="instance-info-note">

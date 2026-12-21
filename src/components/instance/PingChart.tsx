@@ -197,8 +197,8 @@ export function PingChart({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
   }, [tasks, lang]);
   const taskColors = useMemo(
-    () => new Map(tasks.map((task, index) => [task.id, colorForSeries(index, tasks.length)] as const)),
-    [tasks],
+    () => new Map(tasks.map((task, index) => [task.id, colorForSeries(index, tasks.length, isDark)] as const)),
+    [isDark, tasks],
   );
   const taskKeySet = useMemo(() => new Set(tasks.map((task) => String(task.id))), [tasks]);
   const taskKeys = useMemo(() => tasks.map((task) => String(task.id)), [tasks]);
@@ -395,7 +395,7 @@ export function PingChart({
               label: taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }),
               raw: typeof raw === "number" && Number.isFinite(raw) ? raw : null,
               loss,
-              color: taskColors.get(task.id) ?? colorForSeries(taskIndex, tasks.length),
+              color: taskColors.get(task.id) ?? colorForSeries(taskIndex, tasks.length, isDark),
             };
           })
           .sort((a, b) => {
@@ -455,7 +455,7 @@ export function PingChart({
         { label: "time" },
         ...tasks.map((task, index) => ({
           label: taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }),
-          stroke: taskColors.get(task.id) ?? colorForSeries(index, tasks.length),
+          stroke: taskColors.get(task.id) ?? colorForSeries(index, tasks.length, isDark),
           width: 1.7,
           // 断点如实画出来（掉线、超时看得见）；后端有行、只是那行没带 Ping 的空缺按「没测」跨过去
           // （见 insertCoverageGapSentinels）。原来的「断点连线」开关已去掉。
@@ -467,7 +467,7 @@ export function PingChart({
         // 否则每条线路都会在底边多一个点。
         ...(showLossArea
           ? tasks.map((task, index) => {
-              const color = taskColors.get(task.id) ?? colorForSeries(index, tasks.length);
+              const color = taskColors.get(task.id) ?? colorForSeries(index, tasks.length, isDark);
               return {
                 label: t("{name} 丢包", { name: taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }) }),
                 scale: "loss",
@@ -553,10 +553,10 @@ export function PingChart({
         total,
         lost,
         loss,
-        color: taskColors.get(task.id) ?? colorForSeries(index, tasks.length),
+        color: taskColors.get(task.id) ?? colorForSeries(index, tasks.length, isDark),
       };
     });
-  }, [pingStats, sortedRecords, taskColors, tasks, uuid]);
+  }, [isDark, pingStats, sortedRecords, taskColors, tasks, uuid]);
 
   const refetchAll = () => {
     void refetchRecords();

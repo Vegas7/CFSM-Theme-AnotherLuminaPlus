@@ -63,11 +63,11 @@ export const DEFAULT_PING_LATENCY_THRESHOLDS: PingLatencyThresholds = {
 };
 
 export const DEFAULT_PING_LATENCY_COLORS: PingLatencyColors = {
-  excellent: "#34a86e",
-  good: "#5cb88a",
-  moderate: "#d9a441",
-  elevated: "#e8833a",
-  critical: "#e5484d",
+  excellent: "#2997ff",
+  good: "#5ac8fa",
+  moderate: "#ff9f0a",
+  elevated: "#ff7b1c",
+  critical: "#ff453a",
 };
 
 export const DEFAULT_PING_LOSS_THRESHOLDS: PingLossThresholds = {
@@ -76,10 +76,10 @@ export const DEFAULT_PING_LOSS_THRESHOLDS: PingLossThresholds = {
 };
 
 export const DEFAULT_PING_LOSS_COLORS: PingLossColors = {
-  zero: "#34a86e",
-  low: "#d9a441",
-  medium: "#e8833a",
-  high: "#e5484d",
+  zero: "#2997ff",
+  low: "#ff9f0a",
+  medium: "#ff7b1c",
+  high: "#ff453a",
 };
 
 export interface StatusBarPreset {
@@ -587,11 +587,19 @@ const LEGACY_DEFAULT_PING_LATENCY_SETS: readonly PingLatencyColors[] = [
     elevated: "#ff9f0a",
     critical: "#ff453a",
   },
+  {
+    excellent: "#34a86e",
+    good: "#5cb88a",
+    moderate: "#d9a441",
+    elevated: "#e07a38",
+    critical: "#ff453a",
+  },
 ];
 
 const LEGACY_DEFAULT_PING_LOSS_SETS: readonly PingLossColors[] = [
   { zero: "#10b981", low: "#eab308", medium: "#f97316", high: "#ef4444" },
   { zero: "#30d158", low: "#eab308", medium: "#ff9f0a", high: "#ff453a" },
+  { zero: "#34a86e", low: "#d9a441", medium: "#e07a38", high: "#ff453a" },
 ];
 
 function isLegacyDefaultPingLatencyColors(colors: PingLatencyColors): boolean {

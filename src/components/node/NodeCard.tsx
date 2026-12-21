@@ -9,6 +9,7 @@ import {
   Globe,
   ArrowDown,
   ArrowUp,
+  ChevronRight,
   Clock3,
   Unplug,
   Calendar,
@@ -269,6 +270,7 @@ function NodeCardHeader({
         >
           <OsLogo value={node.os} size={15} />
         </span>
+        <ChevronRight size={14} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
       </div>
     </header>
   );

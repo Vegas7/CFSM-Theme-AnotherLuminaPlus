@@ -23,9 +23,6 @@ import type { PingOverviewTaskLoadState } from "@/types/cfsm";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
 import { t, useLang } from "@/i18n";
 
-const GAUGE_SEGMENTS = 14;
-
-
 function clamp01(value: number) {
   return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 }
@@ -102,7 +99,7 @@ export function formatListPingStatus(
   }
 }
 
-// 细 canvas 分段条 + 百分比,与大卡 MetricBar 同一视觉语言,但压成一格(数值在上、细条在下)。
+// 细 canvas 连续圆角胶囊条 + 百分比，与卡片统一 iOS / macOS 视觉语言。
 function ListGauge({
   value,
   fraction,
@@ -118,28 +115,22 @@ function ListGauge({
   unit?: string;
   alertValueColor?: string;
 }) {
-  const activeSegments = clamp01(fraction) * GAUGE_SEGMENTS;
+  const clamped = clamp01(fraction);
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       const inactive = safeCanvasColor("var(--progress-bg)");
       const active = safeCanvasColor(paint);
-      const gap = 2;
-      const segWidth = Math.max(1, (width - gap * (GAUGE_SEGMENTS - 1)) / GAUGE_SEGMENTS);
-      for (let i = 0; i < GAUGE_SEGMENTS; i += 1) {
-        const x = i * (segWidth + gap);
-        const fill = Math.max(0, Math.min(1, activeSegments - i));
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = inactive;
-        fillRoundedRect(ctx, x, 0, segWidth, height, 2);
-        if (fill > 0) {
-          ctx.globalAlpha = 0.42 + fill * 0.56;
-          ctx.fillStyle = active;
-          fillRoundedRect(ctx, x, 0, segWidth, height, 2);
-        }
-      }
+      const radius = height / 2;
       ctx.globalAlpha = 1;
+      ctx.fillStyle = inactive;
+      fillRoundedRect(ctx, 0, 0, width, height, radius);
+      if (clamped > 0) {
+        const fillWidth = Math.max(height, width * clamped);
+        ctx.fillStyle = active;
+        fillRoundedRect(ctx, 0, 0, Math.min(width, fillWidth), height, radius);
+      }
     },
-    [activeSegments, paint],
+    [clamped, paint],
   );
   return (
     <div className="node-list-gauge">
@@ -150,7 +141,7 @@ function ListGauge({
         {value}
         {unit && <small>{unit}</small>}
       </span>
-      <CanvasStrip className="node-list-gauge-track" height={8} redrawKey={redrawKey} draw={draw} />
+      <CanvasStrip className="node-list-gauge-track" height={5} redrawKey={redrawKey} draw={draw} />
     </div>
   );
 }

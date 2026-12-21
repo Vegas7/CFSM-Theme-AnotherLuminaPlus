@@ -30,6 +30,28 @@
   --node-card-bg: var(--hover-bg-a);
 }
 
+/* 悬停卡片时头部右侧柔和浮现 › 指示箭头，传达可点击进入详情页。 */
+.node-card-hover-chevron {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.server-card:hover .node-card-hover-chevron,
+.compact-node-card:hover .node-card-hover-chevron,
+.mini-node-card:hover .node-card-hover-chevron {
+  opacity: 0.72;
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-card-hover-chevron {
+    transition: none;
+  }
+}
+
 .server-card.is-offline,
 .compact-node-card.is-offline,
 .mini-node-card.is-offline {
@@ -352,7 +374,8 @@
   letter-spacing: 0.01em;
 }
 
-.server-card-meta-label svg {
+.server-card-meta-label svg,
+.server-health-label svg {
   color: var(--accent-500);
 }
 
@@ -440,21 +463,21 @@
   font-weight: 680;
 }
 
+/* 连续细胶囊流量配额条（5px 高，全圆角），与 iOS / macOS 指标条保持统一。 */
 .traffic-quota-track {
   display: flex;
-  gap: 2px;
-  height: 8px;
+  gap: 0;
+  height: 5px;
   min-width: 0;
+  border-radius: 999px;
   overflow: hidden;
+  background: var(--progress-bg);
 }
 
-/* 每段一个纯色块,按其绝对位置着色(green→amber→red);used 比例到达则上色,否则
-   用中性轨道色 —— 由 NodeTrafficQuota 经 trafficQuotaSegmentColor() 内联设置。用纯色
-   块(而非平滑 gradient)得到清晰的阶梯式油表读数;2px flex gap 即段间间隙。 */
 .traffic-quota-segment {
   flex: 1;
   min-width: 0;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .server-health-grid {

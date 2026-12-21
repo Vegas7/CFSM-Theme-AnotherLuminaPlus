@@ -471,6 +471,38 @@ const OVERVIEW_CARD_TOGGLES: { field: BooleanDraftKey; title: string; desc: stri
   },
 ];
 
+function AppleSwitch({
+  checked,
+  disabled = false,
+  onChange,
+  title,
+  ariaLabel,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+  title?: string;
+  ariaLabel?: string;
+}) {
+  return (
+    <span className={clsx("apple-switch", disabled && "is-disabled")}>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="apple-switch-input"
+        title={title}
+        aria-label={ariaLabel}
+      />
+      <span className="apple-switch-track" aria-hidden="true">
+        <span className="apple-switch-thumb" />
+      </span>
+    </span>
+  );
+}
+
 const ToggleRow = memo(function ToggleRow({
   field,
   title,
@@ -491,20 +523,18 @@ const ToggleRow = memo(function ToggleRow({
   return (
     <label
       className={clsx(
-        "surface-inset flex items-center justify-between gap-3 px-4 py-3",
-        disabled && "cursor-not-allowed opacity-50",
+        "setting-toggle-row",
+        disabled && "is-disabled",
       )}
     >
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block setting-subhead-title">{title}</span>
-        <span className="mt-1 block setting-hint">{desc}</span>
+        <span className="mt-0.5 block setting-hint">{desc}</span>
       </span>
-      <input
-        type="checkbox"
+      <AppleSwitch
         checked={checked}
         disabled={disabled}
-        onChange={(event) => onPatch(field, event.target.checked)}
-        className="h-4 w-4 shrink-0 accent-(--accent-500)"
+        onChange={(value) => onPatch(field, value)}
       />
     </label>
   );
@@ -1789,31 +1819,48 @@ export function ThemeManage() {
                 aside={<Layers size={16} />}
               >
                 <div className="flex flex-col gap-4">
-                  <ToggleRow
-                    field="showHomeOverview"
-                    title={t("监控总览")}
-                    desc={t("在首页顶部展示监控总览模块。")}
-                    checked={draft.showHomeOverview}
-                    onPatch={patch}
-                  />
+                  <div className="setting-inset-group">
+                    <ToggleRow
+                      field="showHomeOverview"
+                      title={t("监控总览")}
+                      desc={t("在首页顶部展示监控总览模块。")}
+                      checked={draft.showHomeOverview}
+                      onPatch={patch}
+                    />
+                  </div>
                   <div>
                     <span className="setting-subhead-title block">{t("指标卡")}</span>
-                    <span className="setting-hint mt-1 mb-2 block">
+                    <span className="setting-hint mt-1 mb-2.5 block">
                       {t("选择总览里显示哪几张指标卡；关掉的不显示，其余卡片自动重新排版。")}
                     </span>
-                    {/* 与首页总览里卡片的顺序一致 */}
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                      {OVERVIEW_CARD_TOGGLES.map(({ field, title, desc }) => (
-                        <ToggleRow
-                          key={field}
-                          field={field}
-                          title={t(title)}
-                          desc={t(desc)}
-                          checked={draft[field]}
-                          onPatch={patch}
-                          disabled={!draft.showHomeOverview}
-                        />
-                      ))}
+                    {/* 与首页总览里卡片的顺序一致，按 macOS Inset Grouped List 分两列收纳 */}
+                    <div className="grid gap-3 md:grid-cols-2 items-start">
+                      <div className="setting-inset-group">
+                        {OVERVIEW_CARD_TOGGLES.slice(0, 3).map(({ field, title, desc }) => (
+                          <ToggleRow
+                            key={field}
+                            field={field}
+                            title={t(title)}
+                            desc={t(desc)}
+                            checked={draft[field]}
+                            onPatch={patch}
+                            disabled={!draft.showHomeOverview}
+                          />
+                        ))}
+                      </div>
+                      <div className="setting-inset-group">
+                        {OVERVIEW_CARD_TOGGLES.slice(3).map(({ field, title, desc }) => (
+                          <ToggleRow
+                            key={field}
+                            field={field}
+                            title={t(title)}
+                            desc={t(desc)}
+                            checked={draft[field]}
+                            onPatch={patch}
+                            disabled={!draft.showHomeOverview}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1827,7 +1874,7 @@ export function ThemeManage() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <span className="setting-subhead-title block mb-2">{t("卡片操作入口")}</span>
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className="setting-inset-group">
                       <ToggleRow
                         field="showCostSummary"
                         title={t("资产入口")}
@@ -1845,9 +1892,9 @@ export function ThemeManage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-(--border-subtle) pt-3">
+                  <div>
                     <span className="setting-subhead-title block mb-2">{t("访客公开与可见性权限")}</span>
-                    <div className="grid gap-3">
+                    <div className="setting-inset-group">
                       <ToggleRow
                         field="showPriceForGuests"
                         title={t("公开资产")}
@@ -1883,11 +1930,9 @@ export function ThemeManage() {
                           {t("进入首页时播放光效开屏动画，随后载入数据。")}
                         </p>
                       </div>
-                      <input
-                        type="checkbox"
+                      <AppleSwitch
                         checked={draft.matrixBootAnimation ?? true}
-                        onChange={(event) => patch("matrixBootAnimation", event.target.checked)}
-                        className="h-4 w-4 shrink-0 accent-(--accent-500)"
+                        onChange={(value) => patch("matrixBootAnimation", value)}
                       />
                     </label>
 
@@ -1979,7 +2024,7 @@ export function ThemeManage() {
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-(--text-primary) flex items-center gap-1.5">
                           <span>{t("模拟数据填充空闲机位插槽")}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-(--accent-tint) text-(--accent-strong)">
                             MOCK FILL
                           </span>
                         </div>
@@ -1987,11 +2032,9 @@ export function ThemeManage() {
                           {t("开启后，机架方格矩阵中未接入服务器的闲置插槽将使用模拟数据填满，并在运行期间周期性随机变幻「空闲待机」、「活跃传输」与「高吞吐」状态及吞吐速率，令机架方格更显生机灵动。")}
                         </p>
                       </div>
-                      <input
-                        type="checkbox"
+                      <AppleSwitch
                         checked={draft.matrixMockFill ?? false}
-                        onChange={(event) => patch("matrixMockFill", event.target.checked)}
-                        className="h-4 w-4 shrink-0 accent-(--accent-500)"
+                        onChange={(value) => patch("matrixMockFill", value)}
                       />
                     </label>
                   </div>
@@ -2011,22 +2054,19 @@ export function ThemeManage() {
                     return (
                       <div
                         key={field.key}
-                        className={`surface-inset flex min-w-0 flex-col gap-2.5 px-4 py-3 transition-colors ${
-                          field.isBadge ? "border-l-2 border-l-(--accent-500)" : ""
-                        }`}
+                        className="surface-inset flex min-w-0 flex-col gap-2.5 px-4 py-3.5 transition-colors"
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="setting-subhead-title">{t(field.title)}</span>
                               <span
-                                className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded ${
+                                className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                                   field.isBadge
-                                    ? "bg-(--accent-500)/15 text-(--accent-400) border border-(--accent-500)/30"
-                                    : "bg-white/5 text-(--text-tertiary) border border-white/10"
+                                    ? "bg-(--accent-tint) text-(--accent-strong)"
+                                    : "bg-(--chip-bg) text-(--text-tertiary)"
                                 }`}
                               >
-                                {field.isBadge && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />}
                                 {t(field.scopeBadge)}
                               </span>
                             </div>
@@ -2034,12 +2074,11 @@ export function ThemeManage() {
                               {t(field.description)}
                             </p>
                           </div>
-                          <input
-                            type="checkbox"
+                          <AppleSwitch
                             checked={draft[field.toggleKey]}
-                            onChange={(event) => patch(field.toggleKey, event.target.checked)}
-                            className="h-4 w-4 shrink-0 mt-0.5 accent-(--accent-500)"
+                            onChange={(value) => patch(field.toggleKey, value)}
                             title={t("开启/关闭{name}", { name: t(field.title) })}
+                            ariaLabel={t("开启/关闭{name}", { name: t(field.title) })}
                           />
                         </div>
 
@@ -2141,63 +2180,67 @@ export function ThemeManage() {
               description={t("自选各视图卡片上呈现的具体参数与开关。")}
               aside={<Rows3 size={16} />}
             >
-              <div className="grid gap-3 md:grid-cols-2">
-                <ToggleRow
-                  field="showGroupTabs"
-                  title={t("分组标签")}
-                  desc={t("在服务器列表上方显示分组切换标签。")}
-                  checked={draft.showGroupTabs}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="showRegionBar"
-                  title={t("地区标签")}
-                  desc={t("在服务器列表上方显示国旗地区筛选。")}
-                  checked={draft.showRegionBar}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="showCardGroup"
-                  title={t("分组名称")}
-                  desc={t("在服务器卡片副标题标注所属分组。")}
-                  checked={draft.showCardGroup}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="showCardPrice"
-                  title={t("价格到期")}
-                  desc={t("在卡片中显示续费周期、费用和到期日。")}
-                  checked={draft.showCardPrice}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="compactShowTrafficTotal"
-                  title={t("本期流量")}
-                  desc={t("在紧凑卡片中展示本计费周期（按重置日清零）的上下行用量。")}
-                  checked={draft.compactShowTrafficTotal}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="compactShowBilling"
-                  title={t("计费周期")}
-                  desc={t("在紧凑卡片中标注续费计费周期。")}
-                  checked={draft.compactShowBilling}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="compactShowUptime"
-                  title={t("在线时长")}
-                  desc={t("在紧凑卡片中展示系统持续运行时间。")}
-                  checked={draft.compactShowUptime}
-                  onPatch={patch}
-                />
-                <ToggleRow
-                  field="showConnections"
-                  title={t("连接数量")}
-                  desc={t("在卡片网络区域标注实时网络连接数。")}
-                  checked={draft.showConnections}
-                  onPatch={patch}
-                />
+              <div className="grid gap-3 md:grid-cols-2 items-start">
+                <div className="setting-inset-group">
+                  <ToggleRow
+                    field="showGroupTabs"
+                    title={t("分组标签")}
+                    desc={t("在服务器列表上方显示分组切换标签。")}
+                    checked={draft.showGroupTabs}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="showRegionBar"
+                    title={t("地区标签")}
+                    desc={t("在服务器列表上方显示国旗地区筛选。")}
+                    checked={draft.showRegionBar}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="showCardGroup"
+                    title={t("分组名称")}
+                    desc={t("在服务器卡片副标题标注所属分组。")}
+                    checked={draft.showCardGroup}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="showCardPrice"
+                    title={t("价格到期")}
+                    desc={t("在卡片中显示续费周期、费用和到期日。")}
+                    checked={draft.showCardPrice}
+                    onPatch={patch}
+                  />
+                </div>
+                <div className="setting-inset-group">
+                  <ToggleRow
+                    field="compactShowTrafficTotal"
+                    title={t("本期流量")}
+                    desc={t("在紧凑卡片中展示本计费周期（按重置日清零）的上下行用量。")}
+                    checked={draft.compactShowTrafficTotal}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="compactShowBilling"
+                    title={t("计费周期")}
+                    desc={t("在紧凑卡片中标注续费计费周期。")}
+                    checked={draft.compactShowBilling}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="compactShowUptime"
+                    title={t("在线时长")}
+                    desc={t("在紧凑卡片中展示系统持续运行时间。")}
+                    checked={draft.compactShowUptime}
+                    onPatch={patch}
+                  />
+                  <ToggleRow
+                    field="showConnections"
+                    title={t("连接数量")}
+                    desc={t("在卡片网络区域标注实时网络连接数。")}
+                    checked={draft.showConnections}
+                    onPatch={patch}
+                  />
+                </div>
               </div>
             </InstancePanel>
 
@@ -2209,7 +2252,7 @@ export function ThemeManage() {
                 aside={<Rows3 size={16} />}
               >
                 <div className="flex flex-col gap-4">
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="setting-inset-group">
                     <ToggleRow
                       field="enableHomeSort"
                       title={t("允许访客切换排序")}
@@ -2477,13 +2520,15 @@ export function ThemeManage() {
                         <span className="setting-hint">{t("未单独指派线路的服务器均显示此线路数据。")}</span>
                       </div>
 
-                      <ToggleRow
-                        field="fakePingForUnbound"
-                        title={t("平滑占位")}
-                        desc={t("无探测数据时显示平滑占位，保持视觉整齐。")}
-                        checked={draft.fakePingForUnbound}
-                        onPatch={patch}
-                      />
+                      <div className="setting-inset-group">
+                        <ToggleRow
+                          field="fakePingForUnbound"
+                          title={t("平滑占位")}
+                          desc={t("无探测数据时显示平滑占位，保持视觉整齐。")}
+                          checked={draft.fakePingForUnbound}
+                          onPatch={patch}
+                        />
+                      </div>
 
                       <div className="flex flex-col gap-3">
                         <span className="setting-subhead-title">

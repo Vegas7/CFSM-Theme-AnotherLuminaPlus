@@ -56,6 +56,23 @@ export function resolveCustomLatencyColor(
   return c.critical;
 }
 
+/** 方案 3 延迟数值读数色：常态（<= good）保持高对比主色白/黑，仅偏高或告警时跳出语义橙/红。 */
+export function resolveLatencyValueColor(
+  ms: number | null | undefined,
+  thresholds?: PingLatencyThresholds,
+  colors?: PingLatencyColors,
+): string {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) {
+    return "var(--text-tertiary)";
+  }
+  const t = thresholds ?? DEFAULT_PING_LATENCY_THRESHOLDS;
+  if (ms <= t.good) return "var(--text-primary)";
+  const c = colors ?? DEFAULT_PING_LATENCY_COLORS;
+  if (ms <= t.moderate) return c.moderate;
+  if (ms <= t.elevated) return c.elevated;
+  return c.critical;
+}
+
 export function latencyHeatColor(ms: number | null | undefined): string {
   // 0ms 表示亚毫秒成功探测；仅无样本和负值回退中性色。
   if (ms == null || !Number.isFinite(ms) || ms < 0) {
@@ -236,6 +253,19 @@ export function resolveCustomLossColor(
   if (pct <= t.low) return c.low;
   if (pct <= t.medium) return c.medium;
   return c.high;
+}
+
+/** 方案 3 丢包数值读数色：0% 常态保持主色白/黑，出现丢包时立即跳出语义橙/红。 */
+export function resolveLossValueColor(
+  pct: number | null | undefined,
+  thresholds?: PingLossThresholds,
+  colors?: PingLossColors,
+): string {
+  if (pct == null || !Number.isFinite(pct) || pct < 0) {
+    return "var(--text-tertiary)";
+  }
+  if (pct === 0) return "var(--text-primary)";
+  return resolveCustomLossColor(pct, thresholds, colors);
 }
 
 export function lossHeatColor(pct: number | null | undefined): string {

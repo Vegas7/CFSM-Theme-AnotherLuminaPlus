@@ -198,8 +198,24 @@ export interface HealthBarOptions {
   lossColors?: PingLossColors;
 }
 
-const HEALTH_LOSS_BAR_HEIGHT = 0.84;
-const HEALTH_INACTIVE_BAR_HEIGHT = 0.25;
+const HEALTH_OFFLINE_BAR_HEIGHT = 0.96;
+const HEALTH_LOSS_ZERO_BAR_HEIGHT = 0.26;
+const HEALTH_INACTIVE_BAR_HEIGHT = 0.2;
+
+/** 方案 3（iOS 电池风格起伏柱）：延迟越高柱子越高，常态低矮轻盈、突刺一目了然。 */
+function latencyWaveHeight(ms: number, thresholds?: PingLatencyThresholds): number {
+  const ceiling = Math.max(120, thresholds?.elevated ?? 200);
+  const ratio = Math.max(0, Math.min(1, ms / ceiling));
+  return 0.28 + Math.pow(ratio, 0.72) * 0.68;
+}
+
+/** 方案 3 丢包起伏柱：0% 贴底平静（26%），任意丢包立即拔高并按严重度上升。 */
+function lossWaveHeight(pct: number, thresholds?: PingLossThresholds): number {
+  if (pct <= 0) return HEALTH_LOSS_ZERO_BAR_HEIGHT;
+  const ceiling = Math.max(5, thresholds?.medium ?? 10);
+  const ratio = Math.max(0, Math.min(1, pct / ceiling));
+  return 0.44 + Math.pow(ratio, 0.7) * 0.52;
+}
 
 export function healthBarSlotModel(
   bucket: PingOverviewBucket,
@@ -210,7 +226,7 @@ export function healthBarSlotModel(
   if (bucket.offline) {
     return {
       active: true,
-      heightFraction: HEALTH_LOSS_BAR_HEIGHT,
+      heightFraction: HEALTH_OFFLINE_BAR_HEIGHT,
       color: options?.lossColors?.high || (options?.lossThresholds || options?.lossColors ? resolveCustomLossColor(100, options?.lossThresholds, options?.lossColors) : lossHeatColor(100)),
       alpha: 0.94,
     };
@@ -220,9 +236,9 @@ export function healthBarSlotModel(
     if (value != null && Number.isFinite(value) && value >= 0) {
       return {
         active: true,
-        heightFraction: HEALTH_LOSS_BAR_HEIGHT,
+        heightFraction: latencyWaveHeight(value, options?.latencyThresholds),
         color: options?.latencyThresholds || options?.latencyColors ? resolveCustomLatencyColor(value, options?.latencyThresholds, options?.latencyColors) : latencyHeatColor(value),
-        alpha: 0.94,
+        alpha: 0.92,
       };
     }
     return {
@@ -236,14 +252,14 @@ export function healthBarSlotModel(
   if (loss != null && Number.isFinite(loss) && bucket.total > 0) {
     return {
       active: true,
-      heightFraction: HEALTH_LOSS_BAR_HEIGHT,
+      heightFraction: lossWaveHeight(loss, options?.lossThresholds),
       color: options?.lossThresholds || options?.lossColors ? resolveCustomLossColor(loss, options?.lossThresholds, options?.lossColors) : lossHeatColor(loss),
-      alpha: 0.94,
+      alpha: loss === 0 ? 0.8 : 0.94,
     };
   }
   return {
     active: false,
-    heightFraction: HEALTH_LOSS_BAR_HEIGHT,
+    heightFraction: HEALTH_INACTIVE_BAR_HEIGHT,
     color: "var(--progress-bg)",
     alpha: 0.42,
   };

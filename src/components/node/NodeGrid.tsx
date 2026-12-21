@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Check,
+  ChevronRight,
   CircleDollarSign,
   Cpu,
   HardDrive,
@@ -574,7 +575,11 @@ function HomeOverviewCards({
                       aria-label={t("打开资产统计页")}
                       title={renewalCount > 0 ? t("{n} 台设备即将到期", { n: renewalCount }) : t("资产统计")}
                     >
-                      <CircleDollarSign size={14} className={renewalCount > 0 ? "text-(--status-warning)" : ""} />
+                      <ChevronRight
+                        size={15}
+                        strokeWidth={2.2}
+                        className={renewalCount > 0 ? "text-(--status-warning)" : ""}
+                      />
                     </Link>
                   </RenewalReminder>
                 )}

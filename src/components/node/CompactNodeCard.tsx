@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Calendar,
+  ChevronRight,
   CircleDollarSign,
   Clock3,
   Cpu,
@@ -422,6 +423,7 @@ function CompactNodeHeader({
         >
           <OsLogo value={node.os} size={15} />
         </span>
+        <ChevronRight size={13} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
       </div>
     </header>
   );

@@ -1,8 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 
-const METRIC_SEGMENT_COUNT = 18;
-
 interface MetricBarProps {
   icon: ReactNode;
   label: string;
@@ -28,39 +26,25 @@ export function MetricBar({
   alertValueColor,
 }: MetricBarProps) {
   const clamped = Math.max(0, Math.min(1, fraction));
-  const activeSegments = clamped * METRIC_SEGMENT_COUNT;
 
-  // 除非填充比例或配色真正变化,否则跨渲染保持稳定,这样 CanvasStrip 的重绘 effect
-  // 不会在父组件每个 metrics tick 都触发。
+  // iOS / macOS 风格连续细胶囊进度条（5px 高，全圆角），保留单 canvas 轻量绘制。
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, width: number, height: number) => {
       const inactiveColor = safeCanvasColor("var(--progress-bg)");
-      const gap = 2;
-      const segmentWidth = Math.max(
-        1,
-        (width - gap * (METRIC_SEGMENT_COUNT - 1)) / METRIC_SEGMENT_COUNT,
-      );
       const activePaint = safeCanvasColor(paint);
-
-      for (let index = 0; index < METRIC_SEGMENT_COUNT; index += 1) {
-        const x = index * (segmentWidth + gap);
-        const fillLevel = Math.max(0, Math.min(1, activeSegments - index));
-        const isActive = fillLevel > 0;
-
-        ctx.globalAlpha = 0.58;
-        ctx.fillStyle = inactiveColor;
-        fillRoundedRect(ctx, x, 0, segmentWidth, height, 2);
-
-        if (isActive) {
-          ctx.globalAlpha = 0.42 + fillLevel * 0.56;
-          ctx.fillStyle = activePaint;
-          fillRoundedRect(ctx, x, 0, segmentWidth, height, 2);
-        }
-      }
+      const radius = height / 2;
 
       ctx.globalAlpha = 1;
+      ctx.fillStyle = inactiveColor;
+      fillRoundedRect(ctx, 0, 0, width, height, radius);
+
+      if (clamped > 0) {
+        const fillWidth = Math.max(height, width * clamped);
+        ctx.fillStyle = activePaint;
+        fillRoundedRect(ctx, 0, 0, Math.min(width, fillWidth), height, radius);
+      }
     },
-    [activeSegments, paint],
+    [clamped, paint],
   );
 
   return (
@@ -90,7 +74,7 @@ export function MetricBar({
       <div className="metric-track">
         <CanvasStrip
           className="metric-track-canvas"
-          height={8}
+          height={5}
           redrawKey={redrawKey}
           draw={draw}
         />

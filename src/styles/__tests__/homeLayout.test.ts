@@ -206,14 +206,39 @@ describe("home responsive layout contracts", () => {
     expect(nodeCardCss).toMatch(/\.dstatus-price-chip svg\s*\{[^}]*var\(--accent-500\)/);
   });
 
-  it("styles .instance-page-back as a borderless Apple pill and applies Option A soft emerald tokens", () => {
+  it("styles .instance-page-back as a borderless Apple pill and applies Option 3 Apple Blue latency & soft emerald status tokens", () => {
     expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*border-radius:\s*980px/);
     expect(surfaceCss).toMatch(/\.instance-page-back\s*\{[^}]*background:\s*var\(--surface-a\)/);
     expect(tokensCss).toContain("--status-success: #28965f;");
     expect(tokensCss).toContain("--status-success: #34a86e;");
-    expect(tokensCss).toContain("--latency-good: #5cb88a;");
+    expect(tokensCss).toContain("--latency-good: #2997ff;");
+    expect(tokensCss).toContain("--latency-good: #5ac8fa;");
     expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
     expect(miniSource).toContain("latencyColors: pingLatencyColors");
+  });
+
+  it("applies full-site Apple UI polish: smooth 5px pill bars, Apple glass blur(20px), HIG charts, Inset Grouped settings, and Assets breakdown", () => {
+    const chartSharedSource = readFileSync(
+      new URL("../../components/instance/chartShared.ts", import.meta.url),
+      "utf8",
+    );
+    const assetsSource = readFileSync(
+      new URL("../../pages/Assets.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(compactNodeCss).toMatch(/\.compact-node-gauge-track\s*\{[^}]*height:\s*5px/);
+    expect(compactNodeCss).not.toContain("repeating-linear-gradient");
+    expect(miniNodeCss).toMatch(/\.mini-metric-track\s*\{[^}]*height:\s*5px/);
+    expect(nodeCardCss).toContain(".node-card-hover-chevron");
+    expect(homeCss).toContain("saturate(180%) blur(20px)");
+    expect(costSummaryCss).toContain("saturate(180%) blur(20px)");
+    expect(homeCss).toMatch(/\.mao-node-block\.is-online\s*\{[^}]*background:\s*var\(--accent-500\)/);
+    expect(chartSharedSource).toContain("getChartPalette");
+    expect(surfaceCss).toContain(".setting-inset-group");
+    expect(surfaceCss).toContain(".apple-switch-track");
+    expect(themeManageSource).toContain("AppleSwitch");
+    expect(assetsSource).toContain("assets-cost-breakdown");
+    expect(costSummaryCss).toMatch(/\.assets-table\s*\{[^}]*border-collapse:\s*separate/);
   });
 
   it("applies compositor-only Apple Crisp Lift enter/return transitions respecting reduced motion", () => {

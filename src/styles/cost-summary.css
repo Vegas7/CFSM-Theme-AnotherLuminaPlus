@@ -1,4 +1,16 @@
 /* 资产统计(/assets 页 + 首页悬浮入口) */
+:root {
+  --assets-seg-indigo: #5856d6;
+  --assets-seg-sky: #00a2d4;
+  --assets-seg-other: #aeaeb2;
+}
+
+:root[data-theme="dark"] {
+  --assets-seg-indigo: #6e6cf0;
+  --assets-seg-sky: #64d2ff;
+  --assets-seg-other: #636366;
+}
+
 .cost-summary-action {
   display: grid;
   width: 32px;
@@ -105,6 +117,75 @@
   color: var(--text-secondary);
   font-size: 0.5em;
   font-weight: 720;
+}
+
+/* Apple Card / iOS Storage 风格：地区资产分布多段胶囊条与图例 */
+.assets-cost-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  max-width: 420px;
+}
+
+.assets-cost-bar {
+  display: flex;
+  height: 8px;
+  width: 100%;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--progress-bg);
+}
+
+.assets-cost-seg {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.assets-cost-seg:first-child {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.assets-cost-seg:last-child {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+.assets-cost-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.assets-cost-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-weight: 560;
+}
+
+.assets-cost-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
+
+.assets-cost-label {
+  color: var(--text-secondary);
+}
+
+.assets-cost-pct {
+  color: var(--text-tertiary);
+  font-weight: 600;
 }
 
 .assets-ledger {
@@ -460,8 +541,8 @@
   opacity: 0;
   pointer-events: none;
   transform: scale(0);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   transition:
     opacity 220ms ease,
     color 160ms ease,
@@ -506,28 +587,30 @@
   border-radius: 18px;
   background: var(--surface-a);
   box-shadow: none;
+  padding: 6px 10px 10px;
 }
 
 .assets-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 2px;
   color: var(--text-primary);
   font-size: 13px;
 }
 
 .assets-table td {
-  border-bottom: 1px solid var(--hairline);
-  padding: 11px 14px;
+  border-bottom: 0;
+  padding: 11px 12px;
   text-align: left;
   white-space: nowrap;
   transition: background 140ms ease;
 }
 
 .assets-table th {
-  padding: 0;
+  padding: 0 0 4px;
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid color-mix(in srgb, var(--hairline) 82%, transparent);
 }
 
 .assets-table th button {
@@ -536,7 +619,7 @@
   align-items: center;
   gap: 3px;
   color: var(--text-tertiary);
-  padding: 12px 14px;
+  padding: 10px 12px;
   font-size: 11px;
   font-weight: 680;
   letter-spacing: 0.08em;
@@ -555,12 +638,20 @@
 
 .assets-table th:first-child button,
 .assets-table td:first-child {
-  padding-left: 18px;
+  padding-left: 14px;
 }
 
 .assets-table th:last-child button,
 .assets-table td:last-child {
-  padding-right: 18px;
+  padding-right: 14px;
+}
+
+.assets-table td:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.assets-table td:last-child {
+  border-radius: 0 10px 10px 0;
 }
 
 .assets-table td[data-numeric] {
@@ -570,10 +661,6 @@
 
 .assets-table td[data-strong] {
   font-weight: 740;
-}
-
-.assets-table tbody tr:last-child td {
-  border-bottom: 0;
 }
 
 .assets-table tbody tr:hover td {
@@ -710,5 +797,9 @@
   .assets-ledger-row,
   .cost-summary-action.is-spinning svg {
     animation: none;
+  }
+
+  .assets-cost-seg {
+    transition: none;
   }
 }

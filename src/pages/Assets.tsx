@@ -22,6 +22,7 @@ import {
   getExchangeRates,
 } from "@/utils/cost";
 import { formatBillingCycle } from "@/utils/billing";
+import { getDisplayRegionCode } from "@/utils/geo";
 import { getExpireDaysRemaining, LONG_TERM_EXPIRE_DAYS } from "@/utils/format";
 import {
   getRenewalReminders,
@@ -65,6 +66,13 @@ const MOBILE_SORT_OPTIONS: Array<{ field: AssetsSortField; label: string }> = [
 ];
 
 const ASSETS_MOBILE_QUERY = "(max-width: 720px)";
+
+const BREAKDOWN_SEGMENT_COLORS = [
+  "var(--accent-500)",
+  "var(--assets-seg-indigo)",
+  "var(--assets-seg-sky)",
+  "var(--assets-seg-other)",
+] as const;
 
 function sortValue(detail: AssetDetail, field: AssetsSortField): number {
   switch (field) {
@@ -187,6 +195,46 @@ export function Assets() {
       .map((code) => (rates[code] ? { code, value: rates.CNY / rates[code] } : null))
       .filter((item): item is { code: string; value: number } => Boolean(item));
   }, [rateQuery.data]);
+  const costBreakdown = useMemo(() => {
+    if (!summary) return [];
+    const counted = summary.details.filter((detail) => detail.counted);
+    const useRemaining = summary.remainingCny > 0;
+    const totalsByRegion = new Map<string, number>();
+    let grandTotal = 0;
+
+    for (const detail of counted) {
+      const amount = useRemaining ? detail.remainingCny : detail.priceCny;
+      if (!(amount > 0)) continue;
+      const code = getDisplayRegionCode(detail.region);
+      const label = code && code !== "--" ? code : t("其他");
+      totalsByRegion.set(label, (totalsByRegion.get(label) ?? 0) + amount);
+      grandTotal += amount;
+    }
+
+    if (!(grandTotal > 0)) return [];
+    const sorted = [...totalsByRegion.entries()]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+
+    const grouped =
+      sorted.length > 4
+        ? [
+            ...sorted.slice(0, 3),
+            {
+              label: t("其他"),
+              value: sorted.slice(3).reduce((acc, item) => acc + item.value, 0),
+            },
+          ]
+        : sorted;
+
+    return grouped.map((item, index) => ({
+      label: item.label,
+      value: item.value,
+      pct: (item.value / grandTotal) * 100,
+      color: BREAKDOWN_SEGMENT_COLORS[Math.min(index, BREAKDOWN_SEGMENT_COLORS.length - 1)],
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 兜底标签“其他”按当前界面语言生成
+  }, [summary, lang]);
 
   const handleSort = (field: AssetsSortField) => {
     if (field === sortField) {
@@ -298,6 +346,29 @@ export function Assets() {
                 {t("剩余价值")}
               </span>
               <HeroMoney value={summary ? summary.remainingCny : null} />
+              {costBreakdown.length > 0 && (
+                <div className="assets-cost-breakdown" aria-label={t("地区分布")}>
+                  <div className="assets-cost-bar" role="presentation">
+                    {costBreakdown.map((seg) => (
+                      <span
+                        key={seg.label}
+                        className="assets-cost-seg"
+                        style={{ width: `${seg.pct}%`, background: seg.color }}
+                        title={`${seg.label} · ${formatCnyMoney(seg.value)} (${Math.round(seg.pct)}%)`}
+                      />
+                    ))}
+                  </div>
+                  <div className="assets-cost-legend">
+                    {costBreakdown.map((seg) => (
+                      <span key={seg.label} className="assets-cost-legend-item">
+                        <span className="assets-cost-dot" style={{ background: seg.color }} aria-hidden />
+                        <span className="assets-cost-label">{seg.label}</span>
+                        <span className="assets-cost-pct">{Math.round(seg.pct)}%</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <dl className="assets-ledger">
               {ledgerRows.map((row) => (

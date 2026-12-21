@@ -1205,6 +1205,142 @@
   line-height: 1.55;
 }
 
+/* macOS Sequoia / iOS 18 Inset Grouped List 设置分组容器 + 左缩进 1px 分隔线 */
+.setting-inset-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-sunken);
+}
+
+.setting-toggle-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: var(--surface-sunken);
+  border-radius: 14px;
+  transition: background 150ms ease;
+}
+
+.setting-toggle-row:hover {
+  background: var(--hover-bg);
+}
+
+.setting-toggle-row.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.setting-toggle-row.is-disabled:hover {
+  background: var(--surface-sunken);
+}
+
+.setting-inset-group > .setting-toggle-row {
+  border-radius: 0;
+  background: transparent;
+}
+
+.setting-inset-group > .setting-toggle-row:hover {
+  background: var(--hover-bg);
+}
+
+.setting-inset-group > .setting-toggle-row.is-disabled:hover {
+  background: transparent;
+}
+
+.setting-inset-group > .setting-toggle-row + .setting-toggle-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--hairline) 86%, transparent);
+  pointer-events: none;
+}
+
+/* 原生质感 Apple Toggle Switch（含微弹按压拉伸手感） */
+.apple-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 25px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.apple-switch.is-disabled {
+  cursor: not-allowed;
+}
+
+.apple-switch-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.apple-switch-track {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 25px;
+  border-radius: 999px;
+  background: var(--ctrl-bg);
+  transition: background 200ms ease;
+}
+
+.apple-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-switch-input:checked + .apple-switch-track {
+  background: var(--accent-strong);
+}
+
+.apple-switch-input:checked + .apple-switch-track .apple-switch-thumb {
+  transform: translateX(17px);
+}
+
+.apple-switch-input:not(:disabled):active + .apple-switch-track .apple-switch-thumb {
+  width: 25px;
+}
+
+.apple-switch-input:not(:disabled):checked:active + .apple-switch-track .apple-switch-thumb {
+  transform: translateX(13px);
+}
+
+.apple-switch-input:focus-visible + .apple-switch-track {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-switch-track,
+  .apple-switch-thumb {
+    transition: none;
+  }
+}
+
 /* 设置项卡片式选择网格（2个选项平分整行，撑满面板版面） */
 .setting-mode-cards {
   display: grid;
@@ -1915,26 +2051,56 @@
   letter-spacing: 0.02em;
 }
 
+.instance-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 980px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.instance-status-pill.is-online {
+  background: color-mix(in srgb, var(--status-success) 13%, transparent);
+  color: var(--status-success);
+}
+
+.instance-status-pill.is-offline {
+  background: color-mix(in srgb, var(--status-error) 14%, transparent);
+  color: var(--status-error);
+}
+
+.instance-status-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
 .instance-info-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .instance-info-group {
   min-width: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface-sunken);
-  padding: 11px 14px;
+  padding: 13px 16px;
 }
 
 .instance-info-group-title {
-  margin-bottom: 6px;
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .instance-info-item {
@@ -1943,8 +2109,21 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--hairline);
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--hairline) 75%, transparent);
+}
+
+.instance-info-item.is-meter {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.instance-info-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .instance-info-item:last-child {
@@ -2063,7 +2242,7 @@
 }
 
 .instance-progress-track {
-  height: 7px;
+  height: 5px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--progress-bg);
@@ -2196,24 +2375,26 @@
 
 .instance-switch-track {
   position: relative;
-  width: 34px;
-  height: 20px;
+  width: 36px;
+  height: 21px;
   border-radius: 999px;
   background: var(--ctrl-bg);
   box-shadow: none;
-  transition: background 160ms ease;
+  transition: background 180ms ease;
 }
 
 .instance-switch-thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 160ms ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .instance-segmented button[data-active="true"],
@@ -2228,8 +2409,23 @@
 }
 
 .instance-toggle-button[data-active="true"] .instance-switch-thumb {
-  transform: translateX(14px);
+  transform: translateX(15px);
   background: #ffffff;
+}
+
+.instance-toggle-button:active .instance-switch-thumb {
+  width: 20px;
+}
+
+.instance-toggle-button[data-active="true"]:active .instance-switch-thumb {
+  transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instance-switch-track,
+  .instance-switch-thumb {
+    transition: none;
+  }
 }
 
 /* 开关的开 / 关看滑块就够了，打开时不再整块铺底色（铺了像一颗被按住的按钮，和旁边关着的那个对不齐） */
@@ -2372,8 +2568,8 @@
   background: var(--nav-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   padding: 8px 10px;
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   transition:
     left 110ms cubic-bezier(0.2, 0.8, 0.2, 1),
     top 110ms cubic-bezier(0.2, 0.8, 0.2, 1),

@@ -12,7 +12,7 @@
   --surface-sunken: #f8f8fa;
   --hover-bg: #ededf0;
 
-  --nav-bg: rgba(255, 255, 255, 0.8);
+  --nav-bg: rgba(255, 255, 255, 0.78);
   --ctrl-bg: rgba(0, 0, 0, 0.055);
   --ctrl-hover: rgba(0, 0, 0, 0.095);
   --chip-bg: rgba(0, 0, 0, 0.055);
@@ -56,11 +56,11 @@
   --status-error: #ff3037;
   --status-info: #0071e3;
 
-  --latency-excellent: #28965f;
-  --latency-good: #48a678;
-  --latency-moderate: #c48e24;
-  --latency-elevated: #d96b1f;
-  --latency-critical: #dc363c;
+  --latency-excellent: #0071e3;
+  --latency-good: #2997ff;
+  --latency-moderate: #f56300;
+  --latency-elevated: #e85d00;
+  --latency-critical: #ff3037;
 
   --accent-500: #0071e3;
   --accent-strong: #0066cc;
@@ -155,7 +155,7 @@
   --surface-sunken: #111112;
   --hover-bg: #1f1f21;
 
-  --nav-bg: rgba(22, 22, 23, 0.8);
+  --nav-bg: rgba(22, 22, 23, 0.76);
   --ctrl-bg: rgba(255, 255, 255, 0.08);
   --ctrl-hover: rgba(255, 255, 255, 0.14);
   --chip-bg: rgba(255, 255, 255, 0.075);
@@ -186,11 +186,11 @@
   --status-error: #ff453a;
   --status-info: #2997ff;
 
-  --latency-excellent: #34a86e;
-  --latency-good: #5cb88a;
-  --latency-moderate: #d9a441;
-  --latency-elevated: #e8833a;
-  --latency-critical: #e5484d;
+  --latency-excellent: #2997ff;
+  --latency-good: #5ac8fa;
+  --latency-moderate: #ff9f0a;
+  --latency-elevated: #ff7b1c;
+  --latency-critical: #ff453a;
 
   --accent-500: #2997ff;
   --accent-strong: #0071e3;

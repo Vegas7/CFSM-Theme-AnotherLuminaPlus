@@ -4,7 +4,7 @@ import { useMetricColorsVersion } from "@/hooks/useMetricColors";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import type { HomepagePingDisplayLine } from "@/types/cfsm";
-import { resolveCustomLatencyColor, resolveCustomLossColor } from "@/utils/metricTone";
+import { resolveLatencyValueColor, resolveLossValueColor } from "@/utils/metricTone";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { LatencyBars } from "./LatencyBars";
 import { PingSparklineChart } from "./PingSparkline";
@@ -34,12 +34,12 @@ const MultiPingMetricRow = memo(function MultiPingMetricRow({
   useLang();
   const themeSettings = useThemeSettings();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const latencyColor = resolveCustomLatencyColor(
+  const latencyColor = resolveLatencyValueColor(
     line.lastValue,
     themeSettings.pingLatencyThresholds,
     themeSettings.pingLatencyColors,
   );
-  const lossColor = resolveCustomLossColor(
+  const lossColor = resolveLossValueColor(
     line.loss,
     themeSettings.pingLossThresholds,
     themeSettings.pingLossColors,
@@ -153,12 +153,12 @@ const MultiPingLineRow = memo(function MultiPingLineRow({
 }) {
   useLang();
   const themeSettings = useThemeSettings();
-  const latencyColor = resolveCustomLatencyColor(
+  const latencyColor = resolveLatencyValueColor(
     line.lastValue,
     themeSettings.pingLatencyThresholds,
     themeSettings.pingLatencyColors,
   );
-  const lossColor = resolveCustomLossColor(
+  const lossColor = resolveLossValueColor(
     line.loss,
     themeSettings.pingLossThresholds,
     themeSettings.pingLossColors,

@@ -17,9 +17,9 @@ import { DEFAULT_INSTANCE_LOAD_QUERY_HOURS } from "@/services/instancePageLoader
 import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
-  CHART_PALETTE,
   createTimeAxisFormatter,
   getAxisColors,
+  getChartPalette,
   toChartSeconds,
   useResponsiveChartSize,
   type ChartTooltipState,
@@ -78,19 +78,28 @@ function liveCommitIntervalMs(hours: number): number {
 }
 
 const CPU_KEYS = ["cpu"];
-const CPU_COLORS = [CHART_PALETTE.cpu];
 const MEMORY_KEYS = ["ram", "swap"];
-const MEMORY_COLORS = [CHART_PALETTE.memory, CHART_PALETTE.warning];
 const DISK_KEYS = ["disk"];
-const DISK_COLORS = [CHART_PALETTE.disk];
 const DISK_IO_KEYS = ["diskRead", "diskWrite"];
-const DISK_IO_COLORS = [CHART_PALETTE.memory, CHART_PALETTE.warning];
 const NETWORK_KEYS = ["netIn", "netOut"];
-const NETWORK_COLORS = [CHART_PALETTE.success, CHART_PALETTE.cpu];
 const CONNECTION_KEYS = ["connections", "udp"];
-const CONNECTION_COLORS = [CHART_PALETTE.memory, CHART_PALETTE.cpu];
 const PROCESS_KEYS = ["process"];
-const PROCESS_COLORS = [CHART_PALETTE.warning];
+
+function createGradientFill(color: string, topOpacity: number): uPlot.Series.Fill {
+  return (u) => {
+    const { top, height } = u.bbox;
+    if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) {
+      return `${color}26`;
+    }
+    const grad = u.ctx.createLinearGradient(0, top, 0, top + height);
+    const alphaHex = Math.round(Math.max(0, Math.min(1, topOpacity)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+    grad.addColorStop(0, `${color}${alphaHex}`);
+    grad.addColorStop(1, `${color}00`);
+    return grad;
+  };
+}
 const SERIES_LABELS: Record<string, string> = {
   cpu: "CPU",
   ram: "内存",
@@ -303,17 +312,22 @@ function buildBaseOptions({
     ],
     series: [
       { label: "time" },
-      ...keys.map((key, index) => ({
-        label: key,
-        stroke: colors[index] ?? colors[0],
-        // 默认只给第一条线填充；两条线地位对等时(磁盘读/写)全填，否则恰好为 0 的那条
-        // 会独占填充色，看起来像它才是主角。
-        fill: fillAllSeries || index === 0 ? `${colors[index] ?? colors[0]}22` : undefined,
-        width: 1.6,
-        paths: SPLINE_PATHS,
-        spanGaps: spanGaps ?? false,
-        points: { show: false },
-      })),
+      ...keys.map((key, index) => {
+        const strokeColor = colors[index] ?? colors[0];
+        return {
+          label: key,
+          stroke: strokeColor,
+          // Apple Stocks 风格柔光垂直渐变填充；双线对等（磁盘读/写）全填。
+          fill:
+            fillAllSeries || index === 0
+              ? createGradientFill(strokeColor, isDark ? 0.24 : 0.18)
+              : undefined,
+          width: 1.7,
+          paths: SPLINE_PATHS,
+          spanGaps: spanGaps ?? false,
+          points: { show: false },
+        };
+      }),
     ],
     hooks: {
       init: [
@@ -510,6 +524,19 @@ export function LoadChart({
   const node = useNodeMetrics(uuid, active);
   const meta = useNodeMeta(uuid);
   const { resolvedAppearance } = usePreferences();
+  const chartColors = useMemo(() => {
+    const p = getChartPalette(resolvedAppearance === "dark");
+    return {
+      cpu: [p.cpu],
+      memory: [p.memory, p.warning],
+      disk: [p.disk],
+      diskIo: [p.disk, p.memory],
+      network: [p.success, p.cpu],
+      connections: [p.cpu, p.memory],
+      process: [p.disk],
+      diskAccent: p.disk,
+    };
+  }, [resolvedAppearance]);
   const [realtimePoints, setRealtimePoints] = useState<ChartPoint[]>([]);
   /** 收到的全部实时样本。实时档每来一个就提交画上去；历史档按 {@link liveCommitIntervalMs} 攒着提交。 */
   const livePointsRef = useRef<ChartPoint[]>([]);
@@ -730,7 +757,7 @@ export function LoadChart({
           note={t("使用率")}
           points={points}
           keys={CPU_KEYS}
-          colors={CPU_COLORS}
+          colors={chartColors.cpu}
           resolvedAppearance={resolvedAppearance}
           rangeHours={hours}
           unit="%"
@@ -759,7 +786,7 @@ export function LoadChart({
           }
           points={points}
           keys={MEMORY_KEYS}
-          colors={MEMORY_COLORS}
+          colors={chartColors.memory}
           resolvedAppearance={resolvedAppearance}
           rangeHours={hours}
           unit="%"
@@ -784,14 +811,14 @@ export function LoadChart({
             note={diskUsageLabel === "—" ? t("已用空间 —") : t("已用 {value}", { value: diskUsageLabel })}
             points={points}
             keys={DISK_IO_KEYS}
-            colors={DISK_IO_COLORS}
+            colors={chartColors.diskIo}
             resolvedAppearance={resolvedAppearance}
             rangeHours={hours}
             axisKind="byteRate"
             axisSize={72}
             xRange={requestedXRange}
             fillAllSeries
-            accent={CHART_PALETTE.disk}
+            accent={chartColors.diskAccent}
           />
         ) : (
           <ChartCard
@@ -802,7 +829,7 @@ export function LoadChart({
             note={t("已用空间")}
             points={points}
             keys={DISK_KEYS}
-            colors={DISK_COLORS}
+            colors={chartColors.disk}
             resolvedAppearance={resolvedAppearance}
             rangeHours={hours}
             unit="%"
@@ -831,7 +858,7 @@ export function LoadChart({
           }
           points={points}
           keys={NETWORK_KEYS}
-          colors={NETWORK_COLORS}
+          colors={chartColors.network}
           resolvedAppearance={resolvedAppearance}
           rangeHours={hours}
           axisKind="network"
@@ -852,7 +879,7 @@ export function LoadChart({
           note={t("连接")}
           points={points}
           keys={CONNECTION_KEYS}
-          colors={CONNECTION_COLORS}
+          colors={chartColors.connections}
           resolvedAppearance={resolvedAppearance}
           rangeHours={hours}
           axisKind="count"
@@ -878,7 +905,7 @@ export function LoadChart({
           }
           points={points}
           keys={PROCESS_KEYS}
-          colors={PROCESS_COLORS}
+          colors={chartColors.process}
           resolvedAppearance={resolvedAppearance}
           rangeHours={hours}
           axisKind="count"

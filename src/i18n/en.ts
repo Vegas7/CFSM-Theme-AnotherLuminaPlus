@@ -464,6 +464,8 @@ export const EN: Record<string, string> = {
 
   // —— 资产统计 ——
   "剩余价值": "Remaining value",
+  "地区分布": "Regional breakdown",
+  "其他": "Other",
   "溢价": "Premium",
   "溢价月摊": "Premium / mo",
   "权重": "Weight",

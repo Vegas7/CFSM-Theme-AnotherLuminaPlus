@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronRight,
   CircleDollarSign,
   Clock3,
   Cpu,
@@ -68,6 +69,7 @@ function MiniHeader({
       >
         <OsLogo value={node.os} size={14} />
       </span>
+      <ChevronRight size={12} strokeWidth={2.2} className="node-card-hover-chevron" aria-hidden />
     </header>
   );
 }

@@ -28,8 +28,8 @@ import {
   parseTags,
 } from "@/utils/format";
 import {
-  resolveCustomLatencyColor,
-  resolveCustomLossColor,
+  resolveLatencyValueColor,
+  resolveLossValueColor,
   trafficUsageColor,
 } from "@/utils/metricTone";
 import { resolveTrafficUsage, trafficTypeLabel, type TrafficDisplay } from "@/utils/traffic";
@@ -223,15 +223,15 @@ export function useNodeCardModel(
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
   }, [meta, now, showCardGroup, showCardPrice, isPriceVisible, renewalReminderDays, lang]);
 
-  // ping 派生的颜色只在 ping item 变化时才变。
+  // ping 派生的数值读数色：常态保持主色白/黑，仅异常延迟或丢包 > 0% 时高亮语义橙/红。
   const pingModel = useMemo(
     () => ({
-      latencyColor: resolveCustomLatencyColor(
+      latencyColor: resolveLatencyValueColor(
         ping.lastValue,
         pingLatencyThresholds,
         pingLatencyColors,
       ),
-      lossColor: resolveCustomLossColor(
+      lossColor: resolveLossValueColor(
         ping.loss,
         pingLossThresholds,
         pingLossColors,
