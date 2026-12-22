@@ -811,9 +811,9 @@
 }
 
 .ping-sparkline-guide {
-  stroke: var(--text-tertiary);
+  stroke: var(--chart-guide-color);
   stroke-width: 1;
-  opacity: 0.45;
+  stroke-dasharray: 3 3;
 }
 
 .ping-sparkline-dot {

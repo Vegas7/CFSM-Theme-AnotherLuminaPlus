@@ -17,6 +17,7 @@
   --nav-bg: rgba(255, 255, 255, 0.78);
   --tooltip-glass-bg: rgba(246, 246, 249, 0.72);
   --tooltip-glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --chart-guide-color: rgba(0, 0, 0, 0.22);
   --ctrl-bg: rgba(0, 0, 0, 0.055);
   --ctrl-hover: rgba(0, 0, 0, 0.095);
   --chip-bg: rgba(0, 0, 0, 0.055);
@@ -165,6 +166,7 @@
   --nav-bg: rgba(22, 22, 23, 0.76);
   --tooltip-glass-bg: rgba(48, 48, 54, 0.62);
   --tooltip-glass-shadow: 0 4px 14px rgba(0, 0, 0, 0.24), 0 1px 4px rgba(0, 0, 0, 0.14);
+  --chart-guide-color: rgba(255, 255, 255, 0.28);
   --ctrl-bg: rgba(255, 255, 255, 0.08);
   --ctrl-hover: rgba(255, 255, 255, 0.14);
   --chip-bg: rgba(255, 255, 255, 0.075);

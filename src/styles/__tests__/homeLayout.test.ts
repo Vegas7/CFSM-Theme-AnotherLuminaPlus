@@ -361,4 +361,22 @@ describe("home responsive layout contracts", () => {
     expect(nodeListCss).toMatch(/\.node-list-gauge-track\s*\{[^}]*height:\s*5px/);
     expect(nodeListCss).toMatch(/\.node-list-line-icon\s*\{[^}]*color:\s*var\(--text-tertiary\)/);
   });
+
+  it("unifies all three chart hover guide lines to a 1px 3px/3px vertical dashed line", () => {
+    const overviewChartSource = readFileSync(
+      new URL("../../components/node/OverviewTrafficChart.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(tokensCss).toContain("--chart-guide-color: rgba(0, 0, 0, 0.22);");
+    expect(tokensCss).toContain("--chart-guide-color: rgba(255, 255, 255, 0.28);");
+    expect(overviewChartSource).toContain('getPropertyValue("--chart-guide-color")');
+    expect(overviewChartSource).toContain("ctx.setLineDash([3, 3])");
+    expect(nodeCardCss).toMatch(
+      /\.ping-sparkline-guide\s*\{[^}]*stroke:\s*var\(--chart-guide-color\);[\s\S]*stroke-dasharray:\s*3 3;/,
+    );
+    expect(surfaceCss).toMatch(
+      /\.instance-uplot-wrap \.u-hz \.u-cursor-x\s*\{[^}]*width:\s*1px;[\s\S]*var\(--chart-guide-color\)\s*0 3px,[\s\S]*transparent 3px 6px/,
+    );
+    expect(surfaceCss).toMatch(/\.instance-uplot-wrap \.u-hz \.u-cursor-y\s*\{[^}]*display:\s*none;/);
+  });
 });

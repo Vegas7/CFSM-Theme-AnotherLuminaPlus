@@ -2662,6 +2662,21 @@
   opacity: 0.4;
 }
 
+/* 统一全站曲线悬停定位线：纯垂直 1px 均匀细虚线（3px 实 / 3px 空），去掉 uPlot 默认蓝灰与水平横线 */
+.instance-uplot-wrap .u-hz .u-cursor-x {
+  width: 1px;
+  border-right: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--chart-guide-color) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.instance-uplot-wrap .u-hz .u-cursor-y {
+  display: none;
+}
+
 /* 统一全站曲线悬停定位点：与首页卡片延迟曲线（7px 圆点 + 2px 表面色描边环）保持一致 */
 .instance-uplot-wrap .u-cursor-pt {
   border-width: 0 !important;

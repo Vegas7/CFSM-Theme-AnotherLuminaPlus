@@ -265,12 +265,16 @@ function SingleTrafficCard({
       const isDark = typeof document !== "undefined" && document.documentElement.dataset.appearance === "dark";
       const hoverIdx = hoverIndexRef.current;
 
-      // 仅绘制干净的悬浮垂直引导虚线（去掉多余半透明宽条，与卡片延迟曲线视觉统一）
+      // 全站统一悬停垂直引导虚线（1px，3px 实 / 3px 空，与卡片延迟曲线及详情页 uPlot 一致）
       if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < points.length) {
         const hoverX = paddingLeft + (hoverIdx / (points.length - 1)) * plotWidth;
-        ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)";
+        const guideToken =
+          typeof document !== "undefined"
+            ? getComputedStyle(document.documentElement).getPropertyValue("--chart-guide-color").trim()
+            : "";
+        ctx.strokeStyle = guideToken || (isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)");
         ctx.lineWidth = 1;
-        ctx.setLineDash([2, 2]);
+        ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(hoverX, paddingTop);
         ctx.lineTo(hoverX, paddingTop + plotHeight);
