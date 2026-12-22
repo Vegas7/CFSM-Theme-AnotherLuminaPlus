@@ -39,10 +39,10 @@ function HomeDashboard() {
 
   return (
     <div
-      className={`home-dashboard relative${controlsExpanded ? " is-controls-expanded" : ""}`}
+      className={`home-dashboard relative flex flex-1 flex-col${controlsExpanded ? " is-controls-expanded" : ""}`}
     >
       {homeReady && <FloatingControls onExpandedChange={setControlsExpanded} />}
-      <div className={animateReturn && homeReady ? "page-return-enter" : undefined}>
+      <div className={animateReturn && homeReady ? "flex flex-1 flex-col page-return-enter" : "flex flex-1 flex-col"}>
         <NodeGrid />
         <SiteFooter />
       </div>

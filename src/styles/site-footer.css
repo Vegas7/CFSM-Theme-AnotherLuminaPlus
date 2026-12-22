@@ -1,9 +1,10 @@
-/* Apple 无边框页脚胶囊 */
+/* Apple 无边框页脚胶囊：短页面时通过 flex + margin-top: auto 稳贴视口最底部，长页面时保留 2rem 上间距自然跟随页面底端。 */
 .home-site-footer {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: 2rem;
+  margin-top: auto;
+  padding-top: 2rem;
   margin-bottom: 0.75rem;
   width: 100%;
   position: relative;
