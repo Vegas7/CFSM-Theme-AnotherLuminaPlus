@@ -22,6 +22,7 @@ import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes, formatBytesParts } from "@/utils/format";
+import { AnimatedRateText } from "./AnimatedRateText";
 import {
   resolveMetricPaint,
   resolveThresholdColor,
@@ -862,8 +863,7 @@ function TrafficStat({
           <span>{t(direction)}</span>
         </div>
         <span className="traffic-stat-value tabular" style={{ color: valueColor }}>
-          {rate.value}
-          <span className="traffic-stat-unit">{rate.unit}</span>
+          <AnimatedRateText bytes={rateBytes} unitClassName="traffic-stat-unit" />
         </span>
       </div>
       <div className="traffic-stat-trend">

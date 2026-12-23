@@ -10,6 +10,7 @@ import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { formatBytesParts } from "@/utils/format";
+import { AnimatedRateText } from "./AnimatedRateText";
 import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
@@ -151,18 +152,26 @@ function StackLine({
   value,
   unit,
   color,
+  animatedBytes,
 }: {
   icon?: React.ReactNode;
   value: string;
   unit?: string;
   color?: string;
+  animatedBytes?: number;
 }) {
   return (
     <span className="node-list-line">
       {icon && <span className="node-list-line-icon">{icon}</span>}
       <span className="node-list-line-value tabular" style={color ? { color } : undefined}>
-        {value}
-        {unit && <small>{unit}</small>}
+        {animatedBytes != null ? (
+          <AnimatedRateText bytes={animatedBytes} unitAs="small" />
+        ) : (
+          <>
+            {value}
+            {unit && <small>{unit}</small>}
+          </>
+        )}
       </span>
     </span>
   );
@@ -423,12 +432,14 @@ const NodeRow = memo(function NodeRow({
           icon={<ArrowUp size={11} strokeWidth={2.4} />}
           value={upRate.value}
           unit={upRate.unit}
+          animatedBytes={node.netUp}
           color={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <StackLine
           icon={<ArrowDown size={11} strokeWidth={2.4} />}
           value={downRate.value}
           unit={downRate.unit}
+          animatedBytes={node.netDown}
           color={speedRateValueColor(downRate.unit, node.netDown)}
         />
       </div>

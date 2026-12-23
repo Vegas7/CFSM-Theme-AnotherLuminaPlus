@@ -385,5 +385,21 @@ describe("home responsive layout contracts", () => {
     expect(overviewChartSource).toContain("useAnimatedByteRate");
     expect(overviewChartSource).toContain("evaluateMonotoneAtX");
     expect(overviewChartSource).not.toContain("frozenNowRef");
+
+    const animatedRateSource = readFileSync(
+      new URL("../../components/node/AnimatedRateText.tsx", import.meta.url),
+      "utf8",
+    );
+    const nodeListSource = readFileSync(
+      new URL("../../components/node/NodeListView.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(animatedRateSource).toContain("DEFAULT_DURATION_MS = 350");
+    expect(animatedRateSource).toContain("new IntersectionObserver");
+    expect(animatedRateSource).toContain("prefers-reduced-motion: reduce");
+    expect(nodeCardSource).toContain("AnimatedRateText");
+    expect(compactCardSource).toContain("AnimatedRateText");
+    expect(miniSource).toContain("AnimatedRateText");
+    expect(nodeListSource).toContain("AnimatedRateText");
   });
 });

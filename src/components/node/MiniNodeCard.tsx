@@ -20,6 +20,7 @@ import { IpStackBadges } from "./IpStackBadges";
 import { nodeDetailPath, useNodeDetailClick } from "./useNodeDetailClick";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparklineChart } from "./PingSparkline";
+import { AnimatedRateText } from "./AnimatedRateText";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { MetricDetailTip, useMetricDetailTip } from "./MetricDetailTip";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
@@ -246,12 +247,14 @@ function MiniFlowRow({
   unit,
   valueColor,
   title,
+  animatedBytes,
 }: {
   icon: ReactNode;
   value: string;
   unit?: string;
   valueColor?: string;
   title: string;
+  animatedBytes?: number;
 }) {
   return (
     <span
@@ -262,8 +265,14 @@ function MiniFlowRow({
     >
       <span className="mini-node-flow-arrow">{icon}</span>
       <strong className="tabular">
-        {value}
-        {unit && <small>{unit}</small>}
+        {animatedBytes != null ? (
+          <AnimatedRateText bytes={animatedBytes} unitAs="small" />
+        ) : (
+          <>
+            {value}
+            {unit && <small>{unit}</small>}
+          </>
+        )}
       </strong>
     </span>
   );
@@ -293,6 +302,7 @@ function MiniFlow({
           icon={<ArrowUp size={11} strokeWidth={2.3} />}
           value={upRate.value}
           unit={upRate.unit}
+          animatedBytes={node.netUp}
           valueColor={speedRateValueColor(upRate.unit, node.netUp)}
           title={t("实时上行")}
         />
@@ -300,6 +310,7 @@ function MiniFlow({
           icon={<ArrowDown size={11} strokeWidth={2.3} />}
           value={downRate.value}
           unit={downRate.unit}
+          animatedBytes={node.netDown}
           valueColor={speedRateValueColor(downRate.unit, node.netDown)}
           title={t("实时下行")}
         />
