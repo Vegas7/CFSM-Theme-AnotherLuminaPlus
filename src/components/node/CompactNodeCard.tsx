@@ -24,7 +24,6 @@ import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { useOverriddenMetricColors, type MetricColorKey } from "@/hooks/useMetricColors";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes, formatBytesParts } from "@/utils/format";
-import { AnimatedRateText } from "./AnimatedRateText";
 import { splitRenewalPriceParts } from "@/utils/billing";
 import {
   buildTrafficHeatSpectrum,
@@ -209,7 +208,6 @@ function CompactInfoRow({
   tightUnit,
   iconColor,
   valueColor,
-  animatedBytes,
 }: {
   icon?: ReactNode;
   label?: string;
@@ -219,7 +217,6 @@ function CompactInfoRow({
   tightUnit?: boolean;
   iconColor?: string;
   valueColor?: string;
-  animatedBytes?: number;
 }) {
   const style =
     iconColor || valueColor
@@ -237,14 +234,8 @@ function CompactInfoRow({
       </span>
       <strong className="compact-node-info-row-value tabular">
         {prefix && <small className="compact-node-info-row-prefix">{prefix}</small>}
-        {animatedBytes != null ? (
-          <AnimatedRateText bytes={animatedBytes} unitAs="small" tightUnit={tightUnit} />
-        ) : (
-          <>
-            {value}
-            {unit && <small data-tight={tightUnit ? "true" : undefined}>{unit}</small>}
-          </>
-        )}
+        {value}
+        {unit && <small data-tight={tightUnit ? "true" : undefined}>{unit}</small>}
       </strong>
     </span>
   );
@@ -626,14 +617,12 @@ function CompactNodeInfoStrip({
           icon={<ArrowUp size={11} strokeWidth={2.3} />}
           value={upRate.value}
           unit={upRate.unit}
-          animatedBytes={node.netUp}
           valueColor={speedRateValueColor(upRate.unit, node.netUp)}
         />
         <CompactInfoRow
           icon={<ArrowDown size={11} strokeWidth={2.3} />}
           value={downRate.value}
           unit={downRate.unit}
-          animatedBytes={node.netDown}
           valueColor={speedRateValueColor(downRate.unit, node.netDown)}
         />
         <CompactTrafficPulse up={trafficTrend.up} down={trafficTrend.down} />
