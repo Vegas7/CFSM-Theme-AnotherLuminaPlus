@@ -299,7 +299,7 @@ describe("home responsive layout contracts", () => {
     );
     expect(overviewChartSource).toContain("traceMonotoneCurve");
     expect(overviewChartSource).toContain("ctx.bezierCurveTo(");
-    expect(overviewChartSource).toContain("[draw, hoverIndex]");
+    expect(overviewChartSource).toContain("[draw, hoverActive]");
     expect(overviewChartSource).not.toContain("points.forEach((p, idx) =>");
     expect(surfaceCss).toMatch(/\.instance-uplot-wrap \.u-cursor-pt\s*\{[^}]*box-shadow:\s*0 0 0 2px var\(--surface-a\)/);
 
@@ -382,5 +382,8 @@ describe("home responsive layout contracts", () => {
     expect(overviewChartSource).toContain("visibilitychange");
     expect(overviewChartSource).toContain("prefers-reduced-motion: reduce");
     expect(overviewChartSource).toContain("ctx.clip()");
+    expect(overviewChartSource).toContain("useAnimatedByteRate");
+    expect(overviewChartSource).toContain("evaluateMonotoneAtX");
+    expect(overviewChartSource).not.toContain("frozenNowRef");
   });
 });

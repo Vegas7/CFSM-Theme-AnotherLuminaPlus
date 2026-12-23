@@ -8,16 +8,6 @@ interface SingleTrafficPoint {
   rate: number;
 }
 
-interface HoverInfo {
-  index: number;
-  time: number;
-  rate: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 const WINDOW_MS = 24_000;
 const HISTORY_RETENTION_MS = WINDOW_MS + 6_000;
 const SCROLL_LAG_MS = 1_100;
@@ -37,22 +27,13 @@ function formatPointTime(timeMs: number): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
 }
 
-/** 单调三次插值（Fritsch–Carlson），与首页延迟曲线保持一致：平滑且绝不冲过极值或跌破 0 B/s 基线。 */
-function traceMonotoneCurve(
-  ctx: CanvasRenderingContext2D,
-  coords: { x: number; y: number }[],
-) {
+function computeMonotoneTangents(coords: { x: number; y: number }[]): {
+  dx: number[];
+  tangents: number[];
+} {
   const n = coords.length;
-  if (n === 0) return;
-  ctx.moveTo(coords[0].x, coords[0].y);
-  if (n === 1) return;
-  if (n === 2) {
-    ctx.lineTo(coords[1].x, coords[1].y);
-    return;
-  }
-
-  const dx: number[] = new Array(n - 1);
-  const slopes: number[] = new Array(n - 1);
+  const dx: number[] = new Array(Math.max(0, n - 1));
+  const slopes: number[] = new Array(Math.max(0, n - 1));
   for (let i = 0; i < n - 1; i++) {
     const h = Math.max(1e-6, coords[i + 1].x - coords[i].x);
     dx[i] = h;
@@ -60,6 +41,11 @@ function traceMonotoneCurve(
   }
 
   const tangents: number[] = new Array(n);
+  if (n === 0) return { dx, tangents };
+  if (n === 1) {
+    tangents[0] = 0;
+    return { dx, tangents };
+  }
   tangents[0] = slopes[0];
   tangents[n - 1] = slopes[n - 2];
   for (let i = 1; i < n - 1; i++) {
@@ -84,6 +70,24 @@ function traceMonotoneCurve(
       tangents[i + 1] = tau * b * m;
     }
   }
+  return { dx, tangents };
+}
+
+/** 单调三次插值（Fritsch–Carlson），与首页延迟曲线保持一致：平滑且绝不冲过极值或跌破 0 B/s 基线。 */
+function traceMonotoneCurve(
+  ctx: CanvasRenderingContext2D,
+  coords: { x: number; y: number }[],
+  dx: number[],
+  tangents: number[],
+) {
+  const n = coords.length;
+  if (n === 0) return;
+  ctx.moveTo(coords[0].x, coords[0].y);
+  if (n === 1) return;
+  if (n === 2) {
+    ctx.lineTo(coords[1].x, coords[1].y);
+    return;
+  }
 
   for (let i = 0; i < n - 1; i++) {
     const h = dx[i];
@@ -98,6 +102,102 @@ function traceMonotoneCurve(
       p1.y,
     );
   }
+}
+
+/** 在指定 X 处精确求解同一条 Fritsch–Carlson 三次曲线上的 Y、速率与时间，让悬停探针紧贴流动波形。 */
+function evaluateMonotoneAtX(
+  targetX: number,
+  coords: { x: number; y: number }[],
+  points: SingleTrafficPoint[],
+  dx: number[],
+  tangents: number[],
+  baselineY: number,
+  plotHeight: number,
+  maxVal: number,
+): { x: number; y: number; time: number; rate: number } | null {
+  const n = coords.length;
+  if (n < 2) return null;
+
+  let seg = n - 2;
+  if (targetX <= coords[0].x) {
+    seg = 0;
+  } else {
+    for (let i = 0; i < n - 1; i++) {
+      if (targetX <= coords[i + 1].x) {
+        seg = i;
+        break;
+      }
+    }
+  }
+
+  const p0 = coords[seg];
+  const p1 = coords[seg + 1];
+  const h = dx[seg] || Math.max(1e-6, p1.x - p0.x);
+  const u = Math.max(0, Math.min(1, (targetX - p0.x) / h));
+  const u2 = u * u;
+  const u3 = u2 * u;
+
+  const y =
+    n === 2
+      ? p0.y + (p1.y - p0.y) * u
+      : (2 * u3 - 3 * u2 + 1) * p0.y +
+        (u3 - 2 * u2 + u) * h * tangents[seg] +
+        (-2 * u3 + 3 * u2) * p1.y +
+        (u3 - u2) * h * tangents[seg + 1];
+
+  const time = points[seg].time + (points[seg + 1].time - points[seg].time) * u;
+  const rate = Math.max(0, ((baselineY - y) / Math.max(1, plotHeight)) * maxVal);
+  return { x: p0.x + u * h, y, time, rate };
+}
+
+/** 秒表式高速滚动数字插值：纯 ref 驱动 DOM textContent，动画期间零 React 重渲染，到位即停。 */
+function useAnimatedByteRate(
+  targetRate: number,
+  onRender: (value: number) => void,
+  durationMs = 680,
+) {
+  const currentRef = useRef<number>(targetRate);
+  const onRenderRef = useRef(onRender);
+  onRenderRef.current = onRender;
+
+  useEffect(() => {
+    const startVal = currentRef.current;
+    if (
+      !Number.isFinite(targetRate) ||
+      Math.abs(targetRate - startVal) < 0.5 ||
+      prefersReducedMotion() ||
+      (typeof document !== "undefined" && document.hidden)
+    ) {
+      currentRef.current = targetRate;
+      onRenderRef.current(targetRate);
+      return;
+    }
+
+    let rafId: number | null = null;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      // ease-out cubic：起跳快如秒表跳动，末段顺滑落位
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = startVal + (targetRate - startVal) * eased;
+      currentRef.current = val;
+      onRenderRef.current(val);
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        currentRef.current = targetRate;
+        onRenderRef.current(targetRate);
+        rafId = null;
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [durationMs, targetRate]);
 }
 
 // 动态整值标尺刻度对齐算法：确保 Y 轴在动态缩放时数值始终整洁优雅（如 400 MB/s、200 MB/s、0）
@@ -150,14 +250,16 @@ function SingleTrafficCard({
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rateTextRef = useRef<HTMLSpanElement | null>(null);
+  const initialRateLabelRef = useRef<string>(formatByteRateLabel(rate));
+  const tooltipElRef = useRef<HTMLDivElement | null>(null);
+  const tooltipTimeRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRateRef = useRef<HTMLElement | null>(null);
   const historyRef = useRef<SingleTrafficPoint[]>([]);
   const latestRateRef = useRef<number>(rate);
   const smoothedLiveRateRef = useRef<number>(rate);
   const displayMaxValRef = useRef<number>(getNiceRateCeiling(rate));
-  const hoverIndexRef = useRef<number | null>(null);
-  const frozenNowRef = useRef<number | null>(null);
-  const visiblePointsRef = useRef<SingleTrafficPoint[]>([]);
-  const lastCoordsRef = useRef<{ x: number; y: number }[]>([]);
+  const hoverPointerXRef = useRef<number | null>(null);
   const sizeRef = useRef<{ width: number; height: number; dpr: number }>({
     width: 0,
     height: 0,
@@ -167,11 +269,16 @@ function SingleTrafficCard({
     isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)",
   );
   const inViewRef = useRef<boolean>(true);
-  const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
-  const hoverIndex = hoverInfo?.index ?? null;
+  const [hoverActive, setHoverActive] = useState(false);
 
-  hoverIndexRef.current = hoverIndex;
   latestRateRef.current = rate;
+
+  // 右上角上/下行实时速率秒表式快速滚动
+  useAnimatedByteRate(rate, (animatedVal) => {
+    if (rateTextRef.current) {
+      rateTextRef.current.textContent = formatByteRateLabel(animatedVal);
+    }
+  });
 
   // 主题变化时缓存引导线颜色，避免在动画帧里反复触发 getComputedStyle
   useEffect(() => {
@@ -242,11 +349,11 @@ function SingleTrafficCard({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const now = frozenNowRef.current ?? Date.now();
+      const now = Date.now();
       const history = historyRef.current;
 
       // 若速率长时间不变（如持续 0 B/s），补一个心跳采样点，保证波形继续平稳流淌
-      if (frozenNowRef.current === null && history.length > 0) {
+      if (history.length > 0) {
         const last = history[history.length - 1];
         if (now - last.time >= HEARTBEAT_SAMPLE_MS) {
           history.push({ time: now, rate: latestRateRef.current });
@@ -358,21 +465,26 @@ function SingleTrafficCard({
           x: paddingLeft + ((p.time - windowStart) / WINDOW_MS) * plotWidth,
           y: baselineY - Math.min(1, Math.max(0, p.rate / maxVal)) * plotHeight,
         }));
+        const { dx, tangents } = computeMonotoneTangents(coords);
 
-        // 记录当前视窗内的有效点供悬停吸附使用
-        const visiblePts: SingleTrafficPoint[] = [];
-        const visibleCoords: { x: number; y: number }[] = [];
-        for (let i = 0; i < points.length; i++) {
-          const cx = coords[i].x;
-          if (cx >= paddingLeft - 2 && cx <= paddingLeft + plotWidth + 2) {
-            visiblePts.push(points[i]);
-            visibleCoords.push(coords[i]);
-          }
-        }
-        visiblePointsRef.current = visiblePts;
-        lastCoordsRef.current = visibleCoords;
-
-        const hoverIdx = hoverIndexRef.current;
+        const rawPointerX = hoverPointerXRef.current;
+        const clampedPointerX =
+          rawPointerX === null
+            ? null
+            : Math.max(paddingLeft, Math.min(paddingLeft + plotWidth, rawPointerX));
+        const probe =
+          clampedPointerX === null
+            ? null
+            : evaluateMonotoneAtX(
+                clampedPointerX,
+                coords,
+                points,
+                dx,
+                tangents,
+                baselineY,
+                plotHeight,
+                maxVal,
+              );
 
         // 裁剪绘图区，让进出左右边缘的曲线平滑滑入滑出而不溢出到 Y 轴标签区
         ctx.save();
@@ -380,15 +492,14 @@ function SingleTrafficCard({
         ctx.rect(paddingLeft, paddingTop - 6, plotWidth, plotHeight + 12);
         ctx.clip();
 
-        // 全站统一悬停垂直引导虚线（1px，3px 实 / 3px 空，与卡片延迟曲线及详情页 uPlot 一致）
-        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < visibleCoords.length) {
-          const hoverX = visibleCoords[hoverIdx].x;
+        // 全站统一悬停垂直引导虚线（1px，3px 实 / 3px 空，固定在光标 X 位置随波形实时读数）
+        if (probe) {
           ctx.strokeStyle = guideColorRef.current;
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.moveTo(hoverX, paddingTop);
-          ctx.lineTo(hoverX, baselineY);
+          ctx.moveTo(probe.x, paddingTop);
+          ctx.lineTo(probe.x, baselineY);
           ctx.stroke();
           ctx.setLineDash([]);
         }
@@ -399,7 +510,7 @@ function SingleTrafficCard({
         gradient.addColorStop(1, gradientBottom);
 
         ctx.beginPath();
-        traceMonotoneCurve(ctx, coords);
+        traceMonotoneCurve(ctx, coords, dx, tangents);
         ctx.lineTo(coords[coords.length - 1].x, baselineY);
         ctx.lineTo(coords[0].x, baselineY);
         ctx.closePath();
@@ -408,7 +519,7 @@ function SingleTrafficCard({
 
         // 平滑无点曲线描边
         ctx.beginPath();
-        traceMonotoneCurve(ctx, coords);
+        traceMonotoneCurve(ctx, coords, dx, tangents);
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.75;
         ctx.lineCap = "round";
@@ -417,29 +528,52 @@ function SingleTrafficCard({
 
         ctx.restore();
 
-        // 常态不画节点圆点，仅在悬停时绘制与卡片延迟曲线统一的 7px 描边定位点
-        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < visibleCoords.length) {
-          const pt = visibleCoords[hoverIdx];
+        // 常态不画节点圆点，仅在悬停时绘制紧贴流动曲线的 7px 描边定位点，并实时刷新磨砂浮窗
+        if (probe) {
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+          ctx.arc(probe.x, probe.y, 5.5, 0, Math.PI * 2);
           ctx.fillStyle = isDark ? "#1e1e21" : "#ffffff";
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+          ctx.arc(probe.x, probe.y, 3.5, 0, Math.PI * 2);
           ctx.fillStyle = color;
           ctx.fill();
+
+          const tipEl = tooltipElRef.current;
+          if (tipEl) {
+            const tipWidth = 128;
+            const tipHeight = 46;
+            const pad = 6;
+            const gap = 12;
+            const maxLeft = Math.max(pad, width - tipWidth - pad);
+            const preferRight = probe.x + gap + tipWidth <= width - pad;
+            const left = Math.max(
+              pad,
+              Math.min(maxLeft, preferRight ? probe.x + gap : probe.x - gap - tipWidth),
+            );
+            const maxTop = Math.max(pad, height - tipHeight - pad);
+            const top = Math.max(pad, Math.min(maxTop, probe.y > height * 0.52 ? pad : maxTop));
+            tipEl.style.left = `${left}px`;
+            tipEl.style.top = `${top}px`;
+          }
+          if (tooltipTimeRef.current) {
+            tooltipTimeRef.current.textContent = formatPointTime(probe.time);
+          }
+          if (tooltipRateRef.current) {
+            tooltipRateRef.current.textContent = formatByteRateLabel(probe.rate);
+          }
         }
       }
     },
     [color, gradientBottom, gradientTop, isDark, measureCanvas],
   );
 
-  // 数据或悬停位置变化时立即重绘（兼容减少动态效果与悬停冻结态的即时响应）
+  // 数据或悬停开关变化时立即重绘（零延迟显示/隐藏定位点）
   useEffect(() => {
     const animId = requestAnimationFrame(() => draw(FRAME_INTERVAL_MS));
     return () => cancelAnimationFrame(animId);
-  }, [draw, hoverIndex]);
+  }, [draw, hoverActive]);
 
   // 减少动态效果模式下关闭连续滚动循环，仅在新速率到达时重绘一帧
   useEffect(() => {
@@ -448,7 +582,7 @@ function SingleTrafficCard({
     return () => cancelAnimationFrame(animId);
   }, [draw, rate]);
 
-  // 持续匀速滚动循环：30fps 节流，不可见 / 切后台 / 悬停 / 减少动态效果时自动停转零耗电
+  // 持续匀速滚动循环：30fps 节流，不可见 / 切后台 / 减少动态效果时自动停转（悬停不冻结）
   useEffect(() => {
     if (prefersReducedMotion()) return;
 
@@ -457,7 +591,7 @@ function SingleTrafficCard({
 
     const tick = (ts: number) => {
       rafId = null;
-      if (!inViewRef.current || document.hidden || frozenNowRef.current !== null) {
+      if (!inViewRef.current || document.hidden) {
         return;
       }
       const elapsed = lastDrawTime === 0 ? FRAME_INTERVAL_MS : ts - lastDrawTime;
@@ -470,7 +604,7 @@ function SingleTrafficCard({
 
     const start = () => {
       if (rafId !== null) return;
-      if (!inViewRef.current || document.hidden || frozenNowRef.current !== null) return;
+      if (!inViewRef.current || document.hidden) return;
       lastDrawTime = 0;
       rafId = requestAnimationFrame(tick);
     };
@@ -515,7 +649,7 @@ function SingleTrafficCard({
       document.removeEventListener("visibilitychange", handleVisibility);
       io?.disconnect();
     };
-  }, [draw, hoverIndex]);
+  }, [draw]);
 
   // 监听容器与视口尺寸变化，自适应重绘，杜绝任何桌面端与移动端切换时的拉伸形变
   useEffect(() => {
@@ -526,8 +660,8 @@ function SingleTrafficCard({
 
     let resizeRafId: number | null = null;
     const handleResize = () => {
-      frozenNowRef.current = null;
-      setHoverInfo(null);
+      hoverPointerXRef.current = null;
+      setHoverActive(false);
       if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
       resizeRafId = requestAnimationFrame(() => {
         resizeRafId = null;
@@ -553,74 +687,22 @@ function SingleTrafficCard({
     };
   }, [draw, measureCanvas]);
 
-  // 处理鼠标悬浮与触屏滑动（悬停时冻结滚动，方便稳定读数；离开即无缝恢复）
+  // 处理鼠标悬浮与触屏滑动（不冻结滚动，探针与浮窗跟随流动曲线实时读数）
   const handlePointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (frozenNowRef.current === null) {
-      frozenNowRef.current = Date.now();
-    }
     const rect = canvas.getBoundingClientRect();
-    const paddingLeft = 50;
-    const paddingRight = 14;
-    const plotWidth = rect.width - paddingLeft - paddingRight;
-    if (plotWidth <= 0) return;
-
-    const points = visiblePointsRef.current;
-    const coords = lastCoordsRef.current;
-    if (points.length === 0 || coords.length === 0) return;
-
-    const x = e.clientX - rect.left;
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < coords.length; i++) {
-      const dist = Math.abs(coords[i].x - x);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
+    hoverPointerXRef.current = e.clientX - rect.left;
+    if (!hoverActive) {
+      setHoverActive(true);
     }
-
-    const point = points[bestIdx];
-    const coord = coords[bestIdx];
-    if (!point || !coord) return;
-
-    setHoverInfo({
-      index: bestIdx,
-      time: point.time,
-      rate: point.rate,
-      x: coord.x,
-      y: coord.y,
-      width: rect.width,
-      height: rect.height,
-    });
+    draw(0);
   };
 
   const handlePointerLeave = () => {
-    frozenNowRef.current = null;
-    setHoverInfo(null);
+    hoverPointerXRef.current = null;
+    setHoverActive(false);
   };
-
-  // 智能左右/上下避让并严格限制在当前带宽小卡内部
-  const tooltipStyle = (() => {
-    if (!hoverInfo) return undefined;
-    const tipWidth = 128;
-    const tipHeight = 46;
-    const pad = 6;
-    const gap = 12;
-    const maxLeft = Math.max(pad, hoverInfo.width - tipWidth - pad);
-    const preferRight = hoverInfo.x + gap + tipWidth <= hoverInfo.width - pad;
-    const left = Math.max(
-      pad,
-      Math.min(maxLeft, preferRight ? hoverInfo.x + gap : hoverInfo.x - gap - tipWidth),
-    );
-    const maxTop = Math.max(pad, hoverInfo.height - tipHeight - pad);
-    const top = Math.max(
-      pad,
-      Math.min(maxTop, hoverInfo.y > hoverInfo.height * 0.52 ? pad : maxTop),
-    );
-    return { left, top };
-  })();
 
   return (
     <div className="mao-realtime-chart-card">
@@ -650,8 +732,9 @@ function SingleTrafficCard({
           </svg>
           <span>{title}</span>
         </div>
-        <span className="mao-realtime-chart-rates" style={{ color: textColor }}>
-          {direction === "up" ? "↑" : "↓"} {formatByteRateLabel(rate)}
+        <span className="mao-realtime-chart-rates tabular" style={{ color: textColor }}>
+          {direction === "up" ? "↑" : "↓"}{" "}
+          <span ref={rateTextRef}>{initialRateLabelRef.current}</span>
         </span>
       </div>
       <div
@@ -664,13 +747,13 @@ function SingleTrafficCard({
         onContextMenu={(e) => e.preventDefault()}
       >
         <canvas ref={canvasRef} className="mao-realtime-chart-canvas" />
-        {hoverInfo && tooltipStyle && (
-          <div className="mao-chart-tooltip" style={tooltipStyle}>
-            <div className="mao-chart-tooltip-time">{formatPointTime(hoverInfo.time)}</div>
+        {hoverActive && (
+          <div ref={tooltipElRef} className="mao-chart-tooltip">
+            <div ref={tooltipTimeRef} className="mao-chart-tooltip-time" />
             <div className="mao-chart-tooltip-row">
               <span className="mao-chart-tooltip-dot" style={{ background: color }} />
               <span>{direction === "up" ? t("上传") : t("下载")}</span>
-              <strong className="tabular">{formatByteRateLabel(hoverInfo.rate)}</strong>
+              <strong ref={tooltipRateRef} className="tabular" />
             </div>
           </div>
         )}
@@ -688,17 +771,30 @@ export function OverviewTrafficChart({
 }) {
   const { resolvedAppearance } = usePreferences();
   const isDark = resolvedAppearance === "dark";
-  const totalRate = formatByteRate(netUp + netDown);
+  const totalBytes = netUp + netDown;
+  const initialTotalRef = useRef(formatByteRate(totalBytes));
+  const totalValueRef = useRef<HTMLSpanElement | null>(null);
+  const totalUnitRef = useRef<HTMLSpanElement | null>(null);
+
+  useAnimatedByteRate(totalBytes, (animatedVal) => {
+    const formatted = formatByteRate(animatedVal);
+    if (totalValueRef.current) {
+      totalValueRef.current.textContent = formatted.value;
+    }
+    if (totalUnitRef.current) {
+      totalUnitRef.current.textContent = formatted.unit;
+    }
+  });
 
   return (
     <div className="mao-progress-section mao-network-section">
       <div className="mao-progress-section-header">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="mao-progress-big-num">
-            {totalRate.value}
+          <span ref={totalValueRef} className="mao-progress-big-num">
+            {initialTotalRef.current.value}
           </span>
           <span className="mao-progress-unit-label">
-            {totalRate.unit} {t("实时总带宽")}
+            <span ref={totalUnitRef}>{initialTotalRef.current.unit}</span> {t("实时总带宽")}
           </span>
         </div>
       </div>
