@@ -18,7 +18,19 @@ interface HoverInfo {
   height: number;
 }
 
-const MAX_HISTORY_POINTS = 16;
+const WINDOW_MS = 24_000;
+const HISTORY_RETENTION_MS = WINDOW_MS + 6_000;
+const SCROLL_LAG_MS = 1_100;
+const HEARTBEAT_SAMPLE_MS = 1_500;
+const FRAME_INTERVAL_MS = 32; // ~30fps：在 24s 视窗下约 0.44px/帧，兼顾丝滑与低功耗（避免 120Hz 屏空转）
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 function formatPointTime(timeMs: number): string {
   const d = new Date(timeMs);
@@ -125,6 +137,7 @@ function SingleTrafficCard({
   textColor = color,
   gradientTop,
   gradientBottom,
+  isDark,
 }: {
   title: string;
   direction: "up" | "down";
@@ -133,204 +146,375 @@ function SingleTrafficCard({
   textColor?: string;
   gradientTop: string;
   gradientBottom: string;
+  isDark: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const historyRef = useRef<SingleTrafficPoint[]>([]);
+  const latestRateRef = useRef<number>(rate);
+  const smoothedLiveRateRef = useRef<number>(rate);
+  const displayMaxValRef = useRef<number>(getNiceRateCeiling(rate));
   const hoverIndexRef = useRef<number | null>(null);
+  const frozenNowRef = useRef<number | null>(null);
+  const visiblePointsRef = useRef<SingleTrafficPoint[]>([]);
   const lastCoordsRef = useRef<{ x: number; y: number }[]>([]);
+  const sizeRef = useRef<{ width: number; height: number; dpr: number }>({
+    width: 0,
+    height: 0,
+    dpr: 1,
+  });
+  const guideColorRef = useRef<string>(
+    isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)",
+  );
+  const inViewRef = useRef<boolean>(true);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
   const hoverIndex = hoverInfo?.index ?? null;
 
   hoverIndexRef.current = hoverIndex;
+  latestRateRef.current = rate;
 
-  // 记录滚动历史点
+  // 主题变化时缓存引导线颜色，避免在动画帧里反复触发 getComputedStyle
+  useEffect(() => {
+    const token =
+      typeof document !== "undefined"
+        ? getComputedStyle(document.documentElement).getPropertyValue("--chart-guide-color").trim()
+        : "";
+    guideColorRef.current =
+      token || (isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)");
+  }, [isDark]);
+
+  // 记录真实采样点，并按时间窗裁剪历史缓存
   useEffect(() => {
     const now = Date.now();
     const history = historyRef.current;
     if (history.length === 0) {
-      // 初始填充平滑历史点
-      for (let i = 11; i >= 1; i--) {
+      const seedCount = Math.ceil(WINDOW_MS / HEARTBEAT_SAMPLE_MS) + 2;
+      for (let i = seedCount; i >= 1; i--) {
         history.push({
-          time: now - i * 1500,
+          time: now - i * HEARTBEAT_SAMPLE_MS,
           rate: Math.max(0, rate * (0.88 + Math.random() * 0.24)),
         });
       }
+      smoothedLiveRateRef.current = rate;
+      displayMaxValRef.current = getNiceRateCeiling(rate);
     }
-    history.push({ time: now, rate });
-    if (history.length > MAX_HISTORY_POINTS) {
+    const last = history[history.length - 1];
+    if (!last || now - last.time >= 120) {
+      history.push({ time: now, rate });
+    } else {
+      last.rate = rate;
+    }
+    const cutoff = now - HISTORY_RETENTION_MS;
+    while (history.length > 2 && history[1].time < cutoff) {
       history.shift();
     }
   }, [rate]);
 
-  // Canvas 绘制曲线与波形函数
-  const draw = useCallback(() => {
+  const measureCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
     const rect = canvas.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-
-    if (width === 0 || height === 0) {
-      return;
-    }
-
     const dpr = window.devicePixelRatio || 1;
-    const pixelWidth = Math.max(1, Math.round(width * dpr));
-    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    sizeRef.current = { width: rect.width, height: rect.height, dpr };
+  }, []);
 
-    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-      canvas.width = pixelWidth;
-      canvas.height = pixelHeight;
-    }
+  // Canvas 连续平滑滚动绘制（纯 ref 驱动，零 React 重渲染与零布局回流）
+  const draw = useCallback(
+    (dtMs = FRAME_INTERVAL_MS) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-    // 每次重置变换矩阵，保证 X 与 Y 等比缩放，彻底杜绝拉伸畸变与模糊
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+      if (sizeRef.current.width === 0 || sizeRef.current.height === 0) {
+        measureCanvas();
+      }
+      const { width, height, dpr } = sizeRef.current;
+      if (width === 0 || height === 0) return;
 
-    const history = historyRef.current;
-    const points =
-      history.length > 1
-        ? history
-        : [
-            { time: Date.now() - 2000, rate: 0 },
-            { time: Date.now(), rate },
-          ];
+      const pixelWidth = Math.max(1, Math.round(width * dpr));
+      const pixelHeight = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
 
-    // 动态计算当前区间的最高速率并对齐整值刻度
-    let peakRate = 0;
-    for (const p of points) {
-      if (p.rate > peakRate) peakRate = p.rate;
-    }
-    const maxVal = getNiceRateCeiling(peakRate);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
 
-    const paddingLeft = 50;
-    const paddingBottom = 18;
-    const paddingTop = 6;
-    const paddingRight = 14;
-    const plotWidth = width - paddingLeft - paddingRight;
-    const plotHeight = height - paddingTop - paddingBottom;
+      const now = frozenNowRef.current ?? Date.now();
+      const history = historyRef.current;
 
-    // 绘制背景参考网格线
-    ctx.strokeStyle = "rgba(140, 140, 140, 0.14)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
+      // 若速率长时间不变（如持续 0 B/s），补一个心跳采样点，保证波形继续平稳流淌
+      if (frozenNowRef.current === null && history.length > 0) {
+        const last = history[history.length - 1];
+        if (now - last.time >= HEARTBEAT_SAMPLE_MS) {
+          history.push({ time: now, rate: latestRateRef.current });
+          const cutoff = now - HISTORY_RETENTION_MS;
+          while (history.length > 2 && history[1].time < cutoff) {
+            history.shift();
+          }
+        }
+      }
 
-    ctx.font = "9px Inter, system-ui, -apple-system, sans-serif";
-    ctx.fillStyle = "rgba(140, 140, 140, 0.75)";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
+      // 实时末端速率轻微指数平滑，避免新采样到达瞬间右缘跳变
+      const alphaRate = 1 - Math.exp(-Math.max(1, dtMs) / 220);
+      smoothedLiveRateRef.current +=
+        (latestRateRef.current - smoothedLiveRateRef.current) * alphaRate;
 
-    const gridSteps = 2;
-    for (let i = 0; i <= gridSteps; i++) {
-      const y = paddingTop + (plotHeight / gridSteps) * i;
-      const val = maxVal * (1 - i / gridSteps);
+      const windowEnd = now - SCROLL_LAG_MS;
+      const windowStart = windowEnd - WINDOW_MS;
 
-      ctx.beginPath();
-      ctx.moveTo(paddingLeft, y);
-      ctx.lineTo(width - paddingRight, y);
-      ctx.stroke();
+      const points: SingleTrafficPoint[] =
+        history.length > 1
+          ? history.slice()
+          : [
+              { time: windowStart, rate: 0 },
+              { time: windowEnd, rate: latestRateRef.current },
+            ];
 
-      ctx.fillText(formatByteRateLabel(val), paddingLeft - 5, y);
-    }
+      // 若最新采样时间还未超过视窗右缘，追加一个跟随时间推进的实时端点，确保右侧无缝衔接
+      const tail = points[points.length - 1];
+      if (tail && tail.time < windowEnd) {
+        points.push({ time: windowEnd, rate: smoothedLiveRateRef.current });
+      }
 
-    ctx.setLineDash([]);
-
-    // 绘制 X 轴时间刻度（首尾两个时间点）
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    const timeSteps = plotWidth < 200 ? 1 : 2;
-    const startTime = points[0].time;
-    const endTime = points[points.length - 1].time;
-    const timeSpan = Math.max(1000, endTime - startTime);
-
-    for (let i = 0; i <= timeSteps; i++) {
-      const x = paddingLeft + (plotWidth / timeSteps) * i;
-      const t = new Date(startTime + (timeSpan / timeSteps) * i);
-      const timeStr = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")}`;
-      if (i === 0) {
-        ctx.textAlign = "left";
-      } else if (i === timeSteps) {
-        ctx.textAlign = "right";
+      // 仅基于当前可见时间窗计算 Y 轴整值天花板，并对缩放比例做柔和阻尼过渡
+      let peakRate = 0;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        if (p.time >= windowStart - HEARTBEAT_SAMPLE_MS && p.time <= windowEnd + HEARTBEAT_SAMPLE_MS) {
+          if (p.rate > peakRate) peakRate = p.rate;
+        }
+      }
+      const targetMaxVal = getNiceRateCeiling(peakRate);
+      if (prefersReducedMotion()) {
+        displayMaxValRef.current = targetMaxVal;
       } else {
-        ctx.textAlign = "center";
+        const alphaScale = 1 - Math.exp(-Math.max(1, dtMs) / 180);
+        const nextMax =
+          displayMaxValRef.current + (targetMaxVal - displayMaxValRef.current) * alphaScale;
+        displayMaxValRef.current =
+          Math.abs(targetMaxVal - nextMax) / Math.max(1, targetMaxVal) < 0.002
+            ? targetMaxVal
+            : nextMax;
       }
-      ctx.fillText(timeStr, x, height - paddingBottom + 4);
-    }
+      const maxVal = Math.max(1, displayMaxValRef.current);
 
-    if (points.length > 1) {
-      const isDark = typeof document !== "undefined" && document.documentElement.dataset.appearance === "dark";
-      const hoverIdx = hoverIndexRef.current;
+      const paddingLeft = 50;
+      const paddingBottom = 18;
+      const paddingTop = 6;
+      const paddingRight = 14;
+      const plotWidth = width - paddingLeft - paddingRight;
+      const plotHeight = height - paddingTop - paddingBottom;
+      if (plotWidth <= 0 || plotHeight <= 0) return;
 
-      // 全站统一悬停垂直引导虚线（1px，3px 实 / 3px 空，与卡片延迟曲线及详情页 uPlot 一致）
-      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < points.length) {
-        const hoverX = paddingLeft + (hoverIdx / (points.length - 1)) * plotWidth;
-        const guideToken =
-          typeof document !== "undefined"
-            ? getComputedStyle(document.documentElement).getPropertyValue("--chart-guide-color").trim()
-            : "";
-        ctx.strokeStyle = guideToken || (isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.22)");
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
+      // 背景参考网格线（刻度标签始终显示整洁目标值）
+      ctx.strokeStyle = "rgba(140, 140, 140, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+
+      ctx.font = "9px Inter, system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(140, 140, 140, 0.75)";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const gridSteps = 2;
+      for (let i = 0; i <= gridSteps; i++) {
+        const y = paddingTop + (plotHeight / gridSteps) * i;
+        const val = targetMaxVal * (1 - i / gridSteps);
+
         ctx.beginPath();
-        ctx.moveTo(hoverX, paddingTop);
-        ctx.lineTo(hoverX, paddingTop + plotHeight);
+        ctx.moveTo(paddingLeft, y);
+        ctx.lineTo(width - paddingRight, y);
         ctx.stroke();
-        ctx.setLineDash([]);
+
+        ctx.fillText(formatByteRateLabel(val), paddingLeft - 5, y);
       }
 
-      const baselineY = paddingTop + plotHeight;
-      const coords = points.map((p, idx) => ({
-        x: paddingLeft + (idx / (points.length - 1)) * plotWidth,
-        y: baselineY - (p.rate / maxVal) * plotHeight,
-      }));
-      lastCoordsRef.current = coords;
+      ctx.setLineDash([]);
 
-      // 区域渐变填充（平滑三次曲线，与卡片延迟曲线视觉统一）
-      const gradient = ctx.createLinearGradient(0, paddingTop, 0, baselineY);
-      gradient.addColorStop(0, gradientTop);
-      gradient.addColorStop(1, gradientBottom);
-
-      ctx.beginPath();
-      traceMonotoneCurve(ctx, coords);
-      ctx.lineTo(coords[coords.length - 1].x, baselineY);
-      ctx.lineTo(coords[0].x, baselineY);
-      ctx.closePath();
-      ctx.fillStyle = gradient;
-      ctx.fill();
-
-      // 平滑无点曲线描边
-      ctx.beginPath();
-      traceMonotoneCurve(ctx, coords);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.75;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.stroke();
-
-      // 常态不画节点圆点，仅在悬停时绘制与卡片延迟曲线（.ping-sparkline-dot）统一的 7px 描边定位点
-      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < coords.length) {
-        const pt = coords[hoverIdx];
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? "#1e1e21" : "#ffffff";
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
+      // X 轴时间刻度（随窗口平滑推进）
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const timeSteps = plotWidth < 200 ? 1 : 2;
+      for (let i = 0; i <= timeSteps; i++) {
+        const x = paddingLeft + (plotWidth / timeSteps) * i;
+        const t = new Date(windowStart + (WINDOW_MS / timeSteps) * i);
+        const timeStr = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")}`;
+        if (i === 0) {
+          ctx.textAlign = "left";
+        } else if (i === timeSteps) {
+          ctx.textAlign = "right";
+        } else {
+          ctx.textAlign = "center";
+        }
+        ctx.fillText(timeStr, x, height - paddingBottom + 4);
       }
-    }
-  }, [color, gradientBottom, gradientTop, rate]);
 
-  // 数据或悬停位置变化时立即重绘（确保鼠标/触控移动实时跟随描边定位点与引导线）
+      if (points.length > 1) {
+        const baselineY = paddingTop + plotHeight;
+        const coords = points.map((p) => ({
+          x: paddingLeft + ((p.time - windowStart) / WINDOW_MS) * plotWidth,
+          y: baselineY - Math.min(1, Math.max(0, p.rate / maxVal)) * plotHeight,
+        }));
+
+        // 记录当前视窗内的有效点供悬停吸附使用
+        const visiblePts: SingleTrafficPoint[] = [];
+        const visibleCoords: { x: number; y: number }[] = [];
+        for (let i = 0; i < points.length; i++) {
+          const cx = coords[i].x;
+          if (cx >= paddingLeft - 2 && cx <= paddingLeft + plotWidth + 2) {
+            visiblePts.push(points[i]);
+            visibleCoords.push(coords[i]);
+          }
+        }
+        visiblePointsRef.current = visiblePts;
+        lastCoordsRef.current = visibleCoords;
+
+        const hoverIdx = hoverIndexRef.current;
+
+        // 裁剪绘图区，让进出左右边缘的曲线平滑滑入滑出而不溢出到 Y 轴标签区
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(paddingLeft, paddingTop - 6, plotWidth, plotHeight + 12);
+        ctx.clip();
+
+        // 全站统一悬停垂直引导虚线（1px，3px 实 / 3px 空，与卡片延迟曲线及详情页 uPlot 一致）
+        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < visibleCoords.length) {
+          const hoverX = visibleCoords[hoverIdx].x;
+          ctx.strokeStyle = guideColorRef.current;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hoverX, paddingTop);
+          ctx.lineTo(hoverX, baselineY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 区域渐变填充（Fritsch–Carlson 单调三次曲线）
+        const gradient = ctx.createLinearGradient(0, paddingTop, 0, baselineY);
+        gradient.addColorStop(0, gradientTop);
+        gradient.addColorStop(1, gradientBottom);
+
+        ctx.beginPath();
+        traceMonotoneCurve(ctx, coords);
+        ctx.lineTo(coords[coords.length - 1].x, baselineY);
+        ctx.lineTo(coords[0].x, baselineY);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // 平滑无点曲线描边
+        ctx.beginPath();
+        traceMonotoneCurve(ctx, coords);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.75;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 常态不画节点圆点，仅在悬停时绘制与卡片延迟曲线统一的 7px 描边定位点
+        if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < visibleCoords.length) {
+          const pt = visibleCoords[hoverIdx];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = isDark ? "#1e1e21" : "#ffffff";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+      }
+    },
+    [color, gradientBottom, gradientTop, isDark, measureCanvas],
+  );
+
+  // 数据或悬停位置变化时立即重绘（兼容减少动态效果与悬停冻结态的即时响应）
   useEffect(() => {
-    const animId = requestAnimationFrame(draw);
+    const animId = requestAnimationFrame(() => draw(FRAME_INTERVAL_MS));
     return () => cancelAnimationFrame(animId);
+  }, [draw, hoverIndex]);
+
+  // 减少动态效果模式下关闭连续滚动循环，仅在新速率到达时重绘一帧
+  useEffect(() => {
+    if (!prefersReducedMotion()) return;
+    const animId = requestAnimationFrame(() => draw(FRAME_INTERVAL_MS));
+    return () => cancelAnimationFrame(animId);
+  }, [draw, rate]);
+
+  // 持续匀速滚动循环：30fps 节流，不可见 / 切后台 / 悬停 / 减少动态效果时自动停转零耗电
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    let rafId: number | null = null;
+    let lastDrawTime = 0;
+
+    const tick = (ts: number) => {
+      rafId = null;
+      if (!inViewRef.current || document.hidden || frozenNowRef.current !== null) {
+        return;
+      }
+      const elapsed = lastDrawTime === 0 ? FRAME_INTERVAL_MS : ts - lastDrawTime;
+      if (elapsed >= FRAME_INTERVAL_MS) {
+        lastDrawTime = ts;
+        draw(Math.min(elapsed, 200));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      if (rafId !== null) return;
+      if (!inViewRef.current || document.hidden || frozenNowRef.current !== null) return;
+      lastDrawTime = 0;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        start();
+      }
+    };
+
+    let io: IntersectionObserver | null = null;
+    const target = wrapRef.current || canvasRef.current;
+    if (target && typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        (entries) => {
+          inViewRef.current = entries.some((entry) => entry.isIntersecting);
+          if (inViewRef.current) {
+            start();
+          } else {
+            stop();
+          }
+        },
+        { threshold: 0.01 },
+      );
+      io.observe(target);
+    }
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    start();
+
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", handleVisibility);
+      io?.disconnect();
+    };
   }, [draw, hoverIndex]);
 
   // 监听容器与视口尺寸变化，自适应重绘，杜绝任何桌面端与移动端切换时的拉伸形变
@@ -338,13 +522,17 @@ function SingleTrafficCard({
     const target = wrapRef.current || canvasRef.current;
     if (!target) return;
 
+    measureCanvas();
+
     let resizeRafId: number | null = null;
     const handleResize = () => {
+      frozenNowRef.current = null;
       setHoverInfo(null);
       if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
       resizeRafId = requestAnimationFrame(() => {
         resizeRafId = null;
-        draw();
+        measureCanvas();
+        draw(FRAME_INTERVAL_MS);
       });
     };
 
@@ -363,44 +551,53 @@ function SingleTrafficCard({
       if (ro) ro.disconnect();
       window.removeEventListener("resize", handleResize);
     };
-  }, [draw]);
+  }, [draw, measureCanvas]);
 
-  // 处理鼠标悬浮与触屏滑动
+  // 处理鼠标悬浮与触屏滑动（悬停时冻结滚动，方便稳定读数；离开即无缝恢复）
   const handlePointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (frozenNowRef.current === null) {
+      frozenNowRef.current = Date.now();
+    }
     const rect = canvas.getBoundingClientRect();
     const paddingLeft = 50;
     const paddingRight = 14;
     const plotWidth = rect.width - paddingLeft - paddingRight;
-
     if (plotWidth <= 0) return;
 
-    const history = historyRef.current;
-    const points = history.length > 1 ? history : [];
-    if (points.length <= 1) return;
+    const points = visiblePointsRef.current;
+    const coords = lastCoordsRef.current;
+    if (points.length === 0 || coords.length === 0) return;
 
     const x = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, (x - paddingLeft) / plotWidth));
-    const idx = Math.round(ratio * (points.length - 1));
-    const point = points[idx];
-    if (!point) return;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < coords.length; i++) {
+      const dist = Math.abs(coords[i].x - x);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
 
-    const pointX = paddingLeft + (idx / (points.length - 1)) * plotWidth;
-    const coord = lastCoordsRef.current[idx];
-    const pointY = coord ? coord.y : rect.height * 0.5;
+    const point = points[bestIdx];
+    const coord = coords[bestIdx];
+    if (!point || !coord) return;
+
     setHoverInfo({
-      index: idx,
+      index: bestIdx,
       time: point.time,
       rate: point.rate,
-      x: pointX,
-      y: pointY,
+      x: coord.x,
+      y: coord.y,
       width: rect.width,
       height: rect.height,
     });
   };
 
   const handlePointerLeave = () => {
+    frozenNowRef.current = null;
     setHoverInfo(null);
   };
 
@@ -514,6 +711,7 @@ export function OverviewTrafficChart({
           color={isDark ? "#2997ff" : "#0071e3"}
           gradientTop={isDark ? "rgba(41, 151, 255, 0.22)" : "rgba(0, 113, 227, 0.18)"}
           gradientBottom={isDark ? "rgba(41, 151, 255, 0.01)" : "rgba(0, 113, 227, 0.01)"}
+          isDark={isDark}
         />
         <SingleTrafficCard
           title={t("下行网络")}
@@ -523,6 +721,7 @@ export function OverviewTrafficChart({
           textColor={isDark ? "#8381ff" : "#5856d6"}
           gradientTop={isDark ? "rgba(110, 108, 240, 0.22)" : "rgba(88, 86, 214, 0.18)"}
           gradientBottom={isDark ? "rgba(110, 108, 240, 0.01)" : "rgba(88, 86, 214, 0.01)"}
+          isDark={isDark}
         />
       </div>
     </div>

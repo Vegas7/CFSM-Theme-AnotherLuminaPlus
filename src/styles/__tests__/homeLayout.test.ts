@@ -378,5 +378,9 @@ describe("home responsive layout contracts", () => {
       /\.instance-uplot-wrap \.u-hz \.u-cursor-x\s*\{[^}]*width:\s*1px;[\s\S]*var\(--chart-guide-color\)\s*0 3px,[\s\S]*transparent 3px 6px/,
     );
     expect(surfaceCss).toMatch(/\.instance-uplot-wrap \.u-hz \.u-cursor-y\s*\{[^}]*display:\s*none;/);
+    expect(overviewChartSource).toContain("IntersectionObserver");
+    expect(overviewChartSource).toContain("visibilitychange");
+    expect(overviewChartSource).toContain("prefers-reduced-motion: reduce");
+    expect(overviewChartSource).toContain("ctx.clip()");
   });
 });
