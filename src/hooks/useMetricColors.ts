@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { clearCssColorCache } from "@/components/node/CanvasStrip";
+import { clearCssColorCache } from "@/utils/canvasColorCache";
 import { usePublicConfig } from "@/hooks/usePublicConfig";
 import { useLocalThemeSettings } from "@/hooks/useThemeSettings";
 import {

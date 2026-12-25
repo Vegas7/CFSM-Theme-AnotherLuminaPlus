@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { ResponseSchema } from "@/types/cfsm";
 import { fetchWithTimeout } from "@/utils/abort";
 import {
   clearJwtToken,
@@ -35,13 +35,22 @@ export class DatabaseUpgradeRequiredError extends ApiRequestError {
   }
 }
 
-const ErrorBodySchema = z
-  .object({
-    error: z.string().optional(),
-    message: z.string().optional(),
-    code: z.union([z.number(), z.string()]).optional(),
-  })
-  .passthrough();
+interface ErrorBody {
+  error?: string;
+  message?: string;
+  code?: number | string;
+}
+
+function parseErrorBody(raw: unknown): ErrorBody | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  return {
+    error: typeof obj.error === "string" ? obj.error : undefined,
+    message: typeof obj.message === "string" ? obj.message : undefined,
+    code:
+      typeof obj.code === "number" || typeof obj.code === "string" ? obj.code : undefined,
+  };
+}
 
 export interface RequestOptions {
   signal?: AbortSignal;
@@ -76,9 +85,7 @@ function buildHeaders(skipTurnstile = false): Record<string, string> {
 
 async function readErrorBody(resp: Response) {
   try {
-    const parsed = ErrorBodySchema.safeParse(await resp.json());
-    if (!parsed.success) return null;
-    return parsed.data;
+    return parseErrorBody(await resp.json());
   } catch {
     return null;
   }
@@ -166,11 +173,11 @@ export function discardEarlyConfig(): void {
  * 单个后端的 GET 的实际收发：拼地址、发请求、处理非 2xx、校验 schema。
  * `options.skipTurnstileHeaders` 为真时不带任何 Turnstile 头（凭证过期后 /api/config 走 bypass 重试）。
  */
-async function fetchAndParse<S extends z.ZodTypeAny>(
+async function fetchAndParse<T>(
   path: string,
-  schema: S,
+  schema: ResponseSchema<T>,
   options?: RequestOptions,
-): Promise<z.output<S>> {
+): Promise<T> {
   const base = options?.base ?? getPrimaryApiBase();
   const url = `${base}${path}`;
   const resp = await fetchWithTimeout(
@@ -217,11 +224,11 @@ async function fetchAndParse<S extends z.ZodTypeAny>(
  * 单个后端的 GET。成功响应直接是业务对象（没有 `{status,data}` 包装），
  * 失败响应是 `{ error, code }`。
  */
-export async function cfsmGet<S extends z.ZodTypeAny>(
+export async function cfsmGet<T>(
   path: string,
-  schema: S,
+  schema: ResponseSchema<T>,
   options?: RequestOptions,
-): Promise<z.output<S>> {
+): Promise<T> {
   // 消费超前预取的主站 /api/config
   if (
     path === "/api/config" &&
@@ -272,12 +279,12 @@ export async function cfsmGet<S extends z.ZodTypeAny>(
  * 仅登录站长可用）—— 与 GET 共用鉴权头（Bearer JWT + Turnstile），额外带 JSON body。
  * 401 清 JWT、403 清 Turnstile 凭证的处理与 cfsmGet 一致，调用方据 status 提示。
  */
-export async function cfsmPost<S extends z.ZodTypeAny>(
+export async function cfsmPost<T>(
   path: string,
   body: unknown,
-  schema: S,
+  schema: ResponseSchema<T>,
   options?: RequestOptions,
-): Promise<z.output<S>> {
+): Promise<T> {
   const base = options?.base ?? getPrimaryApiBase();
   const url = `${base}${path}`;
   const resp = await fetchWithTimeout(
@@ -336,11 +343,11 @@ export interface MultiBaseResult<T> {
  * 向所有后端并发发起同一个 GET。单站失败不影响其它站，调用方自行决定如何合并
  * 与如何提示（多站部署下部分站点离线属于常态）。
  */
-export async function cfsmGetAll<S extends z.ZodTypeAny>(
+export async function cfsmGetAll<T>(
   path: string,
-  schema: S,
+  schema: ResponseSchema<T>,
   options?: Omit<RequestOptions, "base">,
-): Promise<MultiBaseResult<z.output<S>>[]> {
+): Promise<MultiBaseResult<T>[]> {
   const bases = getApiBases();
 
   // 消费超前预取的各站 /api/servers

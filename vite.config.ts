@@ -160,38 +160,25 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
+            includeDependenciesRecursively: false,
             groups: [
               {
                 name: "react",
                 priority: 30,
-                test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom)[\\/]/,
+                test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
               },
               {
                 name: "query",
                 priority: 25,
-                test: /[\\/]node_modules[\\/]@tanstack[\\/]react-query[\\/]/,
+                test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
               },
-              // uPlot 只有详情页用：不单独分组，让它跟着详情页的懒加载块走。以前分到「charts」组时，
-              // React 的一部分代码也被打进了这个块，首页因此必须先下载整个 uPlot（约 26KB gzip）才能启动。
+              // uPlot 仅详情页使用，留在 Instance 懒加载块；其余跨多页面共享的模块统一收口进单个 shared 块，
+              // 既避免拆出 0.1KB–5KB 零碎文件放大升级后 KV 传播 503 风险，又保持各懒加载页单文件直出。
               {
-                name: "validation",
-                priority: 20,
-                test: /[\\/]node_modules[\\/]zod[\\/]/,
-              },
-              // 合并跨懒加载页面共用的极小 UI 碎片与单个图标（原本会拆出 0.2KB–2KB 的独立文件，
-              // 既增加并发请求，又会在 CFSM 主题升级后的 KV 传播窗口内放大 503 概率）。
-              {
-                name: "ui-shared",
-                priority: 15,
-                test: (id) => {
-                  const normalized = id.replace(/\\/g, "/");
-                  return (
-                    normalized.includes("/node_modules/lucide-react/") ||
-                    normalized.endsWith("/src/components/shell/PageBack.tsx") ||
-                    normalized.endsWith("/src/components/instance/InstancePanel.tsx") ||
-                    normalized.endsWith("/src/components/shell/MetricColorPicker.tsx")
-                  );
-                },
+                name: "shared",
+                priority: 10,
+                minShareCount: 2,
+                test: (id) => !id.replace(/\\/g, "/").includes("/node_modules/uplot"),
               },
             ],
           },

@@ -1,16 +1,13 @@
 import { useSyncExternalStore } from "react";
-import { EN } from "./en";
 
 /**
  * 界面语言（中文 / English）。
  *
- * 文案直接以中文原文作为键：`t("保密")` 在中文下原样返回，在英文下查 `EN` 词典，
+ * 文案直接以中文原文作为键：`t("保密")` 在中文下原样返回，在英文下查按需加载的 `EN` 词典，
  * 查不到就退回中文（开发环境会在控制台提示缺了哪条）。带变量的文案用 `{name}` 占位：
  * `t("{n} 台在线", { n: 3 })`。
  *
- * `t()` 是普通函数，组件和工具函数都能直接调用；切换语言时 App 根节点按语言重新挂载，
- * 所有文案（包括 memo 组件和模块级常量里的中文标签）都会按新语言重新渲染。
- * 后端给的内容（站点名、节点名、标签、地区等）不翻译。
+ * 中文用户首屏零词典体积开销；英文用户在 bootstrap 阶段加载完 `en.ts` 再挂载首帧（零闪烁）。
  */
 
 export type Lang = "zh" | "en";
@@ -35,7 +32,13 @@ function detectLang(): Lang {
 }
 
 let current: Lang = detectLang();
+let englishDict: Record<string, string> | null = null;
+let englishDictPromise: Promise<Record<string, string>> | null = null;
 const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  for (const listener of listeners) listener();
+}
 
 function syncDocumentLang(lang: Lang) {
   if (typeof document === "undefined") return;
@@ -43,6 +46,16 @@ function syncDocumentLang(lang: Lang) {
 }
 
 syncDocumentLang(current);
+
+/** 按需加载英文词典；中文下直接返回，不产生任何网络请求。 */
+export async function ensureLangLoaded(lang: Lang = current): Promise<void> {
+  if (lang !== "en" || englishDict) return;
+  englishDictPromise ??= import("./en").then((mod) => {
+    englishDict = mod.EN;
+    return mod.EN;
+  });
+  await englishDictPromise;
+}
 
 export function getLang(): Lang {
   return current;
@@ -57,7 +70,12 @@ export function setLang(lang: Lang): void {
     // 写不进去也不影响本次会话切换。
   }
   syncDocumentLang(lang);
-  for (const listener of listeners) listener();
+  if (lang === "en" && !englishDict) {
+    void ensureLangLoaded("en").then(() => {
+      if (current === "en") notifyListeners();
+    });
+  }
+  notifyListeners();
 }
 
 function subscribe(listener: () => void) {
@@ -92,7 +110,14 @@ export function t(zh: string, vars?: Vars, context?: string): string {
   if (current === "zh" || !/[　-〿一-鿿＀-￯]/.test(zh)) {
     return fill(zh, vars);
   }
-  const en = (context ? EN[`${context}|${zh}`] : undefined) ?? EN[zh];
+  const dict = englishDict;
+  if (!dict) {
+    void ensureLangLoaded("en").then(() => {
+      if (current === "en") notifyListeners();
+    });
+    return fill(zh, vars);
+  }
+  const en = (context ? dict[`${context}|${zh}`] : undefined) ?? dict[zh];
   if (en === undefined) {
     if (import.meta.env.DEV && !reportedMissing.has(zh)) {
       reportedMissing.add(zh);

@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,7 +17,11 @@ import {
 } from "lucide-react";
 import { StatMetricIcon } from "../ui/StatMetricIcon";
 import { DraggableCostBall } from "@/components/node/DraggableCostBall";
-import { ClusterHeatmap } from "./ClusterHeatmap";
+import { safeLazy } from "@/utils/safeLazy";
+
+const LazyClusterHeatmap = safeLazy(() =>
+  import("./ClusterHeatmap").then((m) => ({ default: m.ClusterHeatmap })),
+);
 import { useAuth } from "@/hooks/useAuth";
 import { getLocalThemeSettings, saveLocalThemeSettings } from "@/services/themeSettingsStore";
 import {
@@ -711,18 +715,20 @@ function HomeOverviewCards({
             /* 矩阵布局：整屏呈现服务器机架方格热力矩阵 */
             <div className="mao-cluster-body-wrap">
               <div className="mao-cluster-pane">
-                <ClusterHeatmap
-                  nodes={visibleNodes}
-                  nameByUuid={nameByUuid}
-                  onlinePct={onlinePct}
-                  onlineNodes={overview.onlineNodes}
-                  offlineNodes={overview.offlineNodes}
-                  totalNodes={overview.totalNodes}
-                  mockFill={matrixMockFill}
-                  bootAnimation={matrixBootAnimation}
-                  bootEffect={matrixBootEffect}
-                  customPattern={matrixCustomPattern}
-                />
+                <Suspense fallback={null}>
+                  <LazyClusterHeatmap
+                    nodes={visibleNodes}
+                    nameByUuid={nameByUuid}
+                    onlinePct={onlinePct}
+                    onlineNodes={overview.onlineNodes}
+                    offlineNodes={overview.offlineNodes}
+                    totalNodes={overview.totalNodes}
+                    mockFill={matrixMockFill}
+                    bootAnimation={matrixBootAnimation}
+                    bootEffect={matrixBootEffect}
+                    customPattern={matrixCustomPattern}
+                  />
+                </Suspense>
               </div>
             </div>
           )}

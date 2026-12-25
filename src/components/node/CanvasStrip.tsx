@@ -7,7 +7,10 @@ import {
   type PointerEvent,
 } from "react";
 import { supportsFineHover } from "@/utils/mediaQuery";
+import { clearCssColorCache, resolveCachedCssVar } from "@/utils/canvasColorCache";
 import { TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
+
+export { clearCssColorCache };
 
 export interface CanvasStripInteraction {
   hoverIndex: number | null;
@@ -109,9 +112,6 @@ function subscribeToVisibility(element: HTMLElement, listener: VisibilityListene
   };
 }
 
-// 缓存 CSS 变量，避免每张卡片每次重绘都触发样式计算。
-const cssColorCache = new Map<string, string>();
-let cssColorCacheKey: string | null = null;
 let colorValidationContext: CanvasRenderingContext2D | null | undefined;
 
 const CANVAS_COLOR_FALLBACKS = {
@@ -174,29 +174,10 @@ function fallbackCanvasColor(varName: string | null): string {
   ] ?? "#000000";
 }
 
-// 自定义配色不改变 appearance，需要显式失效。
-export function clearCssColorCache() {
-  cssColorCache.clear();
-  cssColorCacheKey = null;
-}
-
 function resolveCssColor(color: string): string {
   const varName = extractCssVarName(color);
   if (!varName) return color;
-
-  const appearance = document.documentElement.dataset.appearance ?? "";
-  if (appearance !== cssColorCacheKey) {
-    cssColorCacheKey = appearance;
-    cssColorCache.clear();
-  }
-
-  const cached = cssColorCache.get(varName);
-  if (cached !== undefined) return cached || color;
-
-  const resolved = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-  // 首帧空值不缓存，样式就绪后可重新解析。
-  if (resolved) cssColorCache.set(varName, resolved);
-  return resolved || color;
+  return resolveCachedCssVar(varName, color);
 }
 
 // canvas 的颜色解析器不认 color-mix()/calc()，借 DOM 的 color 属性让 CSS 引擎算成 rgb。

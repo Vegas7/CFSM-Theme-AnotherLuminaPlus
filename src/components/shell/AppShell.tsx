@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Lock, WifiOff, RotateCw, ArrowRight } from "lucide-react";
-import { TurnstileGate } from "./TurnstileGate";
+import { safeLazy } from "@/utils/safeLazy";
 import { RealtimeSessionPrompt } from "./RealtimeSessionPrompt";
 import { SiteThemeSyncNotice } from "./SiteThemeSyncNotice";
 import { Spinner } from "@/components/ui/Spinner";
@@ -12,7 +13,8 @@ import { useSiteMetadata, readStoredSiteMetadata } from "@/hooks/useSiteMetadata
 import { useTurnstileVerificationRequired } from "@/hooks/useTurnstileVerification";
 import { useMetricColorsSync } from "@/hooks/useMetricColors";
 import { useNodeStoreStatus, useRetainNodeStore } from "@/hooks/useNode";
-import { getAdminUrl } from "@/services/cfsm/config";
+import { getAdminUrl, subscribeTurnstileCredentialsCleared } from "@/services/cfsm/config";
+import { invalidateSiteConfigCache } from "@/services/api";
 import { HomeSkeleton } from "./HomeSkeleton";
 import {
   clearSavedHomeScrollY,
@@ -21,11 +23,27 @@ import {
   saveHomeScrollY,
 } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
+
+const LazyTurnstileGate = safeLazy(() =>
+  import("./TurnstileGate").then((m) => ({ default: m.TurnstileGate })),
+);
+
 export function AppShell() {
   useLang();
   useAppearance();
   useSiteMetadata();
   useMetricColorsSync();
+
+  const queryClient = useQueryClient();
+  // 凭证过期后由 http 层通知这里重新拉 config，让 needsVerification 变为 true 时再按需加载 TurnstileGate。
+  useEffect(
+    () =>
+      subscribeTurnstileCredentialsCleared(() => {
+        invalidateSiteConfigCache();
+        void queryClient.invalidateQueries({ queryKey: ["public"] });
+      }),
+    [queryClient],
+  );
 
   const { pathname, search } = useLocation();
   const publicConfig = usePublicConfig();
@@ -162,7 +180,11 @@ export function AppShell() {
 
   return (
     <div className="relative flex min-h-screen min-h-dvh flex-col">
-      <TurnstileGate />
+      {needsVerification && (
+        <Suspense fallback={null}>
+          <LazyTurnstileGate />
+        </Suspense>
+      )}
       {/* Apple LocalNav 磨砂吸顶导航栏 */}
       <header className="mao-top-nav-bar">
         <div className="mx-auto flex h-12 sm:h-13 w-full max-w-430 items-center justify-between px-3 sm:px-5 md:px-6 lg:px-8">

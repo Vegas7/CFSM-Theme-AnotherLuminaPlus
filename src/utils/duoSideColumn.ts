@@ -194,15 +194,25 @@ export function installSideColumnDetection(): void {
     (typeof window.matchMedia === "function" &&
       window.matchMedia("(display-mode: standalone)").matches);
 
-  // env() 只能在 CSS 里取值：用一个隐藏的探针元素把安全区换算成像素。
-  const probe = document.createElement("div");
-  probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText =
-    "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
-    "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
-  document.body.appendChild(probe);
+  // env() 只能在 CSS 里取值：仅在 iOS PWA 或模拟模式下才挂载探针与监听，桌面端和普通 Safari 零开销。
+  const canUseSideColumn = sim.side !== null || (touchIOS && isStandalone);
+  let probe: HTMLDivElement | null = null;
+  const ensureProbe = () => {
+    if (!probe) {
+      probe = document.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText =
+        "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+        "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
+      document.body.appendChild(probe);
+    }
+    return probe;
+  };
   const readInsets = (): SafeAreaInsets => {
-    const cs = getComputedStyle(probe);
+    if (!canUseSideColumn && !probe) {
+      return { top: 0, right: 0, bottom: 0, left: 0 };
+    }
+    const cs = getComputedStyle(ensureProbe());
     return {
       top: parseFloat(cs.paddingTop) || 0,
       right: parseFloat(cs.paddingRight) || 0,
@@ -304,6 +314,11 @@ export function installSideColumnDetection(): void {
     }
   };
 
+  // 桌面端 / Android / 普通浏览器永远不会触发 iPhone Duo 侧栏：保留 collectDebug 供诊断面板按需调用，
+  // 不挂探针 DOM、ResizeObserver、全局事件监听和启动补检定时器。
+  if (!canUseSideColumn) return;
+
+  const probeEl = ensureProbe();
   update();
   window.addEventListener("resize", update);
   window.addEventListener("orientationchange", update);
@@ -313,7 +328,7 @@ export function installSideColumnDetection(): void {
   // 安全区一到位就重新检测；另在加载完成、回到前台以及启动后几秒内补检几次。
   if ("ResizeObserver" in window) {
     try {
-      new ResizeObserver(update).observe(probe, { box: "border-box" });
+      new ResizeObserver(update).observe(probeEl, { box: "border-box" });
     } catch {
       /* 旧 Safari 不支持 box 选项 */
     }

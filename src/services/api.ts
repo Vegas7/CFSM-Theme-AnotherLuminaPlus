@@ -1,7 +1,6 @@
-import { z } from "zod";
 import {
   CfsmServerSchema,
-  HistoryRowSchema,
+  HistoryResponseSchema,
   ServersResponseSchema,
   SiteConfigSchema,
   type CfsmServer,
@@ -12,6 +11,9 @@ import {
   type PingRecordsResponse,
   type PingTaskStats,
   type PublicConfig,
+  type ResponseSchema,
+  type ServersResponse,
+  type SiteConfig,
   type SysConfig,
 } from "@/types/cfsm";
 import { getJwtToken } from "@/services/cfsm/config";
@@ -77,7 +79,7 @@ export function normalizeHistoryHours(hours: number): number {
  * 站点配置
  * ------------------------------------------------------------------ */
 
-let siteConfigPromise: Promise<z.output<typeof SiteConfigSchema>> | null = null;
+let siteConfigPromise: Promise<SiteConfig> | null = null;
 
 export async function getSiteConfig(options?: RequestOptions & { skipCache?: boolean }) {
   if (options?.skipCache || !siteConfigPromise) {
@@ -120,14 +122,38 @@ export function resetRecentThemeOptionsWrite(): void {
   siteConfigPromise = null;
 }
 
+interface ThemeOptionsSaveResult {
+  success: boolean;
+  theme_options: Record<string, unknown>;
+  message: string;
+}
+
 /** `POST /api/theme_options` 的响应体（`{ success, theme_options, message }`）。 */
-const ThemeOptionsSaveSchema = z
-  .object({
-    success: z.boolean().default(true),
-    theme_options: z.record(z.string(), z.unknown()).default({}),
-    message: z.string().catch(""),
-  })
-  .passthrough();
+const ThemeOptionsSaveSchema: ResponseSchema<ThemeOptionsSaveResult> = {
+  safeParse(input) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return { success: false, error: { issues: [{ message: "Expected theme options object" }] } };
+    }
+    const obj = input as Record<string, unknown>;
+    const rawOpts = obj.theme_options;
+    return {
+      success: true,
+      data: {
+        success: typeof obj.success === "boolean" ? obj.success : true,
+        theme_options:
+          rawOpts && typeof rawOpts === "object" && !Array.isArray(rawOpts)
+            ? (rawOpts as Record<string, unknown>)
+            : {},
+        message: typeof obj.message === "string" ? obj.message : "",
+      },
+    };
+  },
+  parse(input) {
+    const result = this.safeParse(input);
+    if (!result.success) throw new Error(result.error.issues[0]?.message ?? "Invalid theme options");
+    return result.data;
+  },
+};
 
 /**
  * 把第三方主题配置写到站点级（后端 `appearance_options.theme_options`）。
@@ -167,7 +193,7 @@ export async function getPublic(options?: RequestOptions): Promise<PublicConfig>
   return result;
 }
 
-function buildPublicConfig(config: z.output<typeof SiteConfigSchema>): PublicConfig {
+function buildPublicConfig(config: SiteConfig): PublicConfig {
   return {
     sitename: config.site_title,
     description: "",
@@ -356,7 +382,7 @@ export async function getServersSnapshot(
 
 /** 上次存下的节点列表（首屏缓存），没有或不可用时返回 null。见 bootCache。 */
 export function getCachedServersSnapshot(): { snapshot: ServersSnapshot; savedAt: number } | null {
-  const cached = readBootServers<z.output<typeof ServersResponseSchema>>();
+  const cached = readBootServers<ServersResponse>();
   if (!cached?.results.length) return null;
   try {
     return { snapshot: buildServersSnapshot(cached.results), savedAt: cached.savedAt };
@@ -366,7 +392,7 @@ export function getCachedServersSnapshot(): { snapshot: ServersSnapshot; savedAt
 }
 
 function buildServersSnapshot(
-  results: Array<{ base: string; data?: z.output<typeof ServersResponseSchema>; error?: unknown }>,
+  results: Array<{ base: string; data?: ServersResponse; error?: unknown }>,
 ): ServersSnapshot {
   const servers: CfsmServer[] = [];
   const baseByServerId = new Map<string, string>();
@@ -450,8 +476,6 @@ export async function getServerDetail(
 /* ------------------------------------------------------------------ *
  * 历史指标
  * ------------------------------------------------------------------ */
-
-const HistoryResponseSchema = z.array(HistoryRowSchema).catch([]);
 
 async function requestHistoryRows(
   serverId: string,

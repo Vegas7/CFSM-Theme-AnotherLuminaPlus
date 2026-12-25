@@ -1,32 +1,80 @@
-import { z } from "zod";
-
 /**
- * 上半部分是 CF-Server-Monitor 后端的原始响应结构（宽松解析，容忍字段缺失/类型漂移），
+ * 上半部分是 CF-Server-Monitor 后端的原始响应结构（轻量纯 TS 宽松解析，容忍字段缺失/类型漂移），
  * 下半部分是主题内部的展示模型。两者之间由 `@/services/cfsm/mappers` 转换。
  */
 
-const looseString = z
-  .union([z.string(), z.number(), z.boolean()])
-  .transform((v) => String(v))
-  .catch("");
-const looseNumber = z
-  .union([z.number(), z.string()])
-  .transform((v) => {
-    if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-    const parsed = Number.parseFloat(v);
-    return Number.isFinite(parsed) ? parsed : 0;
-  })
-  .catch(0);
-const nullableNumber = z
-  .union([z.number(), z.string(), z.null()])
-  .transform((v) => {
-    if (v == null) return null;
-    if (typeof v === "number") return Number.isFinite(v) ? v : null;
-    const parsed = Number.parseFloat(v);
+export type ParseResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: { issues: Array<{ message: string }> } };
+
+export interface ResponseSchema<T> {
+  safeParse(input: unknown): ParseResult<T>;
+  parse(input: unknown): T;
+}
+
+function createSchema<T>(safeParse: (input: unknown) => ParseResult<T>): ResponseSchema<T> {
+  return {
+    safeParse,
+    parse(input: unknown): T {
+      const result = safeParse(input);
+      if (!result.success) {
+        throw new Error(result.error.issues[0]?.message ?? "Invalid payload");
+      }
+      return result.data;
+    },
+  };
+}
+
+function fail<T>(message: string): ParseResult<T> {
+  return { success: false, error: { issues: [{ message }] } };
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function asString(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return fallback;
+}
+
+function asOptionalString(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  return asString(value, "");
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : fallback;
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+  return fallback;
+}
+
+function asOptionalNumber(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  return asNumber(value, 0);
+}
+
+function asNullableNumber(value: unknown): number | null {
+  if (value == null) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value);
     return Number.isFinite(parsed) ? parsed : null;
-  })
-  .nullish()
-  .catch(null);
+  }
+  return null;
+}
+
+function asBool(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return isPlainRecord(value) ? value : {};
+}
 
 /**
  * 官方 ping/loss 字段三态规范：
@@ -34,43 +82,70 @@ const nullableNumber = z
  * - null：本轮探测超时（Timeout）
  * - number（含 0）：有效数据（0% 丢包必须正常显示）
  */
-export const probeMetricValue = z
-  .union([z.number(), z.string(), z.null(), z.literal(false)])
-  .transform((v) => {
-    if (v === false || v === undefined) return false;
-    if (v === null) return null;
-    if (typeof v === "number") return Number.isFinite(v) ? v : null;
-    const parsed = Number.parseFloat(v);
-    return Number.isFinite(parsed) ? parsed : null;
-  })
-  .nullish()
-  .catch(false);
+export type ProbeMetric = number | null | false;
 
-export type ProbeMetric = z.output<typeof probeMetricValue>;
+export function coerceProbeMetric(value: unknown): ProbeMetric {
+  if (value === false || value === undefined) return false;
+  if (value === null) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return false;
+}
+
+export const probeMetricValue: ResponseSchema<ProbeMetric> = createSchema((input) => ({
+  success: true,
+  data: coerceProbeMetric(input),
+}));
 
 /** 磁盘 IO；旧探针或全零时后端不会下发该对象。 */
-export const DiskIoSchema = z
-  .object({
-    read_bps: looseNumber.default(0),
-    write_bps: looseNumber.default(0),
-    read_iops: looseNumber.default(0),
-    write_iops: looseNumber.default(0),
-    await_ms: looseNumber.default(0),
-    util: looseNumber.default(0),
-  })
-  .passthrough();
+export interface DiskIo extends Record<string, unknown> {
+  read_bps: number;
+  write_bps: number;
+  read_iops: number;
+  write_iops: number;
+  await_ms: number;
+  util: number;
+}
 
-export type DiskIo = z.output<typeof DiskIoSchema>;
+function parseDiskIo(raw: unknown): DiskIo | undefined {
+  if (!isPlainRecord(raw)) return undefined;
+  return {
+    ...raw,
+    read_bps: asNumber(raw.read_bps, 0),
+    write_bps: asNumber(raw.write_bps, 0),
+    read_iops: asNumber(raw.read_iops, 0),
+    write_iops: asNumber(raw.write_iops, 0),
+    await_ms: asNumber(raw.await_ms, 0),
+    util: asNumber(raw.util, 0),
+  };
+}
 
-export const GpuEntrySchema = z
-  .object({
-    id: looseString.default(""),
-    name: looseString.default(""),
-    info: nullableNumber,
-  })
-  .passthrough();
+export const DiskIoSchema: ResponseSchema<DiskIo> = createSchema((input) => {
+  const data = parseDiskIo(input);
+  return data ? { success: true, data } : fail("Expected disk IO object");
+});
 
-export type GpuEntry = z.output<typeof GpuEntrySchema>;
+export interface GpuEntry extends Record<string, unknown> {
+  id: string;
+  name: string;
+  info: number | null;
+}
+
+export const GpuEntrySchema: ResponseSchema<GpuEntry> = createSchema((input) => {
+  if (!isPlainRecord(input)) return fail("Expected GPU entry object");
+  return {
+    success: true,
+    data: {
+      ...input,
+      id: asString(input.id, ""),
+      name: asString(input.name, ""),
+      info: asNullableNumber(input.info),
+    },
+  };
+});
 
 /**
  * `/api/servers` 下发的一小时探测窗口中的一个点。
@@ -78,22 +153,49 @@ export type GpuEntry = z.output<typeof GpuEntrySchema>;
  * 固定 30 个槽位、每 2 分钟一个，`ping` 与 `loss` 各一个数组。
  * 线路值三态：false=未配置/未取样；null=超时；number=正常值。
  */
-export const LatencyPointSchema = z
-  .object({
-    ts: looseNumber.default(0),
-    ct: probeMetricValue,
-    cu: probeMetricValue,
-    cm: probeMetricValue,
-    bd: probeMetricValue,
-    // 后端 2.8.5 Beta4 起多出来的四个自定义槽位。老后端不下发，读出来是 undefined → false。
-    node_1: probeMetricValue,
-    node_2: probeMetricValue,
-    node_3: probeMetricValue,
-    node_4: probeMetricValue,
-  })
-  .passthrough();
+export interface LatencyPoint extends Record<string, unknown> {
+  ts: number;
+  ct: ProbeMetric;
+  cu: ProbeMetric;
+  cm: ProbeMetric;
+  bd: ProbeMetric;
+  // 后端 2.8.5 Beta4 起多出来的四个自定义槽位。老后端不下发，读出来是 undefined → false。
+  node_1: ProbeMetric;
+  node_2: ProbeMetric;
+  node_3: ProbeMetric;
+  node_4: ProbeMetric;
+}
 
-export type LatencyPoint = z.output<typeof LatencyPointSchema>;
+function parseLatencyPoint(raw: unknown): LatencyPoint | null {
+  if (!isPlainRecord(raw)) return null;
+  return {
+    ...raw,
+    ts: asNumber(raw.ts, 0),
+    ct: coerceProbeMetric(raw.ct),
+    cu: coerceProbeMetric(raw.cu),
+    cm: coerceProbeMetric(raw.cm),
+    bd: coerceProbeMetric(raw.bd),
+    node_1: coerceProbeMetric(raw.node_1),
+    node_2: coerceProbeMetric(raw.node_2),
+    node_3: coerceProbeMetric(raw.node_3),
+    node_4: coerceProbeMetric(raw.node_4),
+  };
+}
+
+export const LatencyPointSchema: ResponseSchema<LatencyPoint> = createSchema((input) => {
+  const data = parseLatencyPoint(input);
+  return data ? { success: true, data } : fail("Expected latency point object");
+});
+
+function parseLatencyArray(raw: unknown): LatencyPoint[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: LatencyPoint[] = [];
+  for (const item of raw) {
+    const parsed = parseLatencyPoint(item);
+    if (parsed) out.push(parsed);
+  }
+  return out;
+}
 
 /**
  * `/api/servers` 与 `/api/server` 的服务器对象。
@@ -101,260 +203,495 @@ export type LatencyPoint = z.output<typeof LatencyPointSchema>;
  * 单位约定（与后端一致）：`ram_*` / `swap_*` / `disk_*` 为 MiB，网络速率与累计量为字节，
  * `traffic_limit` 为 GB，`boot_time` / `last_updated` 为毫秒时间戳。
  */
-export const CfsmServerSchema = z
-  .object({
-    id: z.union([z.string(), z.number()]).transform((v) => String(v)),
-    name: looseString.default(""),
-    server_group: looseString.default(""),
-    tags: looseString.default(""),
-    price: looseString.default(""),
-    billing_cycle: looseString.default(""),
-    auto_renewal: looseString.default(""),
-    currency: looseString.default(""),
-    expire_date: looseString.default(""),
-    traffic_limit: looseString.default(""),
-    traffic_calc_type: looseString.default(""),
-    reset_day: looseNumber.default(0),
-    report_interval: looseNumber.default(0),
-    is_hidden: looseString.default("0"),
-    sort_order: looseNumber.default(0),
+export interface CfsmServer extends Record<string, unknown> {
+  id: string;
+  name: string;
+  server_group: string;
+  tags: string;
+  price: string;
+  billing_cycle: string;
+  auto_renewal: string;
+  currency: string;
+  expire_date: string;
+  traffic_limit: string;
+  traffic_calc_type: string;
+  reset_day: number;
+  report_interval: number;
+  is_hidden: string;
+  sort_order: number;
 
-    cpu: looseNumber.default(0),
-    load_avg: looseString.default(""),
-    net_in_speed: looseNumber.default(0),
-    net_out_speed: looseNumber.default(0),
-    net_rx: looseNumber.default(0),
-    net_tx: looseNumber.default(0),
-    net_rx_monthly: looseNumber.default(0),
-    net_tx_monthly: looseNumber.default(0),
-    processes: looseNumber.default(0),
-    tcp_conn: looseNumber.default(0),
-    udp_conn: looseNumber.default(0),
+  cpu: number;
+  load_avg: string;
+  net_in_speed: number;
+  net_out_speed: number;
+  net_rx: number;
+  net_tx: number;
+  net_rx_monthly: number;
+  net_tx_monthly: number;
+  processes: number;
+  tcp_conn: number;
+  udp_conn: number;
 
-    ping_ct: probeMetricValue,
-    ping_cu: probeMetricValue,
-    ping_cm: probeMetricValue,
-    ping_bd: probeMetricValue,
-    ping_node_1: probeMetricValue,
-    ping_node_2: probeMetricValue,
-    ping_node_3: probeMetricValue,
-    ping_node_4: probeMetricValue,
-    loss_ct: probeMetricValue,
-    loss_cu: probeMetricValue,
-    loss_cm: probeMetricValue,
-    loss_bd: probeMetricValue,
-    loss_node_1: probeMetricValue,
-    loss_node_2: probeMetricValue,
-    loss_node_3: probeMetricValue,
-    loss_node_4: probeMetricValue,
-    // Workers 2.8.3 Beta2 起下发的一小时探测窗口；旧版本没有这两个字段。
-    ping: z.array(LatencyPointSchema).optional(),
-    loss: z.array(LatencyPointSchema).optional(),
+  ping_ct: ProbeMetric;
+  ping_cu: ProbeMetric;
+  ping_cm: ProbeMetric;
+  ping_bd: ProbeMetric;
+  ping_node_1: ProbeMetric;
+  ping_node_2: ProbeMetric;
+  ping_node_3: ProbeMetric;
+  ping_node_4: ProbeMetric;
+  loss_ct: ProbeMetric;
+  loss_cu: ProbeMetric;
+  loss_cm: ProbeMetric;
+  loss_bd: ProbeMetric;
+  loss_node_1: ProbeMetric;
+  loss_node_2: ProbeMetric;
+  loss_node_3: ProbeMetric;
+  loss_node_4: ProbeMetric;
+  // Workers 2.8.3 Beta2 起下发的一小时探测窗口；旧版本没有这两个字段。
+  ping?: LatencyPoint[];
+  loss?: LatencyPoint[];
 
-    ram_total: looseNumber.default(0),
-    ram_used: looseNumber.default(0),
-    swap_total: looseNumber.default(0),
-    swap_used: looseNumber.default(0),
-    disk_total: looseNumber.default(0),
-    disk_used: looseNumber.default(0),
-    disk: DiskIoSchema.optional(),
+  ram_total: number;
+  ram_used: number;
+  swap_total: number;
+  swap_used: number;
+  disk_total: number;
+  disk_used: number;
+  disk?: DiskIo;
 
-    cpu_cores: looseNumber.default(0),
-    cpu_info: looseString.default(""),
-    gpu_info: z.unknown().optional(),
-    arch: looseString.default(""),
-    os: looseString.default(""),
-    kernel_version: looseString.default(""),
-    region: looseString.default(""),
-    ip_v4: looseString.default("0"),
-    ip_v6: looseString.default("0"),
-    boot_time: looseString.default(""),
-    agent_version: looseString.default(""),
-    last_updated: looseNumber.default(0),
-    timestamp: looseNumber.default(0),
-    is_online: z.boolean().optional(),
-  })
-  .passthrough();
+  cpu_cores: number;
+  cpu_info: string;
+  gpu_info?: unknown;
+  arch: string;
+  os: string;
+  kernel_version: string;
+  region: string;
+  ip_v4: string;
+  ip_v6: string;
+  boot_time: string;
+  agent_version: string;
+  last_updated: number;
+  timestamp: number;
+  is_online?: boolean;
+}
 
-export type CfsmServer = z.output<typeof CfsmServerSchema>;
+function parseCfsmServer(raw: unknown): ParseResult<CfsmServer> {
+  if (!isPlainRecord(raw)) return fail("Expected server object");
+  if (typeof raw.id !== "string" && typeof raw.id !== "number") {
+    return fail("Expected server id");
+  }
+  return {
+    success: true,
+    data: {
+      ...raw,
+      id: String(raw.id),
+      name: asString(raw.name, ""),
+      server_group: asString(raw.server_group, ""),
+      tags: asString(raw.tags, ""),
+      price: asString(raw.price, ""),
+      billing_cycle: asString(raw.billing_cycle, ""),
+      auto_renewal: asString(raw.auto_renewal, ""),
+      currency: asString(raw.currency, ""),
+      expire_date: asString(raw.expire_date, ""),
+      traffic_limit: asString(raw.traffic_limit, ""),
+      traffic_calc_type: asString(raw.traffic_calc_type, ""),
+      reset_day: asNumber(raw.reset_day, 0),
+      report_interval: asNumber(raw.report_interval, 0),
+      is_hidden: asString(raw.is_hidden, "0"),
+      sort_order: asNumber(raw.sort_order, 0),
 
-/** WebSocket / latestReportUpdates 下发的增量样本，字段是 Server 的子集。 */
-export const CfsmServerPatchSchema = CfsmServerSchema.partial().passthrough();
+      cpu: asNumber(raw.cpu, 0),
+      load_avg: asString(raw.load_avg, ""),
+      net_in_speed: asNumber(raw.net_in_speed, 0),
+      net_out_speed: asNumber(raw.net_out_speed, 0),
+      net_rx: asNumber(raw.net_rx, 0),
+      net_tx: asNumber(raw.net_tx, 0),
+      net_rx_monthly: asNumber(raw.net_rx_monthly, 0),
+      net_tx_monthly: asNumber(raw.net_tx_monthly, 0),
+      processes: asNumber(raw.processes, 0),
+      tcp_conn: asNumber(raw.tcp_conn, 0),
+      udp_conn: asNumber(raw.udp_conn, 0),
+
+      ping_ct: coerceProbeMetric(raw.ping_ct),
+      ping_cu: coerceProbeMetric(raw.ping_cu),
+      ping_cm: coerceProbeMetric(raw.ping_cm),
+      ping_bd: coerceProbeMetric(raw.ping_bd),
+      ping_node_1: coerceProbeMetric(raw.ping_node_1),
+      ping_node_2: coerceProbeMetric(raw.ping_node_2),
+      ping_node_3: coerceProbeMetric(raw.ping_node_3),
+      ping_node_4: coerceProbeMetric(raw.ping_node_4),
+      loss_ct: coerceProbeMetric(raw.loss_ct),
+      loss_cu: coerceProbeMetric(raw.loss_cu),
+      loss_cm: coerceProbeMetric(raw.loss_cm),
+      loss_bd: coerceProbeMetric(raw.loss_bd),
+      loss_node_1: coerceProbeMetric(raw.loss_node_1),
+      loss_node_2: coerceProbeMetric(raw.loss_node_2),
+      loss_node_3: coerceProbeMetric(raw.loss_node_3),
+      loss_node_4: coerceProbeMetric(raw.loss_node_4),
+      ping: parseLatencyArray(raw.ping),
+      loss: parseLatencyArray(raw.loss),
+
+      ram_total: asNumber(raw.ram_total, 0),
+      ram_used: asNumber(raw.ram_used, 0),
+      swap_total: asNumber(raw.swap_total, 0),
+      swap_used: asNumber(raw.swap_used, 0),
+      disk_total: asNumber(raw.disk_total, 0),
+      disk_used: asNumber(raw.disk_used, 0),
+      disk: parseDiskIo(raw.disk),
+
+      cpu_cores: asNumber(raw.cpu_cores, 0),
+      cpu_info: asString(raw.cpu_info, ""),
+      gpu_info: raw.gpu_info,
+      arch: asString(raw.arch, ""),
+      os: asString(raw.os, ""),
+      kernel_version: asString(raw.kernel_version, ""),
+      region: asString(raw.region, ""),
+      ip_v4: asString(raw.ip_v4, "0"),
+      ip_v6: asString(raw.ip_v6, "0"),
+      boot_time: asString(raw.boot_time, ""),
+      agent_version: asString(raw.agent_version, ""),
+      last_updated: asNumber(raw.last_updated, 0),
+      timestamp: asNumber(raw.timestamp, 0),
+      is_online: typeof raw.is_online === "boolean" ? raw.is_online : undefined,
+    },
+  };
+}
+
+export const CfsmServerSchema: ResponseSchema<CfsmServer> = createSchema(parseCfsmServer);
 
 export type CfsmServerPatch = Partial<CfsmServer> & Record<string, unknown>;
 
-export const LatestReportUpdateSchema = z
-  .object({
-    serverId: z.union([z.string(), z.number()]).transform((v) => String(v)),
-    reportTs: looseNumber.optional(),
-    reportAgeMs: looseNumber.optional(),
-    samples: z
-      .array(
-        z
-          .object({
-            ts: looseNumber.optional(),
-            data: z.record(z.string(), z.unknown()).optional(),
-            payload: z.record(z.string(), z.unknown()).optional(),
-            metrics: z.record(z.string(), z.unknown()).optional(),
-          })
-          .passthrough(),
-      )
-      .default([]),
-  })
-  .passthrough();
+export interface LatestReportUpdateSample extends Record<string, unknown> {
+  ts?: number;
+  data?: Record<string, unknown>;
+  payload?: Record<string, unknown>;
+  metrics?: Record<string, unknown>;
+}
 
-export type LatestReportUpdate = z.output<typeof LatestReportUpdateSchema>;
+export interface LatestReportUpdate extends Record<string, unknown> {
+  serverId: string;
+  reportTs?: number;
+  reportAgeMs?: number;
+  samples: LatestReportUpdateSample[];
+}
 
-export const SysConfigSchema = z
-  .object({
-    show_price: z.boolean().default(true),
-    show_expire: z.boolean().default(true),
-    show_tf: z.boolean().default(true),
-    show_time: z.boolean().default(true),
-    /**
-     * 后端是否输出首页的**详细** ping/loss（`servers[].ping[]` / `loss[]` 那一小时窗口）。
-     *
-     * 后端 2026-08-23 加的开关。关掉时那两个数组不再下发，只剩每台节点当前的
-     * `ping_ct/cu/cm/bd` 单条值 —— 主题要据此回退，不然三网那三条线没有数据可画、
-     * 开页自检也会把「本来就不下发」误判成「后端数据坏了」而反复弹窗。
-     * 默认 true：老版本后端没有这个字段，而它们是一直输出详细数据的。
-     */
-    show_three_net_details: z.boolean().default(true),
-    long_history_points: looseNumber.optional(),
-    display_mode: looseString.optional(),
-  })
-  .passthrough();
+function parseLatestReportUpdate(raw: unknown): ParseResult<LatestReportUpdate> {
+  if (!isPlainRecord(raw)) return fail("Expected latest report update object");
+  if (typeof raw.serverId !== "string" && typeof raw.serverId !== "number") {
+    return fail("Expected serverId");
+  }
+  const samples: LatestReportUpdateSample[] = [];
+  if (Array.isArray(raw.samples)) {
+    for (const item of raw.samples) {
+      if (!isPlainRecord(item)) continue;
+      samples.push({
+        ...item,
+        ts: asOptionalNumber(item.ts),
+        data: isPlainRecord(item.data) ? item.data : undefined,
+        payload: isPlainRecord(item.payload) ? item.payload : undefined,
+        metrics: isPlainRecord(item.metrics) ? item.metrics : undefined,
+      });
+    }
+  }
+  return {
+    success: true,
+    data: {
+      ...raw,
+      serverId: String(raw.serverId),
+      reportTs: asOptionalNumber(raw.reportTs),
+      reportAgeMs: asOptionalNumber(raw.reportAgeMs),
+      samples,
+    },
+  };
+}
 
-export type SysConfig = z.output<typeof SysConfigSchema>;
+export const LatestReportUpdateSchema: ResponseSchema<LatestReportUpdate> =
+  createSchema(parseLatestReportUpdate);
 
-export const ServersResponseSchema = z
-  .object({
-    servers: z.array(CfsmServerSchema).default([]),
-    latestReportUpdates: z.array(LatestReportUpdateSchema).default([]),
-    stats: z
-      .object({
-        total: looseNumber.default(0),
-        online: looseNumber.default(0),
-        offline: looseNumber.default(0),
-        globalSpeedIn: looseNumber.default(0),
-        globalSpeedOut: looseNumber.default(0),
-        globalNetTx: looseNumber.default(0),
-        globalNetRx: looseNumber.default(0),
-      })
-      .partial()
-      .passthrough()
-      .default({}),
-    regionStats: z.record(z.string(), looseNumber).default({}),
-    sysConfig: SysConfigSchema.default({}),
-  })
-  .passthrough();
+export interface SysConfig extends Record<string, unknown> {
+  show_price: boolean;
+  show_expire: boolean;
+  show_tf: boolean;
+  show_time: boolean;
+  /**
+   * 后端是否输出首页的**详细** ping/loss（`servers[].ping[]` / `loss[]` 那一小时窗口）。
+   * 默认 true：老版本后端没有这个字段，而它们是一直输出详细数据的。
+   */
+  show_three_net_details: boolean;
+  long_history_points?: number;
+  display_mode?: string;
+}
 
-export type ServersResponse = z.output<typeof ServersResponseSchema>;
+function parseSysConfig(raw: unknown): SysConfig {
+  const src = asRecord(raw);
+  return {
+    ...src,
+    show_price: asBool(src.show_price, true),
+    show_expire: asBool(src.show_expire, true),
+    show_tf: asBool(src.show_tf, true),
+    show_time: asBool(src.show_time, true),
+    show_three_net_details: asBool(src.show_three_net_details, true),
+    long_history_points: asOptionalNumber(src.long_history_points),
+    display_mode: asOptionalString(src.display_mode),
+  };
+}
 
-export const SiteConfigSchema = z
-  .object({
-    version: looseString.default(""),
-    last_workers_version: looseString.nullish().transform((v) => v ?? ""),
-    last_agent_version: looseString.nullish().transform((v) => v ?? ""),
-    is_public: z.boolean().default(true),
-    authorization: z.boolean().default(false),
-    turnstile_enabled: z.boolean().default(false),
-    turnstile_login_enabled: z.boolean().default(false),
-    turnstile_site_key: looseString.default(""),
-    site_title: looseString.default(""),
-    background_image: looseString.nullish().transform((v) => v ?? ""),
-    custom_head: looseString.nullish().transform((v) => v ?? ""),
-    custom_body: looseString.nullish().transform((v) => v ?? ""),
-    default_language: looseString.nullish().transform((v) => v ?? ""),
-    display_mode: looseString.default(""),
-    /** 后台「外观设置 → 默认外观」：auto / dark / light。主题设置没写默认外观时拿它垫底。 */
-    preferred_theme: looseString.default(""),
-    theme_options: z.record(z.string(), z.unknown()).default({}),
-    verified: z.boolean().default(false),
-    turnstile_verified: looseString.nullish().transform((v) => v ?? ""),
-    long_history_points: looseNumber.default(120),
-    /**
-     * 单次前端实时连接的时长上限（分钟，0 = 不限；后端 2026-08-20 加的站点设置）。后端只下发不执行：
-     * 到点断开、问用户要不要继续都靠前端，见 wsStore 的 setRealtimeSessionLimitMinutes。
-     */
-    frontend_ws_timeout_minutes: looseNumber.default(0),
-    /**
-     * 站长在后台给四条线路起的名字（后端后加的字段）。缺席 / 空串就用主题的默认名
-     * （电信 / 联通 / 移动 / BD），见 mappers 的 `resolveCarrierNames` —— 老后端不下发这几个
-     * 字段，默认名必须原样保留，否则存量站点的线路名会集体变空。
-     */
-    custom_ct_name: looseString.nullish().transform((v) => v ?? ""),
-    custom_cu_name: looseString.nullish().transform((v) => v ?? ""),
-    custom_cm_name: looseString.nullish().transform((v) => v ?? ""),
-    custom_bd_name: looseString.nullish().transform((v) => v ?? ""),
-    // 后端 2.8.5 Beta4 起多出来的四条自定义线路，名字键名和前四条不是一个风格。
-    node_1_name: looseString.nullish().transform((v) => v ?? ""),
-    node_2_name: looseString.nullish().transform((v) => v ?? ""),
-    node_3_name: looseString.nullish().transform((v) => v ?? ""),
-    node_4_name: looseString.nullish().transform((v) => v ?? ""),
-    /**
-     * 后端下发的首页延迟窗口口径：`points`=柱子格数、`hours`=窗口跨度（小时）。
-     * 后端后加的字段，老后端 / 还没上线时缺席 —— 前端据 `hours` 定跨度，缺席就回退到
-     * 「从数据时间戳自推」（见 usePingOverview 的 buildPingBuckets）。`points` 暂不驱动格数。
-     */
-    latency_window: z
-      .object({
-        points: looseNumber.optional(),
-        hours: looseNumber.optional(),
-      })
-      .passthrough()
-      .optional(),
-  })
-  .passthrough();
+export const SysConfigSchema: ResponseSchema<SysConfig> = createSchema((input) => {
+  if (!isPlainRecord(input)) return fail("Expected sysConfig object");
+  return { success: true, data: parseSysConfig(input) };
+});
 
-export type SiteConfig = z.output<typeof SiteConfigSchema>;
+export interface ServersResponse extends Record<string, unknown> {
+  servers: CfsmServer[];
+  latestReportUpdates: LatestReportUpdate[];
+  stats: Partial<{
+    total: number;
+    online: number;
+    offline: number;
+    globalSpeedIn: number;
+    globalSpeedOut: number;
+    globalNetTx: number;
+    globalNetRx: number;
+  }> &
+    Record<string, unknown>;
+  regionStats: Record<string, number>;
+  sysConfig: SysConfig;
+}
+
+export const ServersResponseSchema: ResponseSchema<ServersResponse> = createSchema((input) => {
+  if (!isPlainRecord(input)) return fail("Expected servers response object");
+  const servers: CfsmServer[] = [];
+  if (Array.isArray(input.servers)) {
+    for (const item of input.servers) {
+      const parsed = parseCfsmServer(item);
+      if (!parsed.success) return parsed;
+      servers.push(parsed.data);
+    }
+  }
+  const latestReportUpdates: LatestReportUpdate[] = [];
+  if (Array.isArray(input.latestReportUpdates)) {
+    for (const item of input.latestReportUpdates) {
+      const parsed = parseLatestReportUpdate(item);
+      if (parsed.success) latestReportUpdates.push(parsed.data);
+    }
+  }
+  const rawStats = asRecord(input.stats);
+  const stats: ServersResponse["stats"] = { ...rawStats };
+  for (const key of [
+    "total",
+    "online",
+    "offline",
+    "globalSpeedIn",
+    "globalSpeedOut",
+    "globalNetTx",
+    "globalNetRx",
+  ] as const) {
+    if (key in rawStats) stats[key] = asNumber(rawStats[key], 0);
+  }
+  const regionStats: Record<string, number> = {};
+  if (isPlainRecord(input.regionStats)) {
+    for (const [k, v] of Object.entries(input.regionStats)) {
+      regionStats[k] = asNumber(v, 0);
+    }
+  }
+  return {
+    success: true,
+    data: {
+      ...input,
+      servers,
+      latestReportUpdates,
+      stats,
+      regionStats,
+      sysConfig: parseSysConfig(input.sysConfig),
+    },
+  };
+});
+
+export interface SiteConfig extends Record<string, unknown> {
+  version: string;
+  last_workers_version: string;
+  last_agent_version: string;
+  is_public: boolean;
+  authorization: boolean;
+  turnstile_enabled: boolean;
+  turnstile_login_enabled: boolean;
+  turnstile_site_key: string;
+  site_title: string;
+  background_image: string;
+  custom_head: string;
+  custom_body: string;
+  default_language: string;
+  display_mode: string;
+  preferred_theme: string;
+  theme_options: Record<string, unknown>;
+  verified: boolean;
+  turnstile_verified: string;
+  long_history_points: number;
+  frontend_ws_timeout_minutes: number;
+  custom_ct_name: string;
+  custom_cu_name: string;
+  custom_cm_name: string;
+  custom_bd_name: string;
+  node_1_name: string;
+  node_2_name: string;
+  node_3_name: string;
+  node_4_name: string;
+  latency_window?: {
+    points?: number;
+    hours?: number;
+  } & Record<string, unknown>;
+}
+
+export const SiteConfigSchema: ResponseSchema<SiteConfig> = createSchema((input) => {
+  if (!isPlainRecord(input)) return fail("Expected site config object");
+  const rawWindow = isPlainRecord(input.latency_window) ? input.latency_window : undefined;
+  return {
+    success: true,
+    data: {
+      ...input,
+      version: asString(input.version, ""),
+      last_workers_version: asString(input.last_workers_version, ""),
+      last_agent_version: asString(input.last_agent_version, ""),
+      is_public: asBool(input.is_public, true),
+      authorization: asBool(input.authorization, false),
+      turnstile_enabled: asBool(input.turnstile_enabled, false),
+      turnstile_login_enabled: asBool(input.turnstile_login_enabled, false),
+      turnstile_site_key: asString(input.turnstile_site_key, ""),
+      site_title: asString(input.site_title, ""),
+      background_image: asString(input.background_image, ""),
+      custom_head: asString(input.custom_head, ""),
+      custom_body: asString(input.custom_body, ""),
+      default_language: asString(input.default_language, ""),
+      display_mode: asString(input.display_mode, ""),
+      preferred_theme: asString(input.preferred_theme, ""),
+      theme_options: asRecord(input.theme_options),
+      verified: asBool(input.verified, false),
+      turnstile_verified: asString(input.turnstile_verified, ""),
+      long_history_points: asNumber(input.long_history_points, 120),
+      frontend_ws_timeout_minutes: asNumber(input.frontend_ws_timeout_minutes, 0),
+      custom_ct_name: asString(input.custom_ct_name, ""),
+      custom_cu_name: asString(input.custom_cu_name, ""),
+      custom_cm_name: asString(input.custom_cm_name, ""),
+      custom_bd_name: asString(input.custom_bd_name, ""),
+      node_1_name: asString(input.node_1_name, ""),
+      node_2_name: asString(input.node_2_name, ""),
+      node_3_name: asString(input.node_3_name, ""),
+      node_4_name: asString(input.node_4_name, ""),
+      latency_window: rawWindow
+        ? {
+            ...rawWindow,
+            points: asOptionalNumber(rawWindow.points),
+            hours: asOptionalNumber(rawWindow.hours),
+          }
+        : undefined,
+    },
+  };
+});
 
 /** `/api/history/all` 的一行；字段随后端列定义，缺失时按 0 处理。 */
-export const HistoryRowSchema = z
-  .object({
-    timestamp: looseNumber.default(0),
-    cpu: looseNumber.default(0),
-    gpu_info: z.unknown().optional(),
-    ram_total: looseNumber.default(0),
-    ram_used: looseNumber.default(0),
-    swap_total: looseNumber.default(0),
-    swap_used: looseNumber.default(0),
-    disk_total: looseNumber.default(0),
-    disk_used: looseNumber.default(0),
-    disk: DiskIoSchema.optional(),
-    disk_read_bps: looseNumber.optional(),
-    disk_write_bps: looseNumber.optional(),
-    disk_read_iops: looseNumber.optional(),
-    disk_write_iops: looseNumber.optional(),
-    disk_await_ms: looseNumber.optional(),
-    disk_util: looseNumber.optional(),
-    processes: looseNumber.default(0),
-    net_in_speed: looseNumber.default(0),
-    net_out_speed: looseNumber.default(0),
-    tcp_conn: looseNumber.default(0),
-    udp_conn: looseNumber.default(0),
-    ping_ct: probeMetricValue,
-    ping_cu: probeMetricValue,
-    ping_cm: probeMetricValue,
-    ping_bd: probeMetricValue,
-    ping_node_1: probeMetricValue,
-    ping_node_2: probeMetricValue,
-    ping_node_3: probeMetricValue,
-    ping_node_4: probeMetricValue,
-    loss_ct: probeMetricValue,
-    loss_cu: probeMetricValue,
-    loss_cm: probeMetricValue,
-    loss_bd: probeMetricValue,
-    loss_node_1: probeMetricValue,
-    loss_node_2: probeMetricValue,
-    loss_node_3: probeMetricValue,
-    loss_node_4: probeMetricValue,
-    load_avg: looseString.default(""),
-    kernel_version: looseString.default(""),
-  })
-  .passthrough();
+export interface HistoryRow extends Record<string, unknown> {
+  timestamp: number;
+  cpu: number;
+  gpu_info?: unknown;
+  ram_total: number;
+  ram_used: number;
+  swap_total: number;
+  swap_used: number;
+  disk_total: number;
+  disk_used: number;
+  disk?: DiskIo;
+  disk_read_bps?: number;
+  disk_write_bps?: number;
+  disk_read_iops?: number;
+  disk_write_iops?: number;
+  disk_await_ms?: number;
+  disk_util?: number;
+  processes: number;
+  net_in_speed: number;
+  net_out_speed: number;
+  tcp_conn: number;
+  udp_conn: number;
+  ping_ct: ProbeMetric;
+  ping_cu: ProbeMetric;
+  ping_cm: ProbeMetric;
+  ping_bd: ProbeMetric;
+  ping_node_1: ProbeMetric;
+  ping_node_2: ProbeMetric;
+  ping_node_3: ProbeMetric;
+  ping_node_4: ProbeMetric;
+  loss_ct: ProbeMetric;
+  loss_cu: ProbeMetric;
+  loss_cm: ProbeMetric;
+  loss_bd: ProbeMetric;
+  loss_node_1: ProbeMetric;
+  loss_node_2: ProbeMetric;
+  loss_node_3: ProbeMetric;
+  loss_node_4: ProbeMetric;
+  load_avg: string;
+  kernel_version: string;
+}
 
-export type HistoryRow = z.output<typeof HistoryRowSchema>;
+function parseHistoryRow(raw: unknown): HistoryRow | null {
+  if (!isPlainRecord(raw)) return null;
+  return {
+    ...raw,
+    timestamp: asNumber(raw.timestamp, 0),
+    cpu: asNumber(raw.cpu, 0),
+    gpu_info: raw.gpu_info,
+    ram_total: asNumber(raw.ram_total, 0),
+    ram_used: asNumber(raw.ram_used, 0),
+    swap_total: asNumber(raw.swap_total, 0),
+    swap_used: asNumber(raw.swap_used, 0),
+    disk_total: asNumber(raw.disk_total, 0),
+    disk_used: asNumber(raw.disk_used, 0),
+    disk: parseDiskIo(raw.disk),
+    disk_read_bps: asOptionalNumber(raw.disk_read_bps),
+    disk_write_bps: asOptionalNumber(raw.disk_write_bps),
+    disk_read_iops: asOptionalNumber(raw.disk_read_iops),
+    disk_write_iops: asOptionalNumber(raw.disk_write_iops),
+    disk_await_ms: asOptionalNumber(raw.disk_await_ms),
+    disk_util: asOptionalNumber(raw.disk_util),
+    processes: asNumber(raw.processes, 0),
+    net_in_speed: asNumber(raw.net_in_speed, 0),
+    net_out_speed: asNumber(raw.net_out_speed, 0),
+    tcp_conn: asNumber(raw.tcp_conn, 0),
+    udp_conn: asNumber(raw.udp_conn, 0),
+    ping_ct: coerceProbeMetric(raw.ping_ct),
+    ping_cu: coerceProbeMetric(raw.ping_cu),
+    ping_cm: coerceProbeMetric(raw.ping_cm),
+    ping_bd: coerceProbeMetric(raw.ping_bd),
+    ping_node_1: coerceProbeMetric(raw.ping_node_1),
+    ping_node_2: coerceProbeMetric(raw.ping_node_2),
+    ping_node_3: coerceProbeMetric(raw.ping_node_3),
+    ping_node_4: coerceProbeMetric(raw.ping_node_4),
+    loss_ct: coerceProbeMetric(raw.loss_ct),
+    loss_cu: coerceProbeMetric(raw.loss_cu),
+    loss_cm: coerceProbeMetric(raw.loss_cm),
+    loss_bd: coerceProbeMetric(raw.loss_bd),
+    loss_node_1: coerceProbeMetric(raw.loss_node_1),
+    loss_node_2: coerceProbeMetric(raw.loss_node_2),
+    loss_node_3: coerceProbeMetric(raw.loss_node_3),
+    loss_node_4: coerceProbeMetric(raw.loss_node_4),
+    load_avg: asString(raw.load_avg, ""),
+    kernel_version: asString(raw.kernel_version, ""),
+  };
+}
+
+export const HistoryRowSchema: ResponseSchema<HistoryRow> = createSchema((input) => {
+  const data = parseHistoryRow(input);
+  return data ? { success: true, data } : fail("Expected history row object");
+});
+
+export const HistoryResponseSchema: ResponseSchema<HistoryRow[]> = createSchema((input) => {
+  if (!Array.isArray(input)) return { success: true, data: [] };
+  const rows: HistoryRow[] = [];
+  for (const item of input) {
+    const parsed = parseHistoryRow(item);
+    if (parsed) rows.push(parsed);
+  }
+  return { success: true, data: rows };
+});
 
 /* ------------------------------------------------------------------ *
  * 展示模型

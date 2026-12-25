@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/inter";
 import "./styles/index.css";
 import { App } from "./App";
+import { ensureLangLoaded } from "./i18n";
 import { installSideColumnDetection } from "./utils/duoSideColumn";
 
 const rootEl = document.getElementById("root");
@@ -18,6 +18,7 @@ async function bootstrap() {
     installDevMockApi();
   }
 
+  await ensureLangLoaded();
   installSideColumnDetection();
 
   createRoot(root).render(

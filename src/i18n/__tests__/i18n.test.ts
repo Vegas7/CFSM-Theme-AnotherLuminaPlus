@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { EN } from "../en";
-import { getLang, setLang, t } from "..";
+import { ensureLangLoaded, getLang, setLang, t } from "..";
 
 const SRC_DIR = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -28,7 +28,8 @@ describe("i18n", () => {
     expect(t("{n} 台在线服务器", { n: 3 })).toBe("3 台在线服务器");
   });
 
-  it("translates to English and falls back to the Chinese key", () => {
+  it("translates to English and falls back to the Chinese key", async () => {
+    await ensureLangLoaded("en");
     setLang("en");
     expect(t("保密")).toBe("Private");
     expect(t("{n} 台在线服务器", { n: 3 })).toBe("3 servers online");
