@@ -3,7 +3,7 @@ import { usePublicConfig } from "@/hooks/usePublicConfig";
 
 export const SITENAME_STORAGE_KEY = "cfsmtheme:sitename";
 export const DESCRIPTION_STORAGE_KEY = "cfsmtheme:description";
-export const FALLBACK_TITLE = "CFSM-Theme-SAO";
+export const FALLBACK_TITLE = "AnotherLuminaPlus";
 export const FALLBACK_DESCRIPTION = "A CFSM monitor theme.";
 
 export function updateMeta(selector: string, attr: "content", value: string) {

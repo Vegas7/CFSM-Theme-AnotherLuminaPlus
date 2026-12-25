@@ -2,15 +2,6 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import type uPlot from "uplot";
 import { t } from "@/i18n";
 
-// 共享的 Apple HIG 图表色板：与首页 Apple 蓝 / 靛蓝 / 天青体系一致，并区分亮暗模式亮度。
-export const CHART_PALETTE = {
-  cpu: "#0071e3",
-  memory: "#5856d6",
-  disk: "#00a2d4",
-  success: "#5856d6",
-  warning: "#f56300",
-} as const;
-
 export function getChartPalette(isDark: boolean) {
   return isDark
     ? {
@@ -103,8 +94,6 @@ const TIME_RANGE_OPTIONS: TimeRangeOption[] = [
   { label: "7 天", value: 168 },
 ];
 
-const PING_TIME_RANGE_OPTIONS: TimeRangeOption[] = [...TIME_RANGE_OPTIONS];
-
 function formatRangeLabel(hours: number) {
   if (hours % 24 === 0) {
     const days = hours / 24;
@@ -147,10 +136,10 @@ export function buildLoadTimeRangeOptions(maxHours: number | null | undefined) {
 
 export function buildPingTimeRangeOptions(maxHours: number | null | undefined) {
   if (!Number.isFinite(maxHours) || !maxHours || maxHours <= 0) {
-    return [...PING_TIME_RANGE_OPTIONS];
+    return [...TIME_RANGE_OPTIONS];
   }
   const safeMaxHours = Math.floor(maxHours);
-  return PING_TIME_RANGE_OPTIONS.filter((option) => option.value <= safeMaxHours);
+  return TIME_RANGE_OPTIONS.filter((option) => option.value <= safeMaxHours);
 }
 
 const GRID_CHART_DEFAULT = { w: 320, h: 132 };

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { PingOverviewBucket } from "@/types/cfsm";
 import {
   formatCompactBillingCycle,
-  formatCompactExpire,
   formatCompactExpireParts,
   healthBarInteractionModel,
   healthBarSlotModel,
@@ -103,17 +102,7 @@ describe("healthBarSlotModel", () => {
   });
 });
 
-describe("formatCompactExpire", () => {
-  it("shows 永久 when no expiry date is set", () => {
-    // 之前显示 "余 --",看不出是"没填"还是"算不出来"。
-    expect(formatCompactExpire({ value: "—", unit: "" })).toBe("永久");
-  });
-
-  it("keeps the remaining-days form otherwise", () => {
-    expect(formatCompactExpire({ value: "12", unit: "天" })).toBe("余 12天");
-    expect(formatCompactExpire({ value: "长期", unit: "" })).toBe("长期");
-  });
-
+describe("formatCompactExpireParts", () => {
   it("splits expire, byte total, and renewal price into value + muted unit parts", () => {
     expect(formatCompactExpireParts({ value: "27", unit: "天" })).toEqual({
       prefix: "余 ",
@@ -121,6 +110,7 @@ describe("formatCompactExpire", () => {
       unit: "天",
     });
     expect(formatCompactExpireParts({ value: "—", unit: "" })).toEqual({ value: "永久" });
+    expect(formatCompactExpireParts({ value: "长期", unit: "" })).toEqual({ value: "长期" });
     expect(formatBytesParts(60.9 * 1024 * 1024 * 1024)).toEqual({ value: "60.9", unit: "GB" });
     expect(splitRenewalPriceParts("$4.49/mo")).toEqual({ value: "$4.49", unit: "/mo" });
     expect(splitRenewalPriceParts("免费")).toEqual({ value: "免费" });

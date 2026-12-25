@@ -17,7 +17,6 @@ import {
 import { getJwtToken } from "@/services/cfsm/config";
 import { readBootServers, saveBootConfig, saveBootServers } from "@/services/bootCache";
 import {
-  ApiRequestError,
   cfsmGet,
   cfsmGetAll,
   cfsmPost,
@@ -35,7 +34,6 @@ import {
 } from "@/services/cfsm/mappers";
 import { seedMeasuredHistory } from "@/services/pingLiveStore";
 import { resolvePreferredAppearance } from "@/utils/themeSettings";
-import { t } from "@/i18n";
 
 export { ApiRequestError, DatabaseUpgradeRequiredError } from "@/services/cfsm/http";
 
@@ -44,13 +42,6 @@ export const HISTORY_HOURS_OPTIONS = [0.167, 0.5, 1, 6, 12, 24, 48, 96, 168] as 
 
 /** 未登录用户查询超过 24 小时会被拒绝。 */
 export const ANONYMOUS_MAX_HISTORY_HOURS = 24;
-
-const degradeWarned = new Set<string>();
-export function warnDegradedOnce(key: string, message: string) {
-  if (degradeWarned.has(key)) return;
-  degradeWarned.add(key);
-  console.warn(`[LuminaPlus] ${message}`);
-}
 
 /** serverId → 拥有它的后端地址。多站部署时详情/历史必须打到正确的站点。 */
 const serverBaseIndex = new Map<string, string>();
@@ -662,15 +653,4 @@ function percentile(sortedValues: number[], fraction: number): number | null {
     Math.max(0, Math.round(fraction * (sortedValues.length - 1))),
   );
   return sortedValues[index] ?? null;
-}
-
-/** 兼容旧调用点：主题设置改为本地保存，不再写回后端。 */
-export function saveThemeSettings(): Promise<void> {
-  return Promise.reject(
-    new ApiRequestError(
-      t("第三方主题不能写入后端设置，请在 /admin#/admin 中修改"),
-      403,
-      "/admin#/admin",
-    ),
-  );
 }

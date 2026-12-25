@@ -17,12 +17,6 @@ export function formatCompactPercent(value: number) {
   return `${trimFixed(value, 1)}%`;
 }
 
-/** 卡片到期文案:"余 X天";没填到期日期按「永久」显示。 */
-export function formatCompactExpire({ value, unit }: { value: string; unit: string }) {
-  if (value === "—") return t("永久");
-  return unit ? t("余 {value}", { value: `${value}${unit}` }) : value;
-}
-
 const COMPACT_EXPIRE_MARKER = "\0";
 
 /** 把到期文案拆分成前缀/主数值/单位后缀（中文 "余 " + "27" + "天"，英文 "27" + "d left"）。 */
@@ -69,13 +63,6 @@ export function formatCompactBillingCycle(
     default:
       return t("年付");
   }
-}
-
-/** 非法或非正时长返回空串。 */
-export function formatCompactUptime(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "";
-  const uptime = formatUptimeDays(seconds);
-  return t("在线：{value}", { value: `${uptime.value}${uptime.unit}` });
 }
 
 /** 拆分成前缀标签 + 数值 + 单位，方便标签与单位用中性灰、数值用高对比主色。 */

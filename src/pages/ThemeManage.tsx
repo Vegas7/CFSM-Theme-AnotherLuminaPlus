@@ -365,7 +365,6 @@ function pickManagedThemeSettings(settings: ResolvedThemeSettings) {
     enableHomepageMultiPing: settings.enableHomepageMultiPing,
     homepageMultiPingTaskIds: settings.homepageMultiPingTaskIds,
     homepagePingStyle: settings.homepagePingStyle,
-    fakePingForUnbound: settings.fakePingForUnbound,
     pingLatencyColorMode: settings.pingLatencyColorMode,
     pingLatencySmartCeiling: normalizePingLatencySmartCeiling(settings.pingLatencySmartCeiling),
     pingLatencyThresholds: normalizePingLatencyThresholds(settings.pingLatencyThresholds),
@@ -2586,16 +2585,6 @@ export function ThemeManage() {
                           ))}
                         </SettingSelect>
                         <span className="setting-hint">{t("未单独指派线路的服务器均显示此线路数据。")}</span>
-                      </div>
-
-                      <div className="setting-inset-group">
-                        <ToggleRow
-                          field="fakePingForUnbound"
-                          title={t("平滑占位")}
-                          desc={t("无探测数据时显示平滑占位，保持视觉整齐。")}
-                          checked={draft.fakePingForUnbound}
-                          onPatch={patch}
-                        />
                       </div>
 
                       <div className="flex flex-col gap-3">

@@ -101,12 +101,6 @@ export interface PaletteDraft {
   darkDepth: number;
 }
 
-function toInputHex(value: string): string {
-  let v = value.trim().toLowerCase();
-  if (/^#[0-9a-f]{3}$/.test(v)) v = "#" + [...v.slice(1)].map((c) => c + c).join("");
-  return HEX.test(v) ? v : "#888888";
-}
-
 /** 从后端 theme_settings 解析出已保存的指标配色（校验 hex 与已知 key）。 */
 function readMetricColorsFromSettings(
   settings: Record<string, unknown> | undefined,
@@ -281,14 +275,6 @@ export function useOverriddenMetricColors(): ReadonlySet<MetricColorKey> {
     () => appliedOverrides,
     () => appliedOverrides,
   );
-}
-
-/** 读取每个指标当前生效的 hex（含默认 token），供取色器显示初值。 */
-export function readEffectiveColors(): Record<MetricColorKey, string> {
-  const styles = getComputedStyle(document.documentElement);
-  const out = {} as Record<MetricColorKey, string>;
-  for (const { key, cssVar } of METRIC_COLOR_META) out[key] = toInputHex(styles.getPropertyValue(cssVar));
-  return out;
 }
 
 /** 全局：把后端保存的配色应用到所有访客（在 AppShell 挂载一次）。 */

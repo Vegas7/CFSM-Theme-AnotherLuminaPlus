@@ -893,18 +893,6 @@ const WS_DEBUG =
 let wsDebugCommits = 0;
 let wsDebugLastCommitAt = 0;
 
-/** 供控制台随时读取当前节奏，配合 `?wsdebug=1` 使用。 */
-export function getWsPlaybackStats() {
-  const nodes: Record<string, { 出帧间隔: number; 待放: number }> = {};
-  for (const [serverId, pending] of wsPendingByServer) {
-    nodes[serverId.slice(0, 8)] = {
-      出帧间隔: Math.round(resolveWsNodeIntervalMs(pending.arrivals)),
-      待放: pending.queue.length,
-    };
-  }
-  return { serverCount: state.order.length, commits: wsDebugCommits, nodes };
-}
-
 /**
  * 某节点的出帧间隔 = 它**平均多久到一帧**（用最近若干帧的到达时刻实测）。
  *
@@ -1565,11 +1553,6 @@ export function getNodeMetaSnapshot(uuid: string): NodeInfo | undefined {
 
 export function getNodeMetricsSnapshot(uuid: string): NodeMetrics | undefined {
   return state.metricsByUuid[uuid];
-}
-
-/** 原始服务器对象，供需要后端原字段的页面（如详情页）使用。 */
-export function getRawServerSnapshot(uuid: string): CfsmServer | undefined {
-  return state.rawByUuid[uuid];
 }
 
 export function getNodeTrafficTrendSnapshot(uuid: string): {

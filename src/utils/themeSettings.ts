@@ -191,8 +191,6 @@ export const STATUS_BAR_PRESETS: readonly StatusBarPreset[] = [
   },
 ] as const;
 
-export const TRAFFIC_SPECTRUM_PRESETS: readonly StatusBarPreset[] = STATUS_BAR_PRESETS;
-
 export interface ResolvedThemeSettings {
   defaultAppearance: Appearance;
   desktopNodeViewMode: NodeViewMode;
@@ -212,7 +210,6 @@ export interface ResolvedThemeSettings {
   /** 首页延迟的图形：点阵或曲线（见 HomepagePingStyle）。 */
   homepagePingStyle: HomepagePingStyle;
   homepagePingLineOverrides: PingLineOverridesByNode;
-  fakePingForUnbound: boolean;
   pingLatencyColorMode: PingLatencyColorMode;
   pingLatencySmartCeiling: number;
   pingLatencyThresholds: PingLatencyThresholds;
@@ -284,7 +281,6 @@ export const DEFAULT_THEME_SETTINGS: ResolvedThemeSettings = {
   homepageMultiPingTaskIds: [...DEFAULT_HOMEPAGE_MULTI_PING_TASK_IDS],
   homepagePingStyle: "line",
   homepagePingLineOverrides: EMPTY_PING_LINE_OVERRIDES_BY_NODE,
-  fakePingForUnbound: false,
   pingLatencyColorMode: "smart",
   pingLatencySmartCeiling: DEFAULT_PING_LATENCY_SMART_CEILING,
   pingLatencyThresholds: DEFAULT_PING_LATENCY_THRESHOLDS,
@@ -699,7 +695,6 @@ export function normalizeThemeSettings(
     homepageMultiPingTaskIds,
     homepagePingStyle: settings?.homepagePingStyle === "bars" ? "bars" : "line",
     homepagePingLineOverrides: normalizePingLineOverridesByNode(settings?.homepagePingLineOverrides),
-    fakePingForUnbound: settings?.fakePingForUnbound === true,
     pingLatencyColorMode,
     pingLatencySmartCeiling,
     pingLatencyThresholds: normalizePingLatencyThresholds(settings?.pingLatencyThresholds),

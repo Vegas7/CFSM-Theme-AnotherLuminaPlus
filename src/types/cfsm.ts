@@ -555,7 +555,6 @@ export interface ThemeSettings {
   homepagePingStyle?: HomepagePingStyle;
   /** 站长在卡片上换好、「保存到后端」写上来的逐节点换线：`{ uuid: { 行号: 线路 id } }`。 */
   homepagePingLineOverrides?: Record<string, Record<string, number>>;
-    fakePingForUnbound?: boolean;
   pingLatencyColorMode?: PingLatencyColorMode;
   pingLatencySmartCeiling?: number;
   pingLatencyThresholds?: Partial<PingLatencyThresholds>;

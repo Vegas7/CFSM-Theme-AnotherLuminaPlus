@@ -73,10 +73,6 @@ export function getPrimaryApiBase(): string {
   return getApiBases()[0] ?? stripTrailingSlash(window.location.origin);
 }
 
-export function hasMultipleApiBases(): boolean {
-  return getApiBases().length > 1;
-}
-
 /** 测试用：清掉 meta 解析缓存。 */
 export function resetApiBaseCache(): void {
   cachedApiBases = null;

@@ -4,7 +4,6 @@ import { formatByteRateLabel } from "@/utils/format";
 import {
   GRID_COLUMNS,
   MIN_RACK_ROWS,
-  DEFAULT_PATTERN_SET,
   getPatternPixelSet,
   MATRIX_RAIN_DELAYS,
   MATRIX_RAIN_TOTAL_STEPS,
@@ -12,8 +11,6 @@ import {
 import type { MatrixBootEffect } from "@/utils/themeSettings";
 import type { HomeNodeSummary } from "@/services/wsStore";
 import { t } from "@/i18n";
-
-export const SAO_PIXEL_INDICES = DEFAULT_PATTERN_SET;
 
 interface ClusterHeatmapProps {
   nodes: HomeNodeSummary[];

@@ -171,8 +171,6 @@ export const EN: Record<string, string> = {
   "重新验证": "Verify again",
   "地区旗帜: {code}": "Region flag: {code}",
   "页面未找到": "Page not found",
-  "第三方主题不能写入后端设置，请在 /admin#/admin 中修改":
-    "Third-party themes can't write backend settings. Change them in /admin#/admin",
 
   // —— 首页总览 ——
   "刚刚": "Just now",
@@ -281,11 +279,8 @@ export const EN: Record<string, string> = {
   "此服务器已失联，请及时排查处理。": "This server is unreachable. Please check it soon.",
   "再次点击方块直达节点卡片": "Tap again to jump to the node card",
   "点击方块直达节点卡片": "Click to jump to the node card",
-  "初号机紫 (< 500 KB/s)": "Unit-01 purple (< 500 KB/s)",
   "空闲待机 (< 500 KB/s)": "Idle (< 500 KB/s)",
-  "荧光激活绿 (500 KB/s ~ 5 MB/s)": "Activation green (500 KB/s ~ 5 MB/s)",
   "活跃传输 (500 KB/s ~ 5 MB/s)": "Active (500 KB/s ~ 5 MB/s)",
-  "装甲警告橙 (≥ 5 MB/s)": "Armor warning orange (≥ 5 MB/s)",
   "高吞吐 (≥ 5 MB/s)": "High throughput (≥ 5 MB/s)",
   "总计 {n} 台 · 机架 {slots} 槽": "{n} total · {slots} rack slots",
 
@@ -712,8 +707,6 @@ export const EN: Record<string, string> = {
   "+ 添加展示线路": "+ Add route",
   "槽位 #{n}": "Slot #{n}",
   "未单独指派线路的服务器均显示此线路数据。": "Servers without an assigned route show this route.",
-  "平滑占位": "Smooth placeholder",
-  "无探测数据时显示平滑占位，保持视觉整齐。": "Show a smooth placeholder when there's no probe data, to keep things tidy.",
   "专属线路 (已设 {n} 台)": "Per-node routes ({n} set)",
   "光柱": "Bars",
   "状态光柱": "Status bars",
@@ -742,7 +735,6 @@ export const EN: Record<string, string> = {
   "延迟光柱": "Latency bars",
   "设定各毫秒区间的判断门槛与对应颜色：首页卡片的延迟小格、详情页 Ping 线路按钮上的延迟数字。":
     "Thresholds and colors for each latency range: the latency cells on home cards and the latency on Ping route buttons in details.",
-  "恢复为默认的 60/100/160/200ms 及预设色": "Reset to 60/100/160/200 ms and default colors",
   "重置延迟": "Reset latency",
   "延迟着色模式": "Latency color mode",
   "智能相对基线": "Smart baseline",
