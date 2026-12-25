@@ -5,7 +5,7 @@
   --assets-seg-other: #aeaeb2;
 }
 
-:root[data-theme="dark"] {
+:root[data-appearance="dark"] {
   --assets-seg-indigo: #6e6cf0;
   --assets-seg-sky: #64d2ff;
   --assets-seg-other: #636366;

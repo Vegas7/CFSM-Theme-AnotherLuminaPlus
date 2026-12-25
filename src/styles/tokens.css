@@ -5,7 +5,6 @@
 :root,
 :root[data-appearance="light"] {
   --bg-0: #ffffff;
-  --surface-bg: #ffffff;
 
   --surface: #f5f5f7;
   --surface-elev: #ededf0;
@@ -30,7 +29,6 @@
   --text-primary: #1d1d1f;
   --text-secondary: #6e6e73;
   --text-tertiary: #86868b;
-  --text-on-strong: #ffffff;
 
   --fill-secondary: rgba(118, 118, 128, 0.12);
   --fill-tertiary: rgba(0, 0, 0, 0.055);
@@ -85,76 +83,12 @@
   /* 档位 1 去装饰彩：所有卡片自定义标签默认收敛为无边框中性浅灰胶囊。 */
   --tag-neutral-bg: rgba(0, 0, 0, 0.055);
   --tag-neutral-fg: #6e6e73;
-  --tag-tomato-bg: var(--tag-neutral-bg);
-  --tag-tomato-fg: var(--tag-neutral-fg);
-  --tag-red-bg: var(--tag-neutral-bg);
-  --tag-red-fg: var(--tag-neutral-fg);
-  --tag-ruby-bg: var(--tag-neutral-bg);
-  --tag-ruby-fg: var(--tag-neutral-fg);
-  --tag-crimson-bg: var(--tag-neutral-bg);
-  --tag-crimson-fg: var(--tag-neutral-fg);
-  --tag-pink-bg: var(--tag-neutral-bg);
-  --tag-pink-fg: var(--tag-neutral-fg);
-  --tag-plum-bg: var(--tag-neutral-bg);
-  --tag-plum-fg: var(--tag-neutral-fg);
-  --tag-purple-bg: var(--tag-neutral-bg);
-  --tag-purple-fg: var(--tag-neutral-fg);
-  --tag-violet-bg: var(--tag-neutral-bg);
-  --tag-violet-fg: var(--tag-neutral-fg);
-  --tag-iris-bg: var(--tag-neutral-bg);
-  --tag-iris-fg: var(--tag-neutral-fg);
-  --tag-indigo-bg: var(--tag-neutral-bg);
-  --tag-indigo-fg: var(--tag-neutral-fg);
-  --tag-blue-bg: var(--tag-neutral-bg);
-  --tag-blue-fg: var(--tag-neutral-fg);
-  --tag-cyan-bg: var(--tag-neutral-bg);
-  --tag-cyan-fg: var(--tag-neutral-fg);
-  --tag-teal-bg: var(--tag-neutral-bg);
-  --tag-teal-fg: var(--tag-neutral-fg);
-  --tag-jade-bg: var(--tag-neutral-bg);
-  --tag-jade-fg: var(--tag-neutral-fg);
-  --tag-green-bg: var(--tag-neutral-bg);
-  --tag-green-fg: var(--tag-neutral-fg);
-  --tag-grass-bg: var(--tag-neutral-bg);
-  --tag-grass-fg: var(--tag-neutral-fg);
-  --tag-bronze-bg: var(--tag-neutral-bg);
-  --tag-bronze-fg: var(--tag-neutral-fg);
-  --tag-gold-bg: var(--tag-neutral-bg);
-  --tag-gold-fg: var(--tag-neutral-fg);
-  --tag-brown-bg: var(--tag-neutral-bg);
-  --tag-brown-fg: var(--tag-neutral-fg);
-  --tag-orange-bg: var(--tag-neutral-bg);
-  --tag-orange-fg: var(--tag-neutral-fg);
-  --tag-amber-bg: var(--tag-neutral-bg);
-  --tag-amber-fg: var(--tag-neutral-fg);
-  --tag-yellow-bg: var(--tag-neutral-bg);
-  --tag-yellow-fg: var(--tag-neutral-fg);
-  --tag-lime-bg: var(--tag-neutral-bg);
-  --tag-lime-fg: var(--tag-neutral-fg);
-  --tag-mint-bg: var(--tag-neutral-bg);
-  --tag-mint-fg: var(--tag-neutral-fg);
-  --tag-sky-bg: var(--tag-neutral-bg);
-  --tag-sky-fg: var(--tag-neutral-fg);
-  --tag-gray-bg: var(--tag-neutral-bg);
-  --tag-gray-fg: var(--tag-neutral-fg);
-  --tag-mauve-bg: var(--tag-neutral-bg);
-  --tag-mauve-fg: var(--tag-neutral-fg);
-  --tag-slate-bg: var(--tag-neutral-bg);
-  --tag-slate-fg: var(--tag-neutral-fg);
-  --tag-sage-bg: var(--tag-neutral-bg);
-  --tag-sage-fg: var(--tag-neutral-fg);
-  --tag-olive-bg: var(--tag-neutral-bg);
-  --tag-olive-fg: var(--tag-neutral-fg);
-  --tag-sand-bg: var(--tag-neutral-bg);
-  --tag-sand-fg: var(--tag-neutral-fg);
 
   --ring: rgba(0, 113, 227, 0.35);
-  --canvas-glow: none;
 }
 
 :root[data-appearance="dark"] {
   --bg-0: #000000;
-  --surface-bg: #000000;
 
   --surface: #161617;
   --surface-elev: #1d1d1f;
@@ -179,7 +113,6 @@
   --text-primary: #f5f5f7;
   --text-secondary: #a1a1a6;
   --text-tertiary: #6e6e73;
-  --text-on-strong: #ffffff;
 
   --fill-secondary: rgba(118, 118, 128, 0.24);
   --fill-tertiary: rgba(255, 255, 255, 0.075);
@@ -220,103 +153,12 @@
 
   --tag-neutral-bg: rgba(255, 255, 255, 0.075);
   --tag-neutral-fg: #a1a1a6;
-  --tag-tomato-bg: var(--tag-neutral-bg);
-  --tag-tomato-fg: var(--tag-neutral-fg);
-  --tag-red-bg: var(--tag-neutral-bg);
-  --tag-red-fg: var(--tag-neutral-fg);
-  --tag-ruby-bg: var(--tag-neutral-bg);
-  --tag-ruby-fg: var(--tag-neutral-fg);
-  --tag-crimson-bg: var(--tag-neutral-bg);
-  --tag-crimson-fg: var(--tag-neutral-fg);
-  --tag-pink-bg: var(--tag-neutral-bg);
-  --tag-pink-fg: var(--tag-neutral-fg);
-  --tag-plum-bg: var(--tag-neutral-bg);
-  --tag-plum-fg: var(--tag-neutral-fg);
-  --tag-purple-bg: var(--tag-neutral-bg);
-  --tag-purple-fg: var(--tag-neutral-fg);
-  --tag-violet-bg: var(--tag-neutral-bg);
-  --tag-violet-fg: var(--tag-neutral-fg);
-  --tag-iris-bg: var(--tag-neutral-bg);
-  --tag-iris-fg: var(--tag-neutral-fg);
-  --tag-indigo-bg: var(--tag-neutral-bg);
-  --tag-indigo-fg: var(--tag-neutral-fg);
-  --tag-blue-bg: var(--tag-neutral-bg);
-  --tag-blue-fg: var(--tag-neutral-fg);
-  --tag-cyan-bg: var(--tag-neutral-bg);
-  --tag-cyan-fg: var(--tag-neutral-fg);
-  --tag-teal-bg: var(--tag-neutral-bg);
-  --tag-teal-fg: var(--tag-neutral-fg);
-  --tag-jade-bg: var(--tag-neutral-bg);
-  --tag-jade-fg: var(--tag-neutral-fg);
-  --tag-green-bg: var(--tag-neutral-bg);
-  --tag-green-fg: var(--tag-neutral-fg);
-  --tag-grass-bg: var(--tag-neutral-bg);
-  --tag-grass-fg: var(--tag-neutral-fg);
-  --tag-bronze-bg: var(--tag-neutral-bg);
-  --tag-bronze-fg: var(--tag-neutral-fg);
-  --tag-gold-bg: var(--tag-neutral-bg);
-  --tag-gold-fg: var(--tag-neutral-fg);
-  --tag-brown-bg: var(--tag-neutral-bg);
-  --tag-brown-fg: var(--tag-neutral-fg);
-  --tag-orange-bg: var(--tag-neutral-bg);
-  --tag-orange-fg: var(--tag-neutral-fg);
-  --tag-amber-bg: var(--tag-neutral-bg);
-  --tag-amber-fg: var(--tag-neutral-fg);
-  --tag-yellow-bg: var(--tag-neutral-bg);
-  --tag-yellow-fg: var(--tag-neutral-fg);
-  --tag-lime-bg: var(--tag-neutral-bg);
-  --tag-lime-fg: var(--tag-neutral-fg);
-  --tag-mint-bg: var(--tag-neutral-bg);
-  --tag-mint-fg: var(--tag-neutral-fg);
-  --tag-sky-bg: var(--tag-neutral-bg);
-  --tag-sky-fg: var(--tag-neutral-fg);
-  --tag-gray-bg: var(--tag-neutral-bg);
-  --tag-gray-fg: var(--tag-neutral-fg);
-  --tag-mauve-bg: var(--tag-neutral-bg);
-  --tag-mauve-fg: var(--tag-neutral-fg);
-  --tag-slate-bg: var(--tag-neutral-bg);
-  --tag-slate-fg: var(--tag-neutral-fg);
-  --tag-sage-bg: var(--tag-neutral-bg);
-  --tag-sage-fg: var(--tag-neutral-fg);
-  --tag-olive-bg: var(--tag-neutral-bg);
-  --tag-olive-fg: var(--tag-neutral-fg);
-  --tag-sand-bg: var(--tag-neutral-bg);
-  --tag-sand-fg: var(--tag-neutral-fg);
 
   --ring: rgba(41, 151, 255, 0.45);
-  --canvas-glow: none;
 }
 
 /* 标签统一映射：保留 data-tag 属性契约，全部默认落入中性无边框色块。 */
-[data-tag="tomato"] { --tag-bg: var(--tag-tomato-bg); --tag-fg: var(--tag-tomato-fg); }
-[data-tag="red"] { --tag-bg: var(--tag-red-bg); --tag-fg: var(--tag-red-fg); }
-[data-tag="ruby"] { --tag-bg: var(--tag-ruby-bg); --tag-fg: var(--tag-ruby-fg); }
-[data-tag="crimson"] { --tag-bg: var(--tag-crimson-bg); --tag-fg: var(--tag-crimson-fg); }
-[data-tag="pink"] { --tag-bg: var(--tag-pink-bg); --tag-fg: var(--tag-pink-fg); }
-[data-tag="plum"] { --tag-bg: var(--tag-plum-bg); --tag-fg: var(--tag-plum-fg); }
-[data-tag="purple"] { --tag-bg: var(--tag-purple-bg); --tag-fg: var(--tag-purple-fg); }
-[data-tag="violet"] { --tag-bg: var(--tag-violet-bg); --tag-fg: var(--tag-violet-fg); }
-[data-tag="iris"] { --tag-bg: var(--tag-iris-bg); --tag-fg: var(--tag-iris-fg); }
-[data-tag="indigo"] { --tag-bg: var(--tag-indigo-bg); --tag-fg: var(--tag-indigo-fg); }
-[data-tag="blue"] { --tag-bg: var(--tag-blue-bg); --tag-fg: var(--tag-blue-fg); }
-[data-tag="cyan"] { --tag-bg: var(--tag-cyan-bg); --tag-fg: var(--tag-cyan-fg); }
-[data-tag="teal"] { --tag-bg: var(--tag-teal-bg); --tag-fg: var(--tag-teal-fg); }
-[data-tag="jade"] { --tag-bg: var(--tag-jade-bg); --tag-fg: var(--tag-jade-fg); }
-[data-tag="green"] { --tag-bg: var(--tag-green-bg); --tag-fg: var(--tag-green-fg); }
-[data-tag="grass"] { --tag-bg: var(--tag-grass-bg); --tag-fg: var(--tag-grass-fg); }
-[data-tag="bronze"] { --tag-bg: var(--tag-bronze-bg); --tag-fg: var(--tag-bronze-fg); }
-[data-tag="gold"] { --tag-bg: var(--tag-gold-bg); --tag-fg: var(--tag-gold-fg); }
-[data-tag="brown"] { --tag-bg: var(--tag-brown-bg); --tag-fg: var(--tag-brown-fg); }
-[data-tag="orange"] { --tag-bg: var(--tag-orange-bg); --tag-fg: var(--tag-orange-fg); }
-[data-tag="amber"] { --tag-bg: var(--tag-amber-bg); --tag-fg: var(--tag-amber-fg); }
-[data-tag="yellow"] { --tag-bg: var(--tag-yellow-bg); --tag-fg: var(--tag-yellow-fg); }
-[data-tag="lime"] { --tag-bg: var(--tag-lime-bg); --tag-fg: var(--tag-lime-fg); }
-[data-tag="mint"] { --tag-bg: var(--tag-mint-bg); --tag-fg: var(--tag-mint-fg); }
-[data-tag="sky"] { --tag-bg: var(--tag-sky-bg); --tag-fg: var(--tag-sky-fg); }
-[data-tag="gray"],
-[data-tag=""] { --tag-bg: var(--tag-gray-bg); --tag-fg: var(--tag-gray-fg); }
-[data-tag="mauve"] { --tag-bg: var(--tag-mauve-bg); --tag-fg: var(--tag-mauve-fg); }
-[data-tag="slate"] { --tag-bg: var(--tag-slate-bg); --tag-fg: var(--tag-slate-fg); }
-[data-tag="sage"] { --tag-bg: var(--tag-sage-bg); --tag-fg: var(--tag-sage-fg); }
-[data-tag="olive"] { --tag-bg: var(--tag-olive-bg); --tag-fg: var(--tag-olive-fg); }
-[data-tag="sand"] { --tag-bg: var(--tag-sand-bg); --tag-fg: var(--tag-sand-fg); }
+[data-tag] {
+  --tag-bg: var(--tag-neutral-bg);
+  --tag-fg: var(--tag-neutral-fg);
+}

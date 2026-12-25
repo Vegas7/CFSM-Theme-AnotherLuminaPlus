@@ -199,13 +199,13 @@
   align-items: center;
   margin: 0;
   border-radius: 8px;
-  background: var(--tag-gray-bg);
+  background: var(--tag-neutral-bg);
   padding: 0.28rem 0.58rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--tag-gray-fg);
+  color: var(--tag-neutral-fg);
   font-size: 11px;
   font-weight: 680;
   line-height: 1.2;

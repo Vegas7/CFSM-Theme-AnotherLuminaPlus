@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
+@source not "../**/__tests__";
+@source not "../dev";
 @import "./tokens.css";
 @import "./surface.css";
 @import "./home.css";

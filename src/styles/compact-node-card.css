@@ -79,8 +79,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 7px;
-  background: var(--tag-gray-bg);
-  color: var(--tag-gray-fg);
+  background: var(--tag-neutral-bg);
+  color: var(--tag-neutral-fg);
   padding: 0 0.56rem;
   font-size: 10.5px;
   font-weight: 680;
@@ -631,7 +631,6 @@
 }
 
 /* 卡片延迟/丢包悬停浮窗：与详情页 .instance-chart-tooltip 统一高透毛玻璃，左右智能避让且严格限制在模块内 */
-.compact-node-health-tooltip,
 .node-health-hover-tooltip {
   position: absolute;
   bottom: calc(100% + 7px);
@@ -821,7 +820,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .compact-node-health-tooltip,
   .node-health-hover-tooltip,
   .node-metric-tip {
     animation: none;
