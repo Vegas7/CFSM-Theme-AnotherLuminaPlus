@@ -18,6 +18,7 @@ import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
   createTimeAxisFormatter,
+  createVerticalGradientFill,
   getAxisColors,
   getChartPalette,
   toChartSeconds,
@@ -85,21 +86,6 @@ const NETWORK_KEYS = ["netIn", "netOut"];
 const CONNECTION_KEYS = ["connections", "udp"];
 const PROCESS_KEYS = ["process"];
 
-function createGradientFill(color: string, topOpacity: number): uPlot.Series.Fill {
-  return (u) => {
-    const { top, height } = u.bbox;
-    if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) {
-      return `${color}26`;
-    }
-    const grad = u.ctx.createLinearGradient(0, top, 0, top + height);
-    const alphaHex = Math.round(Math.max(0, Math.min(1, topOpacity)) * 255)
-      .toString(16)
-      .padStart(2, "0");
-    grad.addColorStop(0, `${color}${alphaHex}`);
-    grad.addColorStop(1, `${color}00`);
-    return grad;
-  };
-}
 const SERIES_LABELS: Record<string, string> = {
   cpu: "CPU",
   ram: "内存",
@@ -113,7 +99,7 @@ const SERIES_LABELS: Record<string, string> = {
   udp: "UDP",
   process: "进程",
 };
-const LOAD_INTERPOLATE_KEYS = [
+const LOAD_METRIC_KEYS: string[] = [
   "cpu",
   "ram",
   "swap",
@@ -142,31 +128,17 @@ function getHistoryRenderLimit(hours: number) {
   return LOAD_HISTORY_RENDER_LIMIT;
 }
 
-const DOWNSAMPLE_KEYS = [
-  "cpu",
-  "ram",
-  "swap",
-  "disk",
-  "diskRead",
-  "diskWrite",
-  "netIn",
-  "netOut",
-  "connections",
-  "udp",
-  "process",
-] as const;
-
 // 走与 Ping 图同一套时间分桶保峰降采样:抽点式降采样会随机丢掉桶内尖峰,
 // 而负载/网速的瞬时突刺正是最需要保留的信息。
 function downsamplePoints(points: ChartPoint[], limit: number) {
   if (points.length <= limit || limit < 2) return points;
 
   const times = points.map((point) => point.time);
-  const perKey = DOWNSAMPLE_KEYS.map((key) => points.map((point) => point[key]));
+  const perKey = LOAD_METRIC_KEYS.map((key) => points.map((point) => point[key]));
   const reduced = downsampleAligned(times, perKey, limit, true);
   return reduced.times.map((time, index) => {
     const point: ChartPoint = { time };
-    DOWNSAMPLE_KEYS.forEach((key, keyIndex) => {
+    LOAD_METRIC_KEYS.forEach((key, keyIndex) => {
       point[key] = reduced.perTask[keyIndex][index] ?? null;
     });
     return point;
@@ -228,12 +200,6 @@ function formatCountAxisValue(value: number, min: number, max: number) {
   return `${Math.round(value)}`;
 }
 
-/**
- * 负载图表用样条曲线，和后端内置主题一个观感（站长 2026-09-21 提的）。
- *
- * 样条在尖峰两侧会轻微过冲，非负指标（CPU/网速/连接数）因此可能画到 0 以下 ——
- * uPlot 会把线裁在绘图区里，看着就是贴着底边，不会画出负值刻度。
- */
 const SPLINE_PATHS = uPlot.paths.spline?.();
 
 // 不含尺寸的配置。width/height 由调用方在另一个 memo 里加上，resize 时只改这两个 key，
@@ -320,7 +286,7 @@ function buildBaseOptions({
           // Apple Stocks 风格柔光垂直渐变填充；双线对等（磁盘读/写）全填。
           fill:
             fillAllSeries || index === 0
-              ? createGradientFill(strokeColor, isDark ? 0.24 : 0.18)
+              ? createVerticalGradientFill(strokeColor, isDark ? 0.24 : 0.18)
               : undefined,
           width: 1.7,
           paths: SPLINE_PATHS,
@@ -628,7 +594,7 @@ export function LoadChart({
     });
     const sampled = downsamplePoints(rawPoints, getHistoryRenderLimit(hours));
     const filled = fillMissingMetricPoints(sampled);
-    return interpolateMetricGaps(filled, LOAD_INTERPOLATE_KEYS) as ChartPoint[];
+    return interpolateMetricGaps(filled, LOAD_METRIC_KEYS) as ChartPoint[];
   }, [historyRecords, hours, totalFallbacks]);
 
   const points = useMemo<ChartPoint[]>(() => {

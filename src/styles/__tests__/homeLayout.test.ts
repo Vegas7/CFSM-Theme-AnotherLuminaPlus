@@ -20,6 +20,8 @@ const nodeListCss = readFileSync(new URL("../node-list.css", import.meta.url), "
 const miniNodeCss = readFileSync(new URL("../mini-node-card.css", import.meta.url), "utf8");
 const nodeCardSource = readFileSync(new URL("../../components/node/NodeCard.tsx", import.meta.url), "utf8");
 const compactCardSource = readFileSync(new URL("../../components/node/CompactNodeCard.tsx", import.meta.url), "utf8");
+const nodeCardSharedSource = readFileSync(new URL("../../components/node/nodeCardShared.ts", import.meta.url), "utf8");
+const healthBarSlotsSource = readFileSync(new URL("../../components/node/useHealthBarSlots.ts", import.meta.url), "utf8");
 const costSummaryCss = readFileSync(new URL("../cost-summary.css", import.meta.url), "utf8");
 const themeManageSource = readFileSync(new URL("../../pages/ThemeManage.tsx", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../../pages/Home.tsx", import.meta.url), "utf8");
@@ -150,9 +152,10 @@ describe("home responsive layout contracts", () => {
     expect(nodeCardCss).toMatch(/\.ip-stack-badge\s*\{[^}]*border:\s*0/);
     expect(nodeListCss).toMatch(/\.node-list\s*\{[^}]*border:\s*0/);
     expect(miniNodeCss).toMatch(/\.mini-node-price-tag\s*\{[^}]*border:\s*0/);
-    expect(nodeCardSource).toContain("resolveMetricPaint");
+    expect(nodeCardSharedSource).toContain("resolveMetricPaint");
+    expect(nodeCardSource).toContain("buildNodeVitals");
     expect(nodeCardSource).toContain("resolveTrafficQuotaColor");
-    expect(compactCardSource).toContain("resolveMetricPaint");
+    expect(compactCardSource).toContain("buildNodeVitals");
     expect(compactCardSource).toContain("resolveTrafficQuotaColor");
   });
 
@@ -217,8 +220,9 @@ describe("home responsive layout contracts", () => {
     expect(tokensCss).toContain("--status-success: #34a86e;");
     expect(tokensCss).toContain("--latency-good: #46aa78;");
     expect(tokensCss).toContain("--latency-good: #5cb88a;");
-    expect(compactCardSource).toContain("latencyColors: pingLatencyColors");
-    expect(miniSource).toContain("latencyColors: pingLatencyColors");
+    expect(healthBarSlotsSource).toContain("latencyColors: pingLatencyColors");
+    expect(compactCardSource).toContain("useHealthBarSlots");
+    expect(miniSource).toContain("useHealthBarSlots");
   });
 
   it("applies full-site Apple UI polish: smooth 5px pill bars, Apple glass blur(20px), HIG charts, Inset Grouped settings, and Assets breakdown", () => {

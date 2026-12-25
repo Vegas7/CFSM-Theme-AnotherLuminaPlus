@@ -68,23 +68,25 @@ export function lossSparklineRange(values: (number | null)[]): { lo: number; hi:
   return { lo: 0, hi: Math.max(5, ...samples) };
 }
 
-/** 单调三次插值（Fritsch–Carlson）：曲线平滑，但不会冲过相邻两点的数值，不画出不存在的尖峰。 */
-export function monotonePath(points: SparklinePoint[], slot = DEFAULT_SLOT): string {
+/** 计算 Fritsch–Carlson 单调三次样条切线（供首页延迟曲线与顶部实时带宽共用，绝不冲过极值）。 */
+export function computeMonotoneTangents(points: SparklinePoint[]): {
+  dx: number[];
+  tangents: number[];
+} {
   const n = points.length;
-  if (n === 0) return "";
-  const fmt = (value: number) => Number(value.toFixed(2));
-  if (n === 1) {
-    const { x, y } = points[0];
-    return `M${fmt(x - slot * 0.35)},${fmt(y)}L${fmt(x + slot * 0.35)},${fmt(y)}`;
-  }
-  const dx: number[] = [];
-  const slopes: number[] = [];
+  const dx: number[] = new Array(Math.max(0, n - 1));
+  const slopes: number[] = new Array(Math.max(0, n - 1));
   for (let i = 0; i < n - 1; i++) {
-    const h = points[i + 1].x - points[i].x;
-    dx.push(h);
-    slopes.push((points[i + 1].y - points[i].y) / h);
+    const h = Math.max(1e-6, points[i + 1].x - points[i].x);
+    dx[i] = h;
+    slopes[i] = (points[i + 1].y - points[i].y) / h;
   }
   const tangents: number[] = new Array(n);
+  if (n === 0) return { dx, tangents };
+  if (n === 1) {
+    tangents[0] = 0;
+    return { dx, tangents };
+  }
   tangents[0] = slopes[0];
   tangents[n - 1] = slopes[n - 2];
   for (let i = 1; i < n - 1; i++) {
@@ -108,6 +110,19 @@ export function monotonePath(points: SparklinePoint[], slot = DEFAULT_SLOT): str
       tangents[i + 1] = tau * b * m;
     }
   }
+  return { dx, tangents };
+}
+
+/** 单调三次插值（Fritsch–Carlson）：曲线平滑，但不会冲过相邻两点的数值，不画出不存在的尖峰。 */
+export function monotonePath(points: SparklinePoint[], slot = DEFAULT_SLOT): string {
+  const n = points.length;
+  if (n === 0) return "";
+  const fmt = (value: number) => Number(value.toFixed(2));
+  if (n === 1) {
+    const { x, y } = points[0];
+    return `M${fmt(x - slot * 0.35)},${fmt(y)}L${fmt(x + slot * 0.35)},${fmt(y)}`;
+  }
+  const { dx, tangents } = computeMonotoneTangents(points);
   let d = `M${fmt(points[0].x)},${fmt(points[0].y)}`;
   for (let i = 0; i < n - 1; i++) {
     const h = dx[i];

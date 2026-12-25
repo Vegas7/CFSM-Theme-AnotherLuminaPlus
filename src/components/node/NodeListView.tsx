@@ -10,13 +10,13 @@ import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useMetricColorsVersion, useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { formatBytesParts } from "@/utils/format";
-import { resolveMetricPaint, resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
+import { resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparkline } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
-import { formatOsLabel, joinTagTitle, nodeDetailLinkLabels, shortOsPillLabel } from "./nodeCardShared";
+import { buildNodeVitals, formatOsLabel, joinTagTitle, nodeDetailLinkLabels, shortOsPillLabel } from "./nodeCardShared";
 import { useNodeDetailPrefetch } from "./useNodeDetailClick";
 import type { PingOverviewTaskLoadState } from "@/types/cfsm";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
@@ -367,39 +367,33 @@ const NodeRow = memo(function NodeRow({
       </div>
 
       {(() => {
-        const cpuFrac = node.cpuPct / 100;
-        const ramFrac = node.ramPct / 100;
-        const diskFrac = node.diskPct / 100;
-        const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
-        const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
-        const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
-        const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
+        const vitals = buildNodeVitals(node, loadFraction, overriddenColors);
         return (
           <>
             <div className="node-list-cell col-metric">
               <ListGauge
                 value={pctText(node.cpuPct)}
-                fraction={cpuFrac}
-                paint={cpuPaint}
-                alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
+                fraction={vitals.cpu.fraction}
+                paint={vitals.cpu.paint}
+                alertValueColor={vitals.cpu.alertValueColor}
                 redrawKey={redrawKey}
               />
             </div>
             <div className="node-list-cell col-metric">
               <ListGauge
                 value={pctText(node.ramPct)}
-                fraction={ramFrac}
-                paint={ramPaint}
-                alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
+                fraction={vitals.memory.fraction}
+                paint={vitals.memory.paint}
+                alertValueColor={vitals.memory.alertValueColor}
                 redrawKey={redrawKey}
               />
             </div>
             <div className="node-list-cell col-metric">
               <ListGauge
                 value={pctText(node.diskPct)}
-                fraction={diskFrac}
-                paint={diskPaint}
-                alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
+                fraction={vitals.disk.fraction}
+                paint={vitals.disk.paint}
+                alertValueColor={vitals.disk.alertValueColor}
                 redrawKey={redrawKey}
               />
             </div>
@@ -408,9 +402,9 @@ const NodeRow = memo(function NodeRow({
               <ListGauge
                 value={node.load1.toFixed(2)}
                 unit=""
-                fraction={loadFraction}
-                paint={loadPaint}
-                alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
+                fraction={vitals.load.fraction}
+                paint={vitals.load.paint}
+                alertValueColor={vitals.load.alertValueColor}
                 redrawKey={redrawKey}
               />
             </div>

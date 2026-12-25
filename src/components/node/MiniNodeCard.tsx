@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -22,15 +22,15 @@ import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparklineChart } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { MetricDetailTip, useMetricDetailTip } from "./MetricDetailTip";
-import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
+import { useBucketPointerPick } from "./touchBucketPick";
+import { useHealthBarSlots } from "./useHealthBarSlots";
 import { useNodeCardModel } from "@/hooks/useNodeCardModel";
 import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { HOMEPAGE_PING_BUCKET_COUNT } from "@/hooks/usePingOverview";
-import { computeLatencyBaseline, resolveMetricPaint, speedRateValueColor } from "@/utils/metricTone";
-import { supportsFineHover } from "@/utils/mediaQuery";
+import { speedRateValueColor } from "@/utils/metricTone";
 import {
+  buildNodeVitals,
   formatCompactUptimeParts,
-  healthBarSlotModel,
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
@@ -188,13 +188,7 @@ function MiniVitals({
   loadFraction: number;
 }) {
   const overriddenColors = useOverriddenMetricColors();
-  const cpuFrac = node.cpuPct / 100;
-  const ramFrac = node.ramPct / 100;
-  const diskFrac = node.diskPct / 100;
-  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
-  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
-  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
-  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
+  const vitals = buildNodeVitals(node, loadFraction, overriddenColors);
   return (
     <div className="mini-node-vitals">
       <MiniMetricBar
@@ -203,9 +197,9 @@ function MiniVitals({
         valueText={node.cpuPct.toFixed(node.cpuPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={cpuFrac}
-        paint={cpuPaint}
-        alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
+        fraction={vitals.cpu.fraction}
+        paint={vitals.cpu.paint}
+        alertValueColor={vitals.cpu.alertValueColor}
       />
       <MiniMetricBar
         icon={<MemoryStick size={12} strokeWidth={2} />}
@@ -213,9 +207,9 @@ function MiniVitals({
         valueText={node.ramPct.toFixed(node.ramPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={ramFrac}
-        paint={ramPaint}
-        alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
+        fraction={vitals.memory.fraction}
+        paint={vitals.memory.paint}
+        alertValueColor={vitals.memory.alertValueColor}
       />
       <MiniMetricBar
         icon={<HardDrive size={12} strokeWidth={2} />}
@@ -223,18 +217,18 @@ function MiniVitals({
         valueText={node.diskPct.toFixed(node.diskPct >= 10 ? 0 : 1)}
         unit="%"
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={diskFrac}
-        paint={diskPaint}
-        alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
+        fraction={vitals.disk.fraction}
+        paint={vitals.disk.paint}
+        alertValueColor={vitals.disk.alertValueColor}
       />
       <MiniMetricBar
         icon={<Gauge size={12} strokeWidth={2} />}
         label={t("负载")}
         valueText={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
-        fraction={loadFraction}
-        paint={loadPaint}
-        alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
+        fraction={vitals.load.fraction}
+        paint={vitals.load.paint}
+        alertValueColor={vitals.load.alertValueColor}
       />
     </div>
   );
@@ -340,57 +334,16 @@ function MiniHealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
-  const {
-    pingLatencyColorMode,
-    pingLatencySmartCeiling,
-    pingLatencyThresholds,
-    pingLatencyColors,
-    pingLossThresholds,
-    pingLossColors,
-  } = useThemeSettings();
-  const useAbsoluteColor = pingLatencyColorMode === "fixed";
-  const baselineLatencyMs = useMemo(
-    () =>
-      kind === "latency" && !useAbsoluteColor
-        ? computeLatencyBaseline(buckets.map((bucket) => bucket.value))
-        : null,
-    [buckets, kind, useAbsoluteColor],
-  );
+  const slots = useHealthBarSlots(buckets, kind);
   const width = Math.max(1, buckets.length * 4 - 1);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoveredBucket = hoveredIndex == null ? null : (buckets[hoveredIndex] ?? null);
-  const hoveredColor = hoveredBucket
-    ? healthBarSlotModel(hoveredBucket, kind, {
-        latencyThresholds: pingLatencyThresholds,
-        latencyColors: pingLatencyColors,
-        lossThresholds: pingLossThresholds,
-        lossColors: pingLossColors,
-        baselineLatencyMs,
-        smartCeilingMs: pingLatencySmartCeiling,
-        absoluteColor: useAbsoluteColor,
-      }).color
-    : undefined;
-
-  useEffect(
-    () => () => {
-      if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
-    },
-    [],
-  );
-
-  const pickIndex = (clientX: number, rect: DOMRect) =>
-    setHoveredIndex(resolveTouchBucketIndex(clientX, rect, buckets.length));
-
-  /** 触屏：按下就选中，抬手后再留一会儿（口径见 `touchBucketPick`）。 */
-  const handleTouchPick = (clientX: number, rect: DOMRect) => {
-    pickIndex(clientX, rect);
-    if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
-    touchHoldTimerRef.current = setTimeout(() => {
-      touchHoldTimerRef.current = null;
-      setHoveredIndex(null);
-    }, TOUCH_BUCKET_HOLD_MS);
-  };
+  const hoveredColor = hoveredIndex == null ? undefined : slots[hoveredIndex]?.color;
+  const pointerHandlers = useBucketPointerPick({
+    count: buckets.length,
+    onPick: setHoveredIndex,
+    onClear: () => setHoveredIndex(null),
+  });
 
   return (
     <div className="mini-health-chart-wrap">
@@ -399,36 +352,10 @@ function MiniHealthBars({
         viewBox={`0 0 ${width} 16`}
         preserveAspectRatio="none"
         aria-hidden
-        onPointerDown={(event) => {
-          if (supportsFineHover(event.pointerType)) return;
-          handleTouchPick(event.clientX, event.currentTarget.getBoundingClientRect());
-        }}
-        onPointerMove={(event) => {
-          if (!supportsFineHover(event.pointerType)) {
-            // 手指按着才跟随；触屏没有悬停，抬着手划过来不该动它。
-            if (event.buttons !== 0) {
-              handleTouchPick(event.clientX, event.currentTarget.getBoundingClientRect());
-            }
-            return;
-          }
-          pickIndex(event.clientX, event.currentTarget.getBoundingClientRect());
-        }}
-        onPointerLeave={() => {
-          // 触屏那份有自己的收尾计时，别被这里抢先清掉。
-          if (touchHoldTimerRef.current != null) return;
-          setHoveredIndex(null);
-        }}
+        {...pointerHandlers}
       >
         {buckets.map((bucket, index) => {
-          const slot = healthBarSlotModel(bucket, kind, {
-            latencyThresholds: pingLatencyThresholds,
-            latencyColors: pingLatencyColors,
-            lossThresholds: pingLossThresholds,
-            lossColors: pingLossColors,
-            baselineLatencyMs,
-            smartCeilingMs: pingLatencySmartCeiling,
-            absoluteColor: useAbsoluteColor,
-          });
+          const slot = slots[index];
           const barHeight = 16 * slot.heightFraction;
 
           return (

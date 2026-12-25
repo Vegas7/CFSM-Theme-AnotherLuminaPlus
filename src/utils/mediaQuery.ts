@@ -48,3 +48,12 @@ export function supportsFineHover(pointerType?: string): boolean {
   if (pointerType === "touch") return false;
   return getFineHoverMediaQuery()?.matches ?? false;
 }
+
+/** 当前系统是否开启了「减弱动态效果」。 */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(REDUCED_MOTION_QUERY).matches
+  );
+}

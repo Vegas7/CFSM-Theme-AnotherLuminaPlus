@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
@@ -255,23 +256,16 @@ export function FloatingControls({
   useEffect(() => {
     if (!isMenuOpen) return;
     menuRef.current?.querySelector<HTMLElement>("[role='menuitem']")?.focus();
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (menuRef.current?.contains(target) || moreRef.current?.contains(target)) return;
-      setMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      moreRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
   }, [isMenuOpen]);
+
+  const dismissMenu = useCallback(() => setMenuOpen(false), []);
+  const menuPopoverRefs = useMemo(() => [menuRef, moreRef], []);
+  useDismissablePopover({
+    open: isMenuOpen,
+    refs: menuPopoverRefs,
+    onDismiss: dismissMenu,
+    returnFocusRef: moreRef,
+  });
 
   // 展开的横向快捷栏会盖住顶栏站点名（由 Home 撤出）；放进侧栏时不占顶栏，不必撤出。
   useEffect(() => {

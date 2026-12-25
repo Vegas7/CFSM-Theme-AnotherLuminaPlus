@@ -1,9 +1,53 @@
 // 大卡与紧凑卡共享的格式化和命中逻辑。
 
 import { formatUptimeDays, trimFixed } from "@/utils/format";
-import { latencyHeatColor, lossHeatColor } from "@/utils/metricTone";
+import { latencyHeatColor, lossHeatColor, resolveMetricPaint } from "@/utils/metricTone";
+import type { MetricColorKey } from "@/hooks/useMetricColors";
 import type { PingOverviewBucket } from "@/types/cfsm";
 import { t } from "@/i18n";
+
+export interface NodeVitalPaint {
+  fraction: number;
+  paint: string;
+  alertValueColor?: string;
+}
+
+export interface NodeVitalsPaint {
+  cpu: NodeVitalPaint;
+  memory: NodeVitalPaint;
+  disk: NodeVitalPaint;
+  load: NodeVitalPaint;
+}
+
+function buildVitalPaint(
+  token: string,
+  fraction: number,
+  hasOverride: boolean,
+): NodeVitalPaint {
+  const paint = resolveMetricPaint(token, fraction, hasOverride);
+  return {
+    fraction,
+    paint,
+    alertValueColor: !hasOverride && fraction >= 0.8 ? paint : undefined,
+  };
+}
+
+/**
+ * 四项核心资源（CPU / 内存 / 磁盘 / 负载）的进度比例、条色与高占用告警字色。
+ * 大卡、紧凑卡、迷你卡、列表视图共用同一口径，避免各视图颜色漂移。
+ */
+export function buildNodeVitals(
+  node: { cpuPct: number; ramPct: number; diskPct: number },
+  loadFraction: number,
+  overriddenColors: ReadonlySet<MetricColorKey>,
+): NodeVitalsPaint {
+  return {
+    cpu: buildVitalPaint("--progress-cpu", node.cpuPct / 100, overriddenColors.has("cpu")),
+    memory: buildVitalPaint("--progress-memory", node.ramPct / 100, overriddenColors.has("memory")),
+    disk: buildVitalPaint("--progress-disk", node.diskPct / 100, overriddenColors.has("disk")),
+    load: buildVitalPaint("--progress-load", loadFraction, overriddenColors.has("load")),
+  };
+}
 
 /** 卡片标签行的完整 tag 列表 tooltip(几种卡片布局共用同一文案)。 */
 export function joinTagTitle(tags: { label: string }[]) {

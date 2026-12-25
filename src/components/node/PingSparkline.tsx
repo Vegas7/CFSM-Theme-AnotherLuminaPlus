@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import type {
@@ -12,10 +12,9 @@ import {
   resolveCustomLossColor,
   resolveRelativeLatencyColor,
 } from "@/utils/metricTone";
-import { supportsFineHover } from "@/utils/mediaQuery";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { buildSparkline, lossSparklineRange } from "./sparklineGeometry";
-import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
+import { useBucketPointerPick } from "./touchBucketPick";
 
 export type PingSparklineMetric = "latency" | "loss";
 
@@ -59,7 +58,6 @@ export const PingSparkline = memo(function PingSparkline({
   const gradientId = useId();
   const strokeGradientId = `${gradientId}-stroke`;
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const values = useMemo(
     () => buckets.map((bucket) => bucketValue(bucket, metric)),
@@ -156,29 +154,18 @@ export const PingSparkline = memo(function PingSparkline({
     themeSettings.pingLossColors,
   );
 
-  useEffect(
-    () => () => {
-      if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
+  const setHover = useCallback(
+    (index: number | null) => {
+      setHoveredIndex(index);
+      onHoverIndex?.(index);
     },
-    [],
+    [onHoverIndex],
   );
-
-  const setHover = (index: number | null) => {
-    setHoveredIndex(index);
-    onHoverIndex?.(index);
-  };
-  const pickIndex = (clientX: number, rect: DOMRect) =>
-    setHover(resolveTouchBucketIndex(clientX, rect, buckets.length));
-
-  /** 触屏：按下就选中，抬手后再留一会儿（口径见 `touchBucketPick`）。 */
-  const handleTouchPick = (clientX: number, rect: DOMRect) => {
-    pickIndex(clientX, rect);
-    if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
-    touchHoldTimerRef.current = setTimeout(() => {
-      touchHoldTimerRef.current = null;
-      setHover(null);
-    }, TOUCH_BUCKET_HOLD_MS);
-  };
+  const pointerHandlers = useBucketPointerPick({
+    count: buckets.length,
+    onPick: setHover,
+    onClear: () => setHover(null),
+  });
 
   const slot = geometry.width / Math.max(1, buckets.length);
   const hoveredPoint = hoveredIndex == null ? null : geometry.points[hoveredIndex];
@@ -188,25 +175,7 @@ export const PingSparkline = memo(function PingSparkline({
     <span
       className={["ping-sparkline", className].filter(Boolean).join(" ")}
       style={{ height, "--sparkline-color": activeDotColor } as CSSProperties}
-      onPointerDown={(event) => {
-        if (supportsFineHover(event.pointerType)) return;
-        handleTouchPick(event.clientX, event.currentTarget.getBoundingClientRect());
-      }}
-      onPointerMove={(event) => {
-        if (!supportsFineHover(event.pointerType)) {
-          // 手指按着才跟随；触屏没有悬停，抬着手划过来不该动它。
-          if (event.buttons !== 0) {
-            handleTouchPick(event.clientX, event.currentTarget.getBoundingClientRect());
-          }
-          return;
-        }
-        pickIndex(event.clientX, event.currentTarget.getBoundingClientRect());
-      }}
-      onPointerLeave={() => {
-        // 触屏那份有自己的收尾计时，别被这里抢先清掉。
-        if (touchHoldTimerRef.current != null) return;
-        setHover(null);
-      }}
+      {...pointerHandlers}
     >
       <svg
         viewBox={`0 0 ${geometry.width} ${height}`}

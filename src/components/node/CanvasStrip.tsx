@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type PointerEvent,
 } from "react";
-import { supportsFineHover } from "@/utils/mediaQuery";
+import { prefersReducedMotion, supportsFineHover } from "@/utils/mediaQuery";
 import { clearCssColorCache, resolveCachedCssVar } from "@/utils/canvasColorCache";
 import { TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 
@@ -401,7 +401,7 @@ export function CanvasStrip({
     const startProgress = current.hoverProgress;
     const start = performance.now();
     const duration = 150 * Math.abs(target - startProgress);
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const reduceMotion = prefersReducedMotion();
 
     if (reduceMotion || duration <= 0) {
       commitInteraction({ hoverIndex: target === 0 ? null : hoverIndex, hoverProgress: target });

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
+import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import {
   HOME_SORT_FIELDS,
   HOME_SORT_FIELD_LABELS,
@@ -26,23 +27,14 @@ export function HomeSortControl({ state }: { state: HomeSortControlState }) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  const dismiss = useCallback(() => setOpen(false), []);
+  const popoverRefs = useMemo(() => [rootRef], []);
+  useDismissablePopover({
+    open,
+    refs: popoverRefs,
+    onDismiss: dismiss,
+    returnFocusRef: triggerRef,
+  });
 
   const select = (next: HomeSortField) => {
     if (next === field) toggleDirection();

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -27,8 +27,6 @@ import { formatBytes, formatBytesParts } from "@/utils/format";
 import { splitRenewalPriceParts } from "@/utils/billing";
 import {
   buildTrafficHeatSpectrum,
-  computeLatencyBaseline,
-  resolveMetricPaint,
   resolveThresholdColor,
   resolveTrafficQuotaColor,
   speedRateColorFromBytes,
@@ -38,14 +36,15 @@ import { supportsFineHover } from "@/utils/mediaQuery";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { PingSparklineChart } from "./PingSparkline";
-import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
+import { useBucketPointerPick } from "./touchBucketPick";
+import { useHealthBarSlots } from "./useHealthBarSlots";
 import { MultiPingStatus } from "./MultiPingStatus";
 import {
+  buildNodeVitals,
   formatCompactBillingCycle,
   formatCompactExpireParts,
   formatCompactPercent,
   formatCompactUptimeParts,
-  healthBarSlotModel,
   joinTagTitle,
   nodeDetailLinkLabels,
   pingEmptyLabels,
@@ -248,67 +247,28 @@ function HealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
-  const {
-    pingLatencyColorMode,
-    pingLatencySmartCeiling,
-    pingLatencyThresholds,
-    pingLatencyColors,
-    pingLossThresholds,
-    pingLossColors,
-  } = useThemeSettings();
-  const bars = buckets.slice(-HEALTH_BAR_COUNT);
-  const useAbsoluteColor = pingLatencyColorMode === "fixed";
-  const baselineLatencyMs = useMemo(
-    () =>
-      kind === "latency" && !useAbsoluteColor
-        ? computeLatencyBaseline(bars.map((bucket) => bucket.value))
-        : null,
-    [bars, kind, useAbsoluteColor],
-  );
+  const bars = useMemo(() => buckets.slice(-HEALTH_BAR_COUNT), [buckets]);
+  const slots = useHealthBarSlots(bars, kind);
   const containerRef = useRef<HTMLDivElement>(null);
-  const touchHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const activeIndex = hoveredIndex ?? selectedIndex;
   const activeBucket = activeIndex == null ? null : bars[activeIndex] ?? null;
   const activeTooltip = activeBucket ? formatHealthBucketTooltip(activeBucket, kind) : null;
-  const activeSlotColor = activeBucket
-    ? healthBarSlotModel(activeBucket, kind, {
-        latencyThresholds: pingLatencyThresholds,
-        latencyColors: pingLatencyColors,
-        lossThresholds: pingLossThresholds,
-        lossColors: pingLossColors,
-        baselineLatencyMs,
-        smartCeilingMs: pingLatencySmartCeiling,
-        absoluteColor: useAbsoluteColor,
-      }).color
-    : undefined;
+  const activeSlotColor = activeIndex == null ? undefined : slots[activeIndex]?.color;
 
   const selectIndex = (next: number) => {
     if (bars.length === 0) return;
     setSelectedIndex(Math.max(0, Math.min(bars.length - 1, next)));
   };
 
-  useEffect(
-    () => () => {
-      if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
-    },
-    [],
-  );
-
-  /** 触屏：按在哪儿就选哪根柱子，命中判定挂在容器上（口径见 `touchBucketPick`）。 */
-  const handleTouchPick = (clientX: number) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const next = resolveTouchBucketIndex(clientX, rect, bars.length);
-    if (next == null) return;
-    selectIndex(next);
-    if (touchHoldTimerRef.current != null) clearTimeout(touchHoldTimerRef.current);
-    touchHoldTimerRef.current = setTimeout(() => {
-      touchHoldTimerRef.current = null;
-      setSelectedIndex(null);
-    }, TOUCH_BUCKET_HOLD_MS);
-  };
+  // 触屏走统一的容器级点选与自动收尾；桌面端由每根柱子的 pointerEnter / onClick 处理。
+  const { onPointerDown, onPointerMove } = useBucketPointerPick({
+    count: bars.length,
+    onPick: selectIndex,
+    onClear: () => setSelectedIndex(null),
+    fineHoverMove: false,
+  });
 
   return (
     <div
@@ -326,16 +286,8 @@ function HealthBars({
         setHoveredIndex(null);
         setSelectedIndex(null);
       }}
-      onPointerDown={(event) => {
-        // 精细指针照旧走 hover / 点选那一套（下面每根柱子自己的 onClick）。
-        if (supportsFineHover(event.pointerType)) return;
-        handleTouchPick(event.clientX);
-      }}
-      onPointerMove={(event) => {
-        // 手指按着横向划过去时跟随；没按着不动它（触屏没有悬停）。
-        if (supportsFineHover(event.pointerType) || event.buttons === 0) return;
-        handleTouchPick(event.clientX);
-      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
       onKeyDown={(event) => {
         const current = selectedIndex ?? bars.length - 1;
         if (event.key === "ArrowLeft") selectIndex(current - 1);
@@ -354,15 +306,7 @@ function HealthBars({
         count={bars.length}
       />
       {bars.map((bucket, index) => {
-        const slot = healthBarSlotModel(bucket, kind, {
-          latencyThresholds: pingLatencyThresholds,
-          latencyColors: pingLatencyColors,
-          lossThresholds: pingLossThresholds,
-          lossColors: pingLossColors,
-          baselineLatencyMs,
-          smartCeilingMs: pingLatencySmartCeiling,
-          absoluteColor: useAbsoluteColor,
-        });
+        const slot = slots[index];
         const style = {
           "--compact-health-height": `${slot.heightFraction * 100}%`,
           "--compact-health-color": slot.color,
@@ -520,13 +464,7 @@ function CompactNodeVitals({
   loadFraction: number;
   overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
-  const cpuFrac = node.cpuPct / 100;
-  const ramFrac = node.ramPct / 100;
-  const diskFrac = node.diskPct / 100;
-  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, overriddenColors.has("cpu"));
-  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, overriddenColors.has("memory"));
-  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, overriddenColors.has("disk"));
-  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, overriddenColors.has("load"));
+  const vitals = buildNodeVitals(node, loadFraction, overriddenColors);
   return (
     <div className="compact-node-vitals">
       <CompactGauge
@@ -534,36 +472,36 @@ function CompactNodeVitals({
         label="CPU"
         value={formatCompactPercent(node.cpuPct)}
         detail={`${node.cpuPct.toFixed(2)}% · ${t("{n} 核", { n: node.cpu_cores || 0 })}`}
-        fraction={cpuFrac}
-        color={cpuPaint}
-        alertValueColor={!overriddenColors.has("cpu") && cpuFrac >= 0.8 ? cpuPaint : undefined}
+        fraction={vitals.cpu.fraction}
+        color={vitals.cpu.paint}
+        alertValueColor={vitals.cpu.alertValueColor}
       />
       <CompactGauge
         icon={<MemoryStick size={12} />}
         label={t("内存")}
         value={formatCompactPercent(node.ramPct)}
         detail={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={ramFrac}
-        color={ramPaint}
-        alertValueColor={!overriddenColors.has("memory") && ramFrac >= 0.8 ? ramPaint : undefined}
+        fraction={vitals.memory.fraction}
+        color={vitals.memory.paint}
+        alertValueColor={vitals.memory.alertValueColor}
       />
       <CompactGauge
         icon={<HardDrive size={12} />}
         label={t("磁盘")}
         value={formatCompactPercent(node.diskPct)}
         detail={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={diskFrac}
-        color={diskPaint}
-        alertValueColor={!overriddenColors.has("disk") && diskFrac >= 0.8 ? diskPaint : undefined}
+        fraction={vitals.disk.fraction}
+        color={vitals.disk.paint}
+        alertValueColor={vitals.disk.alertValueColor}
       />
       <CompactGauge
         icon={<Gauge size={12} />}
         label={t("负载")}
         value={node.load1.toFixed(2)}
         detail={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
-        fraction={loadFraction}
-        color={loadPaint}
-        alertValueColor={!overriddenColors.has("load") && loadFraction >= 0.8 ? loadPaint : undefined}
+        fraction={vitals.load.fraction}
+        color={vitals.load.paint}
+        alertValueColor={vitals.load.alertValueColor}
       />
     </div>
   );

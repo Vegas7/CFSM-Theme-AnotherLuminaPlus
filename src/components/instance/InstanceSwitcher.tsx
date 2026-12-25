@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Flag } from "@/components/ui/Flag";
 import { useAuth } from "@/hooks/useAuth";
+import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import { useAllNodeMeta, useHomeNodeSummaries } from "@/hooks/useNode";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { prefetchInstanceHistory } from "@/services/instancePageLoader";
@@ -68,24 +69,12 @@ export function InstanceSwitcher({
     [allMeta, hiddenUuids, me?.logged_in, onlineByUuid],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  useDismissablePopover({
+    open,
+    refs: [rootRef],
+    onDismiss: () => setOpen(false),
+    returnFocusRef: triggerRef,
+  });
 
   useEffect(() => {
     if (!open) return;

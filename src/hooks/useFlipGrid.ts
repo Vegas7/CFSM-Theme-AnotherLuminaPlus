@@ -13,6 +13,7 @@ import {
   type FlipItemRect,
   type FlipSnapshot,
 } from "@/utils/flipLayout";
+import { prefersReducedMotion } from "@/utils/mediaQuery";
 
 export interface FlipRenderItem {
   uuid: string;
@@ -24,14 +25,6 @@ const STYLE_CLEANUP_MS = 285;
 const MOVE_TRANSITION = "transform 250ms cubic-bezier(0.22, 1, 0.36, 1)";
 const ENTER_TRANSITION =
   "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out";
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function clearFlipInlineStyles(el: HTMLElement) {
   el.style.transition = "";

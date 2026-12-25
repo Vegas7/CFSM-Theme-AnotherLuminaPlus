@@ -23,12 +23,12 @@ import { useMetricColorsVersion, useOverriddenMetricColors, type MetricColorKey 
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { formatBytes, formatBytesParts } from "@/utils/format";
 import {
-  resolveMetricPaint,
   resolveThresholdColor,
   resolveTrafficQuotaColor,
   speedRateColor,
   speedRateValueColor,
-  trafficQuotaSegmentColor,
+  TRAFFIC_QUOTA_SEGMENTS,
+  trafficQuotaLitCount,
 } from "@/utils/metricTone";
 import { Flag } from "@/components/ui/Flag";
 import { OsLogo } from "@/components/ui/OsLogo";
@@ -38,6 +38,7 @@ import { PingSparkline } from "./PingSparkline";
 import { QualityBars } from "./QualityBars";
 import { CanvasStrip, mixSrgbTowardWhite, safeCanvasColor } from "./CanvasStrip";
 import {
+  buildNodeVitals,
   formatCompactUptimeParts,
   joinTagTitle,
   nodeDetailLinkLabels,
@@ -297,17 +298,7 @@ function NodeMetricSection({
   redrawKey: string;
   overriddenColors: ReadonlySet<MetricColorKey>;
 }) {
-  const cpuFrac = node.cpuPct / 100;
-  const ramFrac = node.ramPct / 100;
-  const diskFrac = node.diskPct / 100;
-  const cpuHasOverride = overriddenColors.has("cpu");
-  const ramHasOverride = overriddenColors.has("memory");
-  const diskHasOverride = overriddenColors.has("disk");
-  const loadHasOverride = overriddenColors.has("load");
-  const cpuPaint = resolveMetricPaint("--progress-cpu", cpuFrac, cpuHasOverride);
-  const ramPaint = resolveMetricPaint("--progress-memory", ramFrac, ramHasOverride);
-  const diskPaint = resolveMetricPaint("--progress-disk", diskFrac, diskHasOverride);
-  const loadPaint = resolveMetricPaint("--progress-load", loadFraction, loadHasOverride);
+  const vitals = buildNodeVitals(node, loadFraction, overriddenColors);
 
   return (
     <div className="card-metric-section server-metric-grid">
@@ -317,10 +308,10 @@ function NodeMetricSection({
         valueText={node.cpuPct.toFixed(2)}
         unit="%"
         detailText={t("{n} 核", { n: node.cpu_cores || 0 })}
-        fraction={cpuFrac}
+        fraction={vitals.cpu.fraction}
         redrawKey={redrawKey}
-        paint={cpuPaint}
-        alertValueColor={!cpuHasOverride && cpuFrac >= 0.8 ? cpuPaint : undefined}
+        paint={vitals.cpu.paint}
+        alertValueColor={vitals.cpu.alertValueColor}
       />
       <MetricBar
         icon={<MemoryStick size={13} strokeWidth={2} />}
@@ -328,10 +319,10 @@ function NodeMetricSection({
         valueText={node.ramPct.toFixed(2)}
         unit="%"
         detailText={`${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`}
-        fraction={ramFrac}
+        fraction={vitals.memory.fraction}
         redrawKey={redrawKey}
-        paint={ramPaint}
-        alertValueColor={!ramHasOverride && ramFrac >= 0.8 ? ramPaint : undefined}
+        paint={vitals.memory.paint}
+        alertValueColor={vitals.memory.alertValueColor}
       />
       <MetricBar
         icon={<HardDrive size={13} strokeWidth={2} />}
@@ -339,10 +330,10 @@ function NodeMetricSection({
         valueText={node.diskPct.toFixed(1)}
         unit="%"
         detailText={`${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`}
-        fraction={diskFrac}
+        fraction={vitals.disk.fraction}
         redrawKey={redrawKey}
-        paint={diskPaint}
-        alertValueColor={!diskHasOverride && diskFrac >= 0.8 ? diskPaint : undefined}
+        paint={vitals.disk.paint}
+        alertValueColor={vitals.disk.alertValueColor}
       />
       <MetricBar
         icon={<Gauge size={13} strokeWidth={2} />}
@@ -350,10 +341,10 @@ function NodeMetricSection({
         valueText={node.load1.toFixed(2)}
         // 1 / 5 / 15 分钟负载，和小卡 / 迷你卡气泡里同一个写法；原来这一行空着，和左边磁盘的「已用 / 总量」对不齐。
         detailText={`${node.load1.toFixed(2)} / ${node.load5.toFixed(2)} / ${node.load15.toFixed(2)}`}
-        fraction={loadFraction}
+        fraction={vitals.load.fraction}
         redrawKey={redrawKey}
-        paint={loadPaint}
-        alertValueColor={!loadHasOverride && loadFraction >= 0.8 ? loadPaint : undefined}
+        paint={vitals.load.paint}
+        alertValueColor={vitals.load.alertValueColor}
       />
     </div>
   );
@@ -405,32 +396,6 @@ function NodeTrafficSection({
       />
     </div>
   );
-}
-
-const TRAFFIC_QUOTA_SEGMENTS = 18;
-
-// 每段的位置色是纯常量(trafficQuotaSegmentColor 只依赖位置、与主题无关),预计算一次,避免每
-// ~1s metrics tick 为每个点亮段重跑 OKLCH 插值 + 字符串构造。
-const TRAFFIC_QUOTA_SEGMENT_COLORS = Array.from(
-  { length: TRAFFIC_QUOTA_SEGMENTS },
-  (_, i) => trafficQuotaSegmentColor((i + 0.5) / TRAFFIC_QUOTA_SEGMENTS),
-);
-
-// 点亮段数:段 i 亮 ⇔ (i+0.5)/N <= fraction。抽成整数后传给 memo 化的 NodeTrafficQuota ——
-// fraction 每 tick 微动,但 litCount 只在跨越 1/N 边界时才变,于是稳态下整棵配额条子树能跳过重渲染。
-//
-// 用量非零但连半段(0.5/18≈2.8%)都点不亮时,返回哨兵值 -1,而不是直接借用 1(点亮整段)——
-// 借整段会把 0.01% 的用量夸张成 2.8%。NodeTrafficQuota 看到 -1 会把第 0 段画成"段内一道细边"
-// (TRAFFIC_SLIVER_RATIO,与小卡共用同一比例语义),既提示"用过一点"又不失真。这仍是一个离散
-// 哨兵值而非连续量,不会破坏上面说的"稳态跳过重渲染"。
-function trafficQuotaLitCount(fraction: number) {
-  let count = 0;
-  for (let i = 0; i < TRAFFIC_QUOTA_SEGMENTS; i++) {
-    if ((i + 0.5) / TRAFFIC_QUOTA_SEGMENTS <= fraction) count += 1;
-    else break;
-  }
-  if (count === 0 && fraction > 0) return -1;
-  return count;
 }
 
 // 流量阈值行:label + 剩余量(剩余量用中性色,不抢眼)、同行的 used / limit(弱化),
@@ -488,7 +453,7 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
         </span>
       </div>
       <div className="traffic-quota-track" aria-hidden>
-        {(colors.length ? colors : TRAFFIC_QUOTA_SEGMENT_COLORS).map((color, i) => {
+        {colors.map((color, i) => {
           // litCount === -1:哨兵值,第 0 段画成段内一道细边(细边宽度 = TRAFFIC_SLIVER_RATIO),
           // 而不是点亮/熄灭一整段。见 trafficQuotaLitCount 顶部注释。
           const background =

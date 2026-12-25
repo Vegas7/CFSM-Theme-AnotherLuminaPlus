@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePreferences } from "@/hooks/usePreferences";
 import { formatByteRate, formatByteRateLabel } from "@/utils/format";
+import { computeMonotoneTangents } from "./sparklineGeometry";
 import { t } from "@/i18n";
 
 interface SingleTrafficPoint {
@@ -25,52 +26,6 @@ function prefersReducedMotion(): boolean {
 function formatPointTime(timeMs: number): string {
   const d = new Date(timeMs);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-}
-
-function computeMonotoneTangents(coords: { x: number; y: number }[]): {
-  dx: number[];
-  tangents: number[];
-} {
-  const n = coords.length;
-  const dx: number[] = new Array(Math.max(0, n - 1));
-  const slopes: number[] = new Array(Math.max(0, n - 1));
-  for (let i = 0; i < n - 1; i++) {
-    const h = Math.max(1e-6, coords[i + 1].x - coords[i].x);
-    dx[i] = h;
-    slopes[i] = (coords[i + 1].y - coords[i].y) / h;
-  }
-
-  const tangents: number[] = new Array(n);
-  if (n === 0) return { dx, tangents };
-  if (n === 1) {
-    tangents[0] = 0;
-    return { dx, tangents };
-  }
-  tangents[0] = slopes[0];
-  tangents[n - 1] = slopes[n - 2];
-  for (let i = 1; i < n - 1; i++) {
-    const a = slopes[i - 1];
-    const b = slopes[i];
-    tangents[i] = a * b <= 0 ? 0 : (a + b) / 2;
-  }
-
-  for (let i = 0; i < n - 1; i++) {
-    const m = slopes[i];
-    if (m === 0) {
-      tangents[i] = 0;
-      tangents[i + 1] = 0;
-      continue;
-    }
-    const a = tangents[i] / m;
-    const b = tangents[i + 1] / m;
-    const s = a * a + b * b;
-    if (s > 9) {
-      const tau = 3 / Math.sqrt(s);
-      tangents[i] = tau * a * m;
-      tangents[i + 1] = tau * b * m;
-    }
-  }
-  return { dx, tangents };
 }
 
 /** 单调三次插值（Fritsch–Carlson），与首页延迟曲线保持一致：平滑且绝不冲过极值或跌破 0 B/s 基线。 */

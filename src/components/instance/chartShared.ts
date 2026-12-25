@@ -2,6 +2,42 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import type uPlot from "uplot";
 import { t } from "@/i18n";
 
+/** 将 oklch / hsl / #rrggbb 颜色安全调整到指定透明度，用于 Canvas 渐变填充。 */
+export function withColorAlpha(color: string, alpha: number): string {
+  const clamped = Math.max(0, Math.min(1, alpha));
+  if (color.startsWith("oklch(")) {
+    return color.includes("/")
+      ? color.replace(/\/\s*[\d.]+\s*\)$/, `/ ${clamped})`)
+      : color.replace(/\)$/, ` / ${clamped})`);
+  }
+  if (color.startsWith("hsl(")) {
+    return color.replace(/^hsl\((.+)\)$/, `hsla($1, ${clamped})`);
+  }
+  if (color.startsWith("#") && color.length === 7) {
+    const hex = Math.round(clamped * 255).toString(16).padStart(2, "0");
+    return `${color}${hex}`;
+  }
+  return color;
+}
+
+/** 创建适配全部色彩格式的垂直渐变填充（供 LoadChart 面积与 PingChart 柔和丢包面积共用）。 */
+export function createVerticalGradientFill(
+  color: string,
+  topOpacity: number,
+  bottomOpacity = 0,
+): uPlot.Series.Fill {
+  return (u) => {
+    const { top, height } = u.bbox;
+    if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) {
+      return withColorAlpha(color, topOpacity * 0.6);
+    }
+    const grad = u.ctx.createLinearGradient(0, top, 0, top + height);
+    grad.addColorStop(0, withColorAlpha(color, topOpacity));
+    grad.addColorStop(1, withColorAlpha(color, bottomOpacity));
+    return grad;
+  };
+}
+
 export function getChartPalette(isDark: boolean) {
   return isDark
     ? {
@@ -391,6 +427,45 @@ function computeChartSize(
   };
 }
 
+// 详情页 7 张负载图 + Ping 图共用 1 个 ResizeObserver 与 1 个 window.resize 监听，避免 8 份重复实例。
+let sharedChartResizeObserver: ResizeObserver | null = null;
+const chartResizeCallbacks = new WeakMap<Element, () => void>();
+const windowResizeListeners = new Set<() => void>();
+
+function handleSharedWindowResize() {
+  for (const listener of windowResizeListeners) listener();
+}
+
+function subscribeChartWindowResize(listener: () => void): () => void {
+  if (windowResizeListeners.size === 0 && typeof window !== "undefined") {
+    window.addEventListener("resize", handleSharedWindowResize, { passive: true });
+  }
+  windowResizeListeners.add(listener);
+  return () => {
+    windowResizeListeners.delete(listener);
+    if (windowResizeListeners.size === 0 && typeof window !== "undefined") {
+      window.removeEventListener("resize", handleSharedWindowResize);
+    }
+  };
+}
+
+function observeChartNode(node: Element, onResize: () => void): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  if (!sharedChartResizeObserver) {
+    sharedChartResizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        chartResizeCallbacks.get(entry.target)?.();
+      }
+    });
+  }
+  chartResizeCallbacks.set(node, onResize);
+  sharedChartResizeObserver.observe(node);
+  return () => {
+    chartResizeCallbacks.delete(node);
+    sharedChartResizeObserver?.unobserve(node);
+  };
+}
+
 export function useResponsiveChartSize(mode: "grid" | "wide") {
   const [size, setSize] = useState(
     mode === "grid"
@@ -399,7 +474,7 @@ export function useResponsiveChartSize(mode: "grid" | "wide") {
   );
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<number | null>(null);
-  const observerRef = useRef<ResizeObserver | null>(null);
+  const unobserveRef = useRef<(() => void) | null>(null);
 
   const apply = useCallback(() => {
     const next = computeChartSize(mode, window.innerWidth, nodeRef.current?.clientWidth);
@@ -414,15 +489,10 @@ export function useResponsiveChartSize(mode: "grid" | "wide") {
     });
   }, [apply]);
 
-  const observeNode = useCallback(
+  const attachObserver = useCallback(
     (node: HTMLDivElement | null) => {
-      observerRef.current?.disconnect();
-      observerRef.current = null;
-      if (node && typeof ResizeObserver !== "undefined") {
-        const observer = new ResizeObserver(scheduleApply);
-        observer.observe(node);
-        observerRef.current = observer;
-      }
+      unobserveRef.current?.();
+      unobserveRef.current = node ? observeChartNode(node, scheduleApply) : null;
     },
     [scheduleApply],
   );
@@ -430,28 +500,28 @@ export function useResponsiveChartSize(mode: "grid" | "wide") {
   const ref = useCallback(
     (node: HTMLDivElement | null) => {
       nodeRef.current = node;
-      observeNode(node);
+      attachObserver(node);
       if (node) {
         apply();
       }
     },
-    [apply, observeNode],
+    [apply, attachObserver],
   );
 
   useEffect(() => {
-    observeNode(nodeRef.current);
+    attachObserver(nodeRef.current);
     apply();
-    window.addEventListener("resize", scheduleApply);
+    const unsubResize = subscribeChartWindowResize(scheduleApply);
     return () => {
-      window.removeEventListener("resize", scheduleApply);
-      observerRef.current?.disconnect();
-      observerRef.current = null;
+      unsubResize();
+      unobserveRef.current?.();
+      unobserveRef.current = null;
       if (frameRef.current != null) {
         window.cancelAnimationFrame(frameRef.current);
         frameRef.current = null;
       }
     };
-  }, [apply, observeNode, scheduleApply]);
+  }, [apply, attachObserver, scheduleApply]);
 
   return { ...size, ref };
 }

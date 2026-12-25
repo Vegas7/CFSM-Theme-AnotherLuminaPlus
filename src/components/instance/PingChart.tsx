@@ -10,11 +10,17 @@ import {
   buildChartTooltipHooks,
   colorForSeries,
   createTimeAxisFormatter,
+  createVerticalGradientFill,
   getAxisColors,
   toChartSeconds,
   useResponsiveChartSize,
+  withColorAlpha,
   type ChartTooltipState,
 } from "./chartShared";
+
+export { withColorAlpha };
+
+const SPLINE_PATHS = uPlot.paths.spline?.();
 import { ChartTooltip, SwitchToggle } from "./ChartParts";
 import {
   cutPeakValues,
@@ -118,46 +124,14 @@ const CHART_PADDING_RIGHT = 14;
  */
 const LOSS_AXIS_SIZE = 44;
 const LOSS_AXIS_MIN_CEILING = 20;
-const SPLINE_PATHS = uPlot.paths.spline?.();
 // 1 即关闭平滑(smoothByCount 对 <=1 原样返回);保留常量便于调参,非削峰模式当前不平滑。
 const SMOOTH_WINDOW_POINTS = 1;
 const SMOOTH_WINDOW_POINTS_PEAK = 13;
-
-/** 将 oklch / hsl / #rrggbb 颜色安全调整到指定透明度，用于 Canvas 渐变填充。 */
-export function withColorAlpha(color: string, alpha: number): string {
-  const clamped = Math.max(0, Math.min(1, alpha));
-  if (color.startsWith("oklch(")) {
-    return color.includes("/")
-      ? color.replace(/\/\s*[\d.]+\s*\)$/, `/ ${clamped})`)
-      : color.replace(/\)$/, ` / ${clamped})`);
-  }
-  if (color.startsWith("hsl(")) {
-    return color.replace(/^hsl\((.+)\)$/, `hsla($1, ${clamped})`);
-  }
-  if (color.startsWith("#") && color.length === 7) {
-    const hex = Math.round(clamped * 255).toString(16).padStart(2, "0");
-    return `${color}${hex}`;
-  }
-  return color;
-}
 
 /** 丢包右侧百分比轴范围：最低上限 20%，避免偶发 2%–4% 丢包冲满整张图遮挡延迟主曲线。 */
 export function resolvePingLossAxisRange(maxLoss: number): [number, number] {
   const safeMax = Number.isFinite(maxLoss) && maxLoss > 0 ? maxLoss : 0;
   return [0, Math.min(100, Math.max(LOSS_AXIS_MIN_CEILING, Math.ceil(safeMax * 1.25)))];
-}
-
-function createSoftLossGradientFill(color: string, topOpacity: number): uPlot.Series.Fill {
-  return (u) => {
-    const { top, height } = u.bbox;
-    if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) {
-      return withColorAlpha(color, topOpacity * 0.6);
-    }
-    const grad = u.ctx.createLinearGradient(0, top, 0, top + height);
-    grad.addColorStop(0, withColorAlpha(color, topOpacity));
-    grad.addColorStop(1, withColorAlpha(color, 0.02));
-    return grad;
-  };
 }
 
 export function PingChart({
@@ -513,7 +487,7 @@ export function PingChart({
                 scale: "loss",
                 class: "ping-loss-area",
                 stroke: "transparent",
-                fill: createSoftLossGradientFill(color, isDark ? 0.34 : 0.28),
+                fill: createVerticalGradientFill(color, isDark ? 0.34 : 0.28, 0.02),
                 width: 0,
                 paths: SPLINE_PATHS,
                 spanGaps: false,

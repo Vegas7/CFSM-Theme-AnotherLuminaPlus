@@ -14,6 +14,7 @@ import {
   useAvailablePingTaskIds,
   useNodePingLineOverrides,
 } from "@/hooks/usePingOverview";
+import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import { useCarrierNames } from "@/hooks/usePublicConfig";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { CARRIER_TASKS, carrierTaskName } from "@/services/cfsm/mappers";
@@ -151,32 +152,15 @@ function PingLineMenu({
       panel?.querySelector<HTMLButtonElement>("[data-active='true']") ??
       panel?.querySelector<HTMLButtonElement>("button");
     initial?.focus({ preventScroll: true });
+  }, []);
 
-    const isInside = (target: EventTarget | null) =>
-      target instanceof Node &&
-      (panel?.contains(target) === true || triggerRef.current?.contains(target) === true);
-    const onPointerDown = (event: PointerEvent) => {
-      if (!isInside(event.target)) onClose(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose(true);
-    };
-    // 浮层是 fixed 的，页面一滚就和线路名脱开了；与其跟着重算位置，不如直接收起。
-    const onScroll = (event: Event) => {
-      if (!isInside(event.target)) onClose(false);
-    };
-    const onResize = () => onClose(false);
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [onClose, triggerRef]);
+  // 浮层是 fixed 的，页面一滚就和线路名脱开了；与其跟着重算位置，不如直接收起。
+  useDismissablePopover({
+    open: true,
+    refs: [panelRef, triggerRef],
+    onDismiss: onClose,
+    dismissOnScroll: true,
+  });
 
   const select = (taskId: number) => {
     setPingLineOverrides(uuid, switchPingLine(nodeDefault, overrides, slot, taskId));

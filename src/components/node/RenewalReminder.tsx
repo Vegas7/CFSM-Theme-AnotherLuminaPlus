@@ -1,6 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, X } from "lucide-react";
+import { useHourlyClock } from "@/hooks/useClock";
+import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import { usePriceVisibility } from "@/hooks/usePriceVisibility";
 import {
   DEFAULT_RENEWAL_REMINDER_DAYS,
@@ -17,7 +19,6 @@ import { t, useLang } from "@/i18n";
 
 const STORAGE_KEY = "lumina-renewal-reminders-v1";
 const MAX_VISIBLE_ROWS = 4;
-const CLOCK_REFRESH_MS = 60 * 60 * 1000;
 
 function readPreferences(): RenewalReminderPreferences {
   if (typeof window === "undefined") return EMPTY_RENEWAL_REMINDER_PREFERENCES;
@@ -57,7 +58,7 @@ export function RenewalReminder({
 }) {
   const [open, setOpen] = useState(false);
   const [align, setAlign] = useState<"left" | "right">("left");
-  const [clock, setClock] = useState(() => Date.now());
+  const clock = useHourlyClock();
   const [preferences, setPreferences] = useState(readPreferences);
   const { isPriceVisible } = usePriceVisibility();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -119,28 +120,19 @@ export function RenewalReminder({
     };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-        onOpenChange?.(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+  const popoverRefs = useMemo(() => [rootRef], []);
+  const handleDismiss = useCallback(
+    (viaEscape: boolean) => {
       setOpen(false);
       onOpenChange?.(false);
-      const focusable = triggerRef.current?.querySelector<HTMLElement>("a, button");
-      (focusable ?? triggerRef.current)?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onOpenChange, open]);
+      if (viaEscape) {
+        const focusable = triggerRef.current?.querySelector<HTMLElement>("a, button");
+        (focusable ?? triggerRef.current)?.focus();
+      }
+    },
+    [onOpenChange],
+  );
+  useDismissablePopover({ open, refs: popoverRefs, onDismiss: handleDismiss });
 
   useEffect(() => {
     if (!open) return;
@@ -149,13 +141,6 @@ export function RenewalReminder({
     });
     return () => cancelAnimationFrame(frame);
   }, [open]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setClock(Date.now());
-    }, CLOCK_REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -190,7 +175,6 @@ export function RenewalReminder({
         ...Object.fromEntries(visibleReminders.map((item) => [item.cycleKey, until])),
       },
     });
-    setClock(Date.now());
     closeAndRestoreFocus();
   };
 
