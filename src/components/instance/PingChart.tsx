@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import UplotReact from "uplot-react";
-import type uPlot from "uplot";
+import uPlot from "uplot";
 import { Eye, RefreshCw } from "lucide-react";
 import { usePingRecords } from "@/hooks/useRecords";
 import { useCarrierNames } from "@/hooks/usePublicConfig";
@@ -117,10 +117,48 @@ const CHART_PADDING_RIGHT = 14;
  * 和延迟折线在同一张图里。原来图上方还有一条按线路分行的丢包色带，有了叠加之后重复，已去掉。
  */
 const LOSS_AXIS_SIZE = 44;
-const LOSS_AREA_ALPHA = 0.3;
+const LOSS_AXIS_MIN_CEILING = 20;
+const SPLINE_PATHS = uPlot.paths.spline?.();
 // 1 即关闭平滑(smoothByCount 对 <=1 原样返回);保留常量便于调参,非削峰模式当前不平滑。
 const SMOOTH_WINDOW_POINTS = 1;
 const SMOOTH_WINDOW_POINTS_PEAK = 13;
+
+/** 将 oklch / hsl / #rrggbb 颜色安全调整到指定透明度，用于 Canvas 渐变填充。 */
+export function withColorAlpha(color: string, alpha: number): string {
+  const clamped = Math.max(0, Math.min(1, alpha));
+  if (color.startsWith("oklch(")) {
+    return color.includes("/")
+      ? color.replace(/\/\s*[\d.]+\s*\)$/, `/ ${clamped})`)
+      : color.replace(/\)$/, ` / ${clamped})`);
+  }
+  if (color.startsWith("hsl(")) {
+    return color.replace(/^hsl\((.+)\)$/, `hsla($1, ${clamped})`);
+  }
+  if (color.startsWith("#") && color.length === 7) {
+    const hex = Math.round(clamped * 255).toString(16).padStart(2, "0");
+    return `${color}${hex}`;
+  }
+  return color;
+}
+
+/** 丢包右侧百分比轴范围：最低上限 20%，避免偶发 2%–4% 丢包冲满整张图遮挡延迟主曲线。 */
+export function resolvePingLossAxisRange(maxLoss: number): [number, number] {
+  const safeMax = Number.isFinite(maxLoss) && maxLoss > 0 ? maxLoss : 0;
+  return [0, Math.min(100, Math.max(LOSS_AXIS_MIN_CEILING, Math.ceil(safeMax * 1.25)))];
+}
+
+function createSoftLossGradientFill(color: string, topOpacity: number): uPlot.Series.Fill {
+  return (u) => {
+    const { top, height } = u.bbox;
+    if (!Number.isFinite(top) || !Number.isFinite(height) || height <= 0) {
+      return withColorAlpha(color, topOpacity * 0.6);
+    }
+    const grad = u.ctx.createLinearGradient(0, top, 0, top + height);
+    grad.addColorStop(0, withColorAlpha(color, topOpacity));
+    grad.addColorStop(1, withColorAlpha(color, 0.02));
+    return grad;
+  };
+}
 
 export function PingChart({
   uuid,
@@ -364,7 +402,7 @@ export function PingChart({
     return [0, max + Math.max(5, max * 0.12)];
   }, [chart, tasks, visibleTaskIds]);
 
-  // 右侧丢包轴：按当前显示的线路里最高的丢包率留一点头，最低也给到 5%，免得 0.3% 的小抖动顶满整张图。
+  // 右侧丢包轴：最低上限 20% 并留 25% 头部余量，避免偶发低丢包冲满整图盖住延迟主曲线。
   const lossRange = useMemo<[number, number]>(() => {
     let max = 0;
     if (chartBundle) {
@@ -374,7 +412,7 @@ export function PingChart({
         }
       }
     }
-    return [0, Math.min(100, Math.max(5, Math.ceil(max * 1.15)))];
+    return resolvePingLossAxisRange(max);
   }, [chartBundle, taskIndexById, visibleTasks]);
 
   const baseOptions = useMemo<Omit<uPlot.Options, "width" | "height"> | null>(() => {
@@ -446,7 +484,7 @@ export function PingChart({
                 ticks: { stroke: grid },
                 size: LOSS_AXIS_SIZE,
                 values: (_self: uPlot, splits: number[]) =>
-                  splits.map((value) => `${trimFixed(value, 1)}%`),
+                  splits.map((value) => (value === 0 ? "" : `${trimFixed(value, 1)}%`)),
               } satisfies uPlot.Axis,
             ]
           : []),
@@ -456,15 +494,17 @@ export function PingChart({
         ...tasks.map((task, index) => ({
           label: taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }),
           stroke: taskColors.get(task.id) ?? colorForSeries(index, tasks.length),
-          width: 1.7,
+          width: 1.75,
+          // 使用 uPlot 原生单调三次样条（与负载图、首页曲线统一），消除生硬三角锯齿且不冲过极值。
+          paths: SPLINE_PATHS,
           // 断点如实画出来（掉线、超时看得见）；后端有行、只是那行没带 Ping 的空缺按「没测」跨过去
           // （见 insertCoverageGapSentinels）。原来的「断点连线」开关已去掉。
           spanGaps: false,
           show: !hiddenTasks.has(task.id),
           points: { show: false },
         })),
-        // 丢包面积：同色半透明，画在延迟线后面加进来的那几列上；悬停圆点用 class 在 CSS 里藏掉，
-        // 否则每条线路都会在底边多一个点。
+        // 丢包面积（方案 2）：无描边柔和垂直渐变平滑面积，0% 丢包彻底隐身不画彩色底线；
+        // 悬停圆点用 class 在 CSS 里藏掉，避免底边多出干扰点。
         ...(showLossArea
           ? tasks.map((task, index) => {
               const color = taskColors.get(task.id) ?? colorForSeries(index, tasks.length);
@@ -472,10 +512,10 @@ export function PingChart({
                 label: t("{name} 丢包", { name: taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }) }),
                 scale: "loss",
                 class: "ping-loss-area",
-                stroke: color,
-                fill: color,
-                alpha: LOSS_AREA_ALPHA,
-                width: 1,
+                stroke: "transparent",
+                fill: createSoftLossGradientFill(color, isDark ? 0.34 : 0.28),
+                width: 0,
+                paths: SPLINE_PATHS,
                 spanGaps: false,
                 show: !hiddenTasks.has(task.id),
                 points: { show: false },
