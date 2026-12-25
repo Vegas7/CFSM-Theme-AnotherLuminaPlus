@@ -157,27 +157,43 @@ export default defineConfig(({ mode }) => {
     build: {
       target: ["es2022", "chrome111", "safari16.2", "firefox113"],
       assetsDir: "assets",
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            const normalized = id.replace(/\\/g, "/");
-            if (!normalized.includes("/node_modules/")) return;
-
-            if (
-              /\/node_modules\/(?:react|react-dom|react-router|react-router-dom)\//.test(
-                normalized,
-              )
-            ) {
-              return "react";
-            }
-            if (normalized.includes("/node_modules/@tanstack/react-query/")) {
-              return "query";
-            }
-            // uPlot 只有详情页用：不单独分组，让它跟着详情页的懒加载块走。以前分到「charts」组时，
-            // React 的一部分代码也被打进了这个块，首页因此必须先下载整个 uPlot（约 26KB gzip）才能启动。
-            if (normalized.includes("/node_modules/zod/")) {
-              return "validation";
-            }
+          codeSplitting: {
+            groups: [
+              {
+                name: "react",
+                priority: 30,
+                test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom)[\\/]/,
+              },
+              {
+                name: "query",
+                priority: 25,
+                test: /[\\/]node_modules[\\/]@tanstack[\\/]react-query[\\/]/,
+              },
+              // uPlot 只有详情页用：不单独分组，让它跟着详情页的懒加载块走。以前分到「charts」组时，
+              // React 的一部分代码也被打进了这个块，首页因此必须先下载整个 uPlot（约 26KB gzip）才能启动。
+              {
+                name: "validation",
+                priority: 20,
+                test: /[\\/]node_modules[\\/]zod[\\/]/,
+              },
+              // 合并跨懒加载页面共用的极小 UI 碎片与单个图标（原本会拆出 0.2KB–2KB 的独立文件，
+              // 既增加并发请求，又会在 CFSM 主题升级后的 KV 传播窗口内放大 503 概率）。
+              {
+                name: "ui-shared",
+                priority: 15,
+                test: (id) => {
+                  const normalized = id.replace(/\\/g, "/");
+                  return (
+                    normalized.includes("/node_modules/lucide-react/") ||
+                    normalized.endsWith("/src/components/shell/PageBack.tsx") ||
+                    normalized.endsWith("/src/components/instance/InstancePanel.tsx") ||
+                    normalized.endsWith("/src/components/shell/MetricColorPicker.tsx")
+                  );
+                },
+              },
+            ],
           },
         },
       },

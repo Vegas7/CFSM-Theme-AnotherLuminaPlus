@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
@@ -36,10 +36,7 @@ import { setLang, useLang } from "@/i18n";
 import type { NodeViewMode } from "@/utils/themeSettings";
 import { clsx } from "clsx";
 import { t } from "@/i18n";
-
-const MetricColorPicker = lazy(() =>
-  import("./MetricColorPicker").then((module) => ({ default: module.MetricColorPicker })),
-);
+import { MetricColorPicker } from "./MetricColorPicker";
 
 // 悬浮球切换按钮展示"下一档"的图标/文案(点击后会切到的视图),而不是当前视图——
 // 与 ThemeManage 里 NODE_VIEW_MODE_OPTIONS 的图标语义保持一致。
@@ -470,9 +467,7 @@ export function FloatingControls({
           </div>
         )}
         {showColorPicker && colorsMounted && (
-          <Suspense fallback={null}>
-            <MetricColorPicker hidden={collapsed || !colorsOpen} />
-          </Suspense>
+          <MetricColorPicker hidden={collapsed || !colorsOpen} />
         )}
         {showSyncWarning && !collapsed && !colorsOpen && !isMenuOpen && (
           <div className="floating-controls-sync-warning pointer-events-none flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-offline)_32%,transparent)] bg-[color-mix(in_srgb,var(--surface-a)_90%,transparent)] px-3 py-1 text-[11px] font-medium text-(--status-offline) shadow-[0_10px_25px_-18px_rgba(0,0,0,0.8)] backdrop-blur">

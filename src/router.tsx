@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { getLoadedAssetsPage, loadAssetsPage } from "@/services/assetsPageLoader";
 import { getLoadedInstancePage, loadInstancePage } from "@/services/instancePageLoader";
 import { Home } from "@/pages/Home";
+import { NotFound } from "@/pages/NotFound";
 import { safeLazy } from "@/utils/safeLazy";
 
 const LazyInstance = safeLazy(() =>
@@ -13,9 +14,6 @@ const LazyInstance = safeLazy(() =>
 );
 const LazyAssets = safeLazy(() =>
   loadAssetsPage().then((m) => ({ default: m.Assets })),
-);
-const NotFound = safeLazy(() =>
-  import("@/pages/NotFound").then((m) => ({ default: m.NotFound })),
 );
 
 function LoadingFallback() {
@@ -79,7 +77,7 @@ export const router = createHashRouter([
       },
       {
         path: "404",
-        element: suspended(<NotFound />),
+        element: <NotFound />,
       },
       { path: "*", element: <Navigate to="/404" replace /> },
     ],
