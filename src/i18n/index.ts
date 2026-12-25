@@ -33,7 +33,7 @@ function detectLang(): Lang {
 
 let current: Lang = detectLang();
 let englishDict: Record<string, string> | null = null;
-let englishDictPromise: Promise<Record<string, string>> | null = null;
+let englishDictPromise: Promise<Record<string, string> | null> | null = null;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -47,13 +47,19 @@ function syncDocumentLang(lang: Lang) {
 
 syncDocumentLang(current);
 
-/** 按需加载英文词典；中文下直接返回，不产生任何网络请求。 */
+/** 按需加载英文词典；中文下直接返回，不产生任何网络请求。失败时降级放行，绝不阻塞首屏挂载。 */
 export async function ensureLangLoaded(lang: Lang = current): Promise<void> {
   if (lang !== "en" || englishDict) return;
-  englishDictPromise ??= import("./en").then((mod) => {
-    englishDict = mod.EN;
-    return mod.EN;
-  });
+  englishDictPromise ??= import("./en")
+    .then((mod) => {
+      englishDict = mod.EN;
+      return mod.EN;
+    })
+    .catch((err) => {
+      englishDictPromise = null;
+      console.warn("[i18n] 英文词典加载失败，已降级为默认文案：", err);
+      return null;
+    });
   await englishDictPromise;
 }
 

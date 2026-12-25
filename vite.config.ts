@@ -160,7 +160,6 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           codeSplitting: {
-            includeDependenciesRecursively: false,
             groups: [
               {
                 name: "react",
