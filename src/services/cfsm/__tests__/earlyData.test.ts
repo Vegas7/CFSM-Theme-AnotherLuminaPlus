@@ -1,16 +1,38 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 import { cfsmGet, cfsmGetAll, discardEarlyConfig, discardEarlyData } from "@/services/cfsm/http";
 import { resetApiBaseCache } from "@/services/cfsm/config";
+import type { ResponseSchema } from "@/types/cfsm";
 
-const DummyConfigSchema = z.object({
-  sitename: z.string(),
-});
+const DummyConfigSchema: ResponseSchema<{ sitename: string }> = {
+  safeParse(input: unknown) {
+    if (input && typeof input === "object" && typeof (input as { sitename?: unknown }).sitename === "string") {
+      return { success: true, data: { sitename: (input as { sitename: string }).sitename } };
+    }
+    return { success: false, error: { issues: [{ message: "Invalid config" }] } };
+  },
+  parse(input: unknown) {
+    const res = this.safeParse(input);
+    if (!res.success) throw new Error("Invalid config");
+    return res.data;
+  },
+};
 
-const DummyServersSchema = z.object({
-  servers: z.array(z.object({ id: z.string() })),
-});
+const DummyServersSchema: ResponseSchema<{ servers: Array<{ id: string }> }> = {
+  safeParse(input: unknown) {
+    if (input && typeof input === "object" && Array.isArray((input as { servers?: unknown }).servers)) {
+      const servers = (input as { servers: unknown[] }).servers
+        .filter((item): item is { id: string } => Boolean(item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string"));
+      return { success: true, data: { servers } };
+    }
+    return { success: false, error: { issues: [{ message: "Invalid servers" }] } };
+  },
+  parse(input: unknown) {
+    const res = this.safeParse(input);
+    if (!res.success) throw new Error("Invalid servers");
+    return res.data;
+  },
+};
 
 describe("Early Data Prefetching consumption", () => {
   const originalEarlyData = (window as unknown as { __EARLY_DATA__?: unknown }).__EARLY_DATA__;
