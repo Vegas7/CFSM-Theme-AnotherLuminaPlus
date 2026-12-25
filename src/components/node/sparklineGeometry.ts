@@ -2,8 +2,8 @@
  * 首页延迟 / 丢包「曲线」模式的几何计算（与渲染层无关，便于单测）。
  *
  * 横轴：每个分桶占 `slot` 宽，点落在格子正中 —— 与点阵模式的柱子一一对应，悬停 / 点按取到的
- * 是同一格（见 touchBucketPick）。纵轴：按这一行自己的最小 / 最大延迟自动缩放，但至少留出
- * `minRange` 的跨度，免得几毫秒的抖动被放大成大起大落。没有样本的格子把曲线断开，不硬连。
+ * 是同一格（见 touchBucketPick）。纵轴：延迟与丢包均固定从 0 起算（延迟上限至少 60ms 或峰值 × 1.35），
+ * 免得 29–31ms 这类稳态节点的几毫秒微抖被放大成大起大落。没有样本的格子把曲线断开，不硬连。
  */
 
 export interface SparklinePoint {
@@ -36,25 +36,26 @@ export interface SparklineOptions {
 }
 
 const DEFAULT_SLOT = 10;
+const LATENCY_MIN_CEILING_MS = 60;
+const LATENCY_HEADROOM_FACTOR = 1.35;
 
 function finite(value: number | null | undefined): value is number {
   return value != null && Number.isFinite(value) && value >= 0;
 }
 
-/** 纵轴范围：至少 8ms 或均值的 15%，太平的数据居中显示成一条缓线。 */
+/**
+ * 延迟的纵轴：底边固定为 0ms，顶边取 max(60ms, 峰值 × 1.35)。
+ * 稳态节点（如 29–31ms）不再因几毫秒微抖被过度放大，真实突刺仍能清晰抬升，
+ * 且与丢包曲线（lo = 0）和顶部实时带宽图保持一致的零基线比例直觉。
+ */
 export function sparklineRange(values: (number | null)[]): { lo: number; hi: number } | null {
   const samples = values.filter(finite);
   if (samples.length === 0) return null;
-  let lo = Math.min(...samples);
-  let hi = Math.max(...samples);
-  const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-  const minRange = Math.max(8, mean * 0.15);
-  if (hi - lo < minRange) {
-    const mid = (hi + lo) / 2;
-    lo = mid - minRange / 2;
-    hi = mid + minRange / 2;
-  }
-  return { lo, hi };
+  const peak = Math.max(...samples);
+  return {
+    lo: 0,
+    hi: Math.max(LATENCY_MIN_CEILING_MS, peak * LATENCY_HEADROOM_FACTOR),
+  };
 }
 
 /**

@@ -12,15 +12,18 @@ describe("sparklineRange", () => {
     expect(sparklineRange([null, null])).toBeNull();
   });
 
-  it("widens a flat series so small jitter is not exaggerated", () => {
-    const range = sparklineRange([100, 101, 100, 102]);
-    expect(range).not.toBeNull();
-    // 均值约 100.75，最小跨度 max(8, 15%) ≈ 15.1
-    expect(range!.hi - range!.lo).toBeGreaterThanOrEqual(15);
+  it("anchors at 0ms with at least a 60ms ceiling so steady low-latency nodes stay calm", () => {
+    expect(sparklineRange([29, 31, 30, 29.5, 30.8])).toEqual({ lo: 0, hi: 60 });
+    expect(sparklineRange([2, 4, 3])).toEqual({ lo: 0, hi: 60 });
+
+    const geometry = buildSparkline([29, 31, 30, 29, 31], { height: 16 });
+    const ys = geometry.points.map((point) => point!.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1);
   });
 
-  it("keeps the real range when it is already wide", () => {
-    expect(sparklineRange([20, 80, 50])).toEqual({ lo: 20, hi: 80 });
+  it("scales proportionally above 60ms with 1.35x headroom", () => {
+    expect(sparklineRange([20, 80, 50])).toEqual({ lo: 0, hi: 108 });
+    expect(sparklineRange([158, 164, 160])).toEqual({ lo: 0, hi: 164 * 1.35 });
   });
 });
 
