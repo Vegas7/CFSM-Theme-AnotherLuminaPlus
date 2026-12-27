@@ -4,6 +4,7 @@ import "./styles/index.css";
 import { App } from "./App";
 import { ensureLangLoaded } from "./i18n";
 import { installSideColumnDetection } from "./utils/duoSideColumn";
+import { installStylesheetGuard } from "./utils/stylesheetGuard";
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("#root not found");
@@ -18,6 +19,7 @@ async function bootstrap() {
     installDevMockApi();
   }
 
+  installStylesheetGuard();
   await ensureLangLoaded();
   installSideColumnDetection();
 
