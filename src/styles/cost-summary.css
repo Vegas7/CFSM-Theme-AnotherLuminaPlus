@@ -281,7 +281,8 @@
 
 .cost-summary-sort-tabs {
   display: flex;
-  width: min(190px, 100%);
+  width: auto;
+  max-width: 100%;
   min-width: 0;
   align-items: center;
   gap: 3px;
@@ -577,6 +578,8 @@
 .assets-mobile-tools {
   display: none;
   margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 8px;
 }

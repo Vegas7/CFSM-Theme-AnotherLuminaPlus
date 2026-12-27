@@ -1849,6 +1849,7 @@
 
 .renewal-reminder-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 7px;
@@ -1882,6 +1883,8 @@
 
 .renewal-reminder-btn-group {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
   align-items: stretch;
   border: 0;
   border-radius: 9px;
@@ -1899,10 +1902,13 @@
 .renewal-reminder-dismiss {
   position: relative;
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   justify-content: center;
   padding: 0 11px;
   min-height: 30px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1;

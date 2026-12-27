@@ -459,6 +459,8 @@
 }
 
 .traffic-stat-foot > .tabular {
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: var(--text-primary);
   font-weight: 650;
 }
@@ -475,6 +477,17 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.traffic-stat-total-label svg {
+  flex: 0 0 auto;
+}
+
+.traffic-stat-total-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 流量配额:label + 剩余在左、used/limit 在右,单行;下方为 18 个 .traffic-quota-segment

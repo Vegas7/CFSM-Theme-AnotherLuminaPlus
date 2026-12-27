@@ -980,6 +980,13 @@
   white-space: nowrap;
 }
 
+.instance-segmented.is-prominent.is-even button > span,
+.instance-segmented.is-even button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (max-width: 640px) {
   .instance-segmented.is-stack-mobile {
     flex-direction: column;
