@@ -51,7 +51,7 @@ export function SideColumnDiagnostics() {
         <p className="text-[13px] text-(--text-secondary)">
           {t("iPhone Duo 侧栏不正常时，在主屏幕 App 里打开这一页截图或复制下面的信息。")}
         </p>
-        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-(--surface-muted,rgba(127,127,127,0.08)) p-3 font-mono text-[11px] leading-relaxed text-(--text-primary)">
+        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-(--surface-elev) p-3 font-mono text-[11px] leading-relaxed text-(--text-primary)">
           {text}
         </pre>
         <button

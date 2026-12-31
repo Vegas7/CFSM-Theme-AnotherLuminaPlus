@@ -127,12 +127,14 @@ function CompactInfoTile({
   label,
   eyebrow,
   liveDot = false,
+  isOffline = false,
   color,
   children,
 }: {
   label: string;
   eyebrow?: string;
   liveDot?: boolean;
+  isOffline?: boolean;
   color: string;
   children: ReactNode;
 }) {
@@ -146,7 +148,7 @@ function CompactInfoTile({
     >
       {eyebrow && (
         <span className="compact-node-info-eyebrow" aria-hidden="true">
-          {liveDot && <span className="compact-node-live-dot" />}
+          {liveDot && <span className="compact-node-live-dot" data-live={isOffline ? "false" : "true"} />}
           <span>{eyebrow}</span>
         </span>
       )}
@@ -519,6 +521,7 @@ function CompactNodeInfoStrip({
   expireColor,
   renewalPrice,
   isPriceVisible = true,
+  isOffline = false,
 }: {
   node: CompactNode;
   trafficTrend: { up: TrafficTrendSample[]; down: TrafficTrendSample[] };
@@ -531,6 +534,7 @@ function CompactNodeInfoStrip({
   expireColor: string;
   renewalPrice: string | null;
   isPriceVisible?: boolean;
+  isOffline?: boolean;
 }) {
   const infoTileCount =
     1 + (showTrafficTotal ? 1 : 0) + (showBilling ? 1 : 0) + (showConnections ? 1 : 0);
@@ -549,6 +553,7 @@ function CompactNodeInfoStrip({
         label={t("实时速率")}
         eyebrow={t("实时")}
         liveDot
+        isOffline={isOffline}
         color="var(--text-tertiary)"
       >
         <CompactInfoRow
@@ -889,6 +894,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         expireColor={expireColor}
         renewalPrice={renewalPrice}
         isPriceVisible={isPriceVisible}
+        isOffline={isOffline}
       />
       <CompactTrafficBar
         traffic={traffic}

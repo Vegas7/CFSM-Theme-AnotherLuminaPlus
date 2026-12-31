@@ -40,9 +40,9 @@
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.server-card.is-detail-clickable:hover .server-card-title-link,
-.compact-node-card.is-detail-clickable:hover .compact-node-title,
-.mini-node-card.is-detail-clickable:hover .mini-node-title {
+.server-card.is-detail-clickable:not(.is-offline):hover .server-card-title-link,
+.compact-node-card.is-detail-clickable:not(.is-offline):hover .compact-node-title,
+.mini-node-card.is-detail-clickable:not(.is-offline):hover .mini-node-title {
   color: var(--accent-500);
 }
 

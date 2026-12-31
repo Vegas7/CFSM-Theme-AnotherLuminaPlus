@@ -1144,10 +1144,6 @@
   max-width: 140px;
 }
 
-:root[data-appearance="dark"] .mao-tooltip-name {
-  color: #f1f5f9;
-}
-
 .mao-tooltip-status {
   font-size: 9.5px;
   font-weight: 700;
@@ -1172,23 +1168,13 @@
 }
 
 .mao-tooltip-status.is-offline {
-  background: rgba(239, 68, 68, 0.15);
-  color: #dc2626;
-}
-
-:root[data-appearance="dark"] .mao-tooltip-status.is-offline {
-  background: rgba(239, 68, 68, 0.25);
-  color: #f87171;
+  background: color-mix(in srgb, var(--status-error) 16%, transparent);
+  color: var(--status-error);
 }
 
 .mao-tooltip-status.is-unknown {
-  background: rgba(148, 163, 184, 0.15);
-  color: #64748b;
-}
-
-:root[data-appearance="dark"] .mao-tooltip-status.is-unknown {
-  background: rgba(148, 163, 184, 0.2);
-  color: #cbd5e1;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
 }
 
 .mao-tooltip-stats {
@@ -1209,50 +1195,29 @@
   color: var(--text-tertiary);
 }
 
-:root[data-appearance="dark"] .mao-tooltip-stat-item .label {
-  color: #94a3b8;
-}
-
 .mao-tooltip-stat-item .val {
   font-weight: 600;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-appearance="dark"] .mao-tooltip-stat-item .val {
-  color: #f8fafc;
-}
-
 .mao-tooltip-offline-hint {
   font-size: 10px;
-  color: #dc2626;
+  color: var(--status-error);
   line-height: 1.3;
-}
-
-:root[data-appearance="dark"] .mao-tooltip-offline-hint {
-  color: #fca5a5;
 }
 
 .mao-tooltip-tip {
   margin-top: 4px;
   padding-top: 3px;
-  border-top: 1px dashed rgba(0, 0, 0, 0.08);
+  border-top: 1px dashed var(--hairline);
   font-size: 9px;
   color: var(--text-tertiary);
   text-align: center;
 }
 
-:root[data-appearance="dark"] .mao-tooltip-tip {
-  border-top-color: rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
-}
-
 .mao-tooltip-empty-content {
   color: var(--text-primary);
-}
-
-:root[data-appearance="dark"] .mao-tooltip-empty-content {
-  color: #f1f5f9;
 }
 
 .mao-legend-colors {
@@ -1271,15 +1236,11 @@
   width: 7.5px;
   height: 7.5px;
   border-radius: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-:root[data-appearance="dark"] .mao-legend-box {
-  border-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-subtle);
 }
 
 .mao-legend-box.is-low-load {
-  background: #5cb88a;
+  background: color-mix(in srgb, var(--status-success) 72%, transparent);
 }
 
 .mao-legend-box.is-medium-load {
@@ -1878,7 +1839,7 @@
 }
 
 .renewal-reminder-detail:hover {
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--accent-tint);
 }
 
 .renewal-reminder-btn-group {
@@ -2024,7 +1985,7 @@
 }
 
 .overview-card-rating[data-rating-level="3"] {
-  color: color-mix(in srgb, #f5b84b 82%, var(--text-primary));
+  color: var(--metric-asset);
 }
 
 /* 带宽评级徽章变体：格式与集群状态 .mao-status-pill 保持一致 */
@@ -2161,7 +2122,7 @@
 }
 
 :root[data-appearance="dark"] .home-group-tabs button[data-active="true"] {
-  background: #3a3a3c;
+  background: var(--surface-nested-hover);
   color: var(--text-primary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
@@ -2183,7 +2144,7 @@
 }
 
 :root[data-appearance="dark"] .home-group-tabs-indicator {
-  background: #3a3a3c;
+  background: var(--surface-nested-hover);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 

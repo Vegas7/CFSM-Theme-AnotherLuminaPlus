@@ -76,8 +76,8 @@ export function TurnstileGate() {
   if (!needsVerification || !config?.turnstile_site_key) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--bg-0)/90 backdrop-blur-sm">
-      <div className="surface-inset flex w-[min(22rem,90vw)] flex-col items-center gap-4 px-6 py-7 text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-(--bg-0)/85 backdrop-blur-md">
+      <div className="flex w-[min(22rem,90vw)] flex-col items-center gap-4 rounded-[18px] bg-(--surface) px-6 py-7 text-center shadow-[0_16px_40px_rgba(0,0,0,0.14)]">
         <div className="space-y-1.5">
           <div className="text-[15px] font-semibold text-(--text-primary)">
             {t("请完成人机验证")}

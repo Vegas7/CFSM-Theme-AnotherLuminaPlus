@@ -154,6 +154,11 @@
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  transition: color 160ms ease;
+}
+
+.node-list-row:not(.node-list-head):not(.is-offline):hover .node-list-name {
+  color: var(--accent-500);
 }
 
 .node-list-row.is-offline .node-list-name {
@@ -194,7 +199,7 @@
 .node-list-uptime-pill {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
   padding: 0 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--status-success) 13%, transparent);
@@ -225,6 +230,15 @@
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 6px;
+}
+
+.node-list-chips .ip-stack-badge {
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 9.5px;
 }
 
 /* ── 指标格:数值 + 细 canvas 条 ── */

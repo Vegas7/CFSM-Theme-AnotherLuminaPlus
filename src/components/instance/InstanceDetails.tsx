@@ -6,7 +6,8 @@ import {
   formatBytes,
   formatUptimeDays,
 } from "@/utils/format";
-import { resolveThresholdColor } from "@/utils/metricTone";
+import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
+import { resolveMetricPaint, resolveThresholdColor } from "@/utils/metricTone";
 import { resolveTrafficUsage } from "@/utils/traffic";
 import { InstancePanel } from "./InstancePanel";
 import { t } from "@/i18n";
@@ -25,6 +26,7 @@ export function InstanceDetails({
 }) {
   const meta = useNodeMeta(uuid);
   const metrics = useNodeMetrics(uuid);
+  const overriddenColors = useOverriddenMetricColors();
 
   if (!meta || !metrics) return null;
 
@@ -93,7 +95,7 @@ export function InstanceDetails({
                 className="instance-progress-fill"
                 style={{
                   width: `${ramFraction * 100}%`,
-                  background: resolveThresholdColor(ramFraction),
+                  background: resolveMetricPaint("--progress-memory", ramFraction, overriddenColors.has("memory")),
                 }}
               />
             </div>
@@ -118,7 +120,7 @@ export function InstanceDetails({
                 className="instance-progress-fill"
                 style={{
                   width: `${diskFraction * 100}%`,
-                  background: resolveThresholdColor(diskFraction),
+                  background: resolveMetricPaint("--progress-disk", diskFraction, overriddenColors.has("disk")),
                 }}
               />
             </div>

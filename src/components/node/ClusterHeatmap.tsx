@@ -674,7 +674,7 @@ export function ClusterHeatmap({
               <>
                 <div className="mao-tooltip-header">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/30">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-(--accent-tint) text-(--accent-500)">
                       {t("模拟机位")}
                     </span>
                     <span className="mao-tooltip-name">{hoverInfo.name}</span>
@@ -720,7 +720,7 @@ export function ClusterHeatmap({
             ) : hoverInfo.isEmpty ? (
               <div className="mao-tooltip-empty-content">
                 <span className="font-semibold">{hoverInfo.name}</span>
-                <span className="text-[10px] text-(--text-muted) block mt-0.5">
+                <span className="text-[10px] text-(--text-tertiary) block mt-0.5">
                   {t("空置机位 · 待接入服务器")}
                 </span>
               </div>

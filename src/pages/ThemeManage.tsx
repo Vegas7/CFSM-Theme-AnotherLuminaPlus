@@ -621,7 +621,7 @@ const TaskBindingSection = memo(function TaskBindingSection({
               {task.name || t("任务 #{id}", { id: task.id })}
             </h3>
             {isDefaultTask && (
-              <span className="rounded-full border border-(--hairline) px-2 py-0.5 text-[10px] font-medium text-(--text-tertiary)">
+              <span className="rounded-full bg-(--chip-bg) px-2 py-0.5 text-[10px] font-medium text-(--text-tertiary)">
                 {t("默认线路")}
               </span>
             )}
@@ -710,10 +710,10 @@ const TaskBindingSection = memo(function TaskBindingSection({
                 <label
                   key={client.uuid}
                   className={clsx(
-                    "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 transition-colors",
+                    "flex cursor-pointer items-start gap-3 rounded-xl px-3 py-3 transition-colors",
                     checked
-                      ? "border-(--border-strong) bg-[color-mix(in_srgb,var(--hover-bg)_72%,transparent)]"
-                      : "border-(--hairline) bg-transparent hover:bg-(--hover-bg)",
+                      ? "bg-(--accent-tint)"
+                      : "bg-(--surface-elev) hover:bg-(--hover-bg)",
                   )}
                 >
                   <input
@@ -1741,7 +1741,7 @@ export function ThemeManage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-5 right-5 z-9999 flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-lg bg-(--nav-bg) backdrop-blur-md text-xs font-semibold text-(--status-success) pointer-events-auto"
+          className="fixed top-5 right-5 z-9999 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-(--tooltip-glass-bg) shadow-(--tooltip-glass-shadow) [backdrop-filter:saturate(180%)_blur(18px)] [-webkit-backdrop-filter:saturate(180%)_blur(18px)] text-xs font-semibold text-(--status-success) pointer-events-auto"
         >
           <span className="flex h-2 w-2 relative shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-(--status-success) opacity-75"></span>
@@ -1812,7 +1812,7 @@ export function ThemeManage() {
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-[color-mix(in_srgb,var(--status-online)_28%,transparent)] bg-[color-mix(in_srgb,var(--status-online)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-online)"
+              className="rounded-xl bg-[color-mix(in_srgb,var(--status-online)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-online)"
             >
               {message}
             </div>
@@ -1820,7 +1820,7 @@ export function ThemeManage() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-[color-mix(in_srgb,var(--status-offline)_28%,transparent)] bg-[color-mix(in_srgb,var(--status-offline)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-offline)"
+              className="rounded-xl bg-[color-mix(in_srgb,var(--status-error)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-error)"
             >
               {error}
             </div>
@@ -1828,7 +1828,7 @@ export function ThemeManage() {
           {adminError && (
             <div
               role="alert"
-              className="rounded-xl border border-[color-mix(in_srgb,var(--status-offline)_28%,transparent)] bg-[color-mix(in_srgb,var(--status-offline)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-offline)"
+              className="rounded-xl bg-[color-mix(in_srgb,var(--status-error)_11%,var(--surface))] px-4 py-3 text-[13px] text-(--status-error)"
             >
               {t("无法读取后台节点列表: {error}", { error: String(adminError) })}
             </div>
@@ -2432,7 +2432,7 @@ export function ThemeManage() {
                         {orderedDraftGroups.map((group, index) => (
                           <div
                             key={group}
-                            className="flex items-center justify-between rounded-lg border border-(--hairline) px-3 py-2 text-[13px]"
+                            className="flex items-center justify-between rounded-lg bg-(--surface-elev) px-3 py-2 text-[13px]"
                           >
                             <span>{group}</span>
                             <div className="flex items-center gap-1">
@@ -2539,7 +2539,7 @@ export function ThemeManage() {
                         {draft.homepageMultiPingTaskIds.map((taskId, slot) => (
                           <div
                             key={slot}
-                            className="flex items-center justify-between gap-2 rounded-[10px] border border-(--hairline) px-3 py-2"
+                            className="flex items-center justify-between gap-2 rounded-[10px] bg-(--surface-elev) px-3 py-2"
                           >
                             <span className="text-[12px] font-medium text-(--text-secondary)">
                               {t("槽位 #{n}", { n: slot + 1 })}
@@ -2776,7 +2776,7 @@ export function ThemeManage() {
                                   className={clsx(
                                     "text-[10px] px-1.5 py-0.5 rounded font-mono font-medium",
                                     isEnd
-                                      ? "bg-rose-500/10 text-rose-500"
+                                      ? "bg-[color-mix(in_srgb,var(--status-error)_12%,transparent)] text-(--status-error)"
                                       : "bg-(--chip-bg) text-(--text-tertiary)",
                                   )}
                                 >

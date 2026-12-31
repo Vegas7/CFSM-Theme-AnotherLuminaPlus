@@ -12,15 +12,25 @@ import {
 import { resolveMetricPaint } from "@/utils/metricTone";
 
 describe("Apple Developer default metric colors & darkDepth retirement", () => {
-  it("unifies standard resource progress bar defaults to Apple Blue in light and dark modes", () => {
-    for (const key of ["cpu", "memory", "disk", "load", "swap"] as const) {
-      expect(DEFAULT_METRIC_COLORS.light[key]).toBe("#0071e3");
-      expect(DEFAULT_METRIC_COLORS.dark[key]).toBe("#2997ff");
-    }
-    expect(DEFAULT_METRIC_COLORS.light.trafficUp).toBe("#0071e3");
-    expect(DEFAULT_METRIC_COLORS.dark.trafficUp).toBe("#2997ff");
-    expect(DEFAULT_METRIC_COLORS.light.trafficDown).toBe("#6e6e73");
-    expect(DEFAULT_METRIC_COLORS.dark.trafficDown).toBe("#a1a1a6");
+  it("matches tokens.css iOS 4-color soft track defaults in light and dark modes", () => {
+    expect(DEFAULT_METRIC_COLORS.light).toMatchObject({
+      cpu: "#2b7de9",
+      memory: "#5856d6",
+      disk: "#00a2d4",
+      load: "#9b51e0",
+      swap: "#5856d6",
+      trafficUp: "#0071e3",
+      trafficDown: "#0071e3",
+    });
+    expect(DEFAULT_METRIC_COLORS.dark).toMatchObject({
+      cpu: "#539bf5",
+      memory: "#7d7aff",
+      disk: "#5ac8fa",
+      load: "#b975f0",
+      swap: "#7d7aff",
+      trafficUp: "#2997ff",
+      trafficDown: "#2997ff",
+    });
   });
 
   it("silently ignores legacy darkDepth and never exports it", () => {

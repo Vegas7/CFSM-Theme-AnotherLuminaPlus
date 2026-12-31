@@ -14,6 +14,7 @@ import { resolveThresholdColor, speedRateValueColor } from "@/utils/metricTone";
 import { CanvasStrip, fillRoundedRect, safeCanvasColor } from "./CanvasStrip";
 import { LatencyBars } from "./LatencyBars";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
+import { IpStackBadges } from "./IpStackBadges";
 import { PingSparkline } from "./PingSparkline";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { buildNodeVitals, formatOsLabel, joinTagTitle, nodeDetailLinkLabels, shortOsPillLabel } from "./nodeCardShared";
@@ -334,7 +335,7 @@ const NodeRow = memo(function NodeRow({
               {node.name}
             </span>
           </div>
-          {((isPriceVisible && renewalPrice) || footerTags.length > 0) && (
+          {((isPriceVisible && renewalPrice) || footerTags.length > 0 || node.ipv4 || node.ipv6) && (
             <div className="node-list-chips" title={footerTags.length > 0 ? joinTagTitle(footerTags) : undefined}>
               {isPriceVisible && renewalPrice && (
                 <span className="dstatus-price-chip">
@@ -342,6 +343,7 @@ const NodeRow = memo(function NodeRow({
                   {renewalPrice}
                 </span>
               )}
+              <IpStackBadges ipv4={node.ipv4} ipv6={node.ipv6} />
               {footerTags.map((tag, index) => (
                 <span
                   key={`${tag.label}-${index}`}

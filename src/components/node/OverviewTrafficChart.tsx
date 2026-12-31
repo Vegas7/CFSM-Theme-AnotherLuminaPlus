@@ -495,10 +495,16 @@ function SingleTrafficCard({
           ctx.fillStyle = color;
           ctx.fill();
 
+          if (tooltipTimeRef.current) {
+            tooltipTimeRef.current.textContent = formatPointTime(probe.time);
+          }
+          if (tooltipRateRef.current) {
+            tooltipRateRef.current.textContent = formatByteRateLabel(probe.rate);
+          }
           const tipEl = tooltipElRef.current;
           if (tipEl) {
-            const tipWidth = 128;
-            const tipHeight = 46;
+            const tipWidth = tipEl.offsetWidth || 136;
+            const tipHeight = tipEl.offsetHeight || 46;
             const pad = 6;
             const gap = 12;
             const maxLeft = Math.max(pad, width - tipWidth - pad);
@@ -511,12 +517,6 @@ function SingleTrafficCard({
             const top = Math.max(pad, Math.min(maxTop, probe.y > height * 0.52 ? pad : maxTop));
             tipEl.style.left = `${left}px`;
             tipEl.style.top = `${top}px`;
-          }
-          if (tooltipTimeRef.current) {
-            tooltipTimeRef.current.textContent = formatPointTime(probe.time);
-          }
-          if (tooltipRateRef.current) {
-            tooltipRateRef.current.textContent = formatByteRateLabel(probe.rate);
           }
         }
       }

@@ -40,6 +40,7 @@ export const PingSparkline = memo(function PingSparkline({
   height = 16,
   value,
   onHoverIndex,
+  onHoverColor,
   latencyThresholds,
   latencyColors,
   className,
@@ -50,6 +51,7 @@ export const PingSparkline = memo(function PingSparkline({
   /** 决定曲线颜色的当前值（延迟 ms 或丢包 %）；不传就取最后一个有样本的格子。 */
   value?: number | null;
   onHoverIndex?: (index: number | null) => void;
+  onHoverColor?: (color: string | undefined) => void;
   latencyThresholds?: PingLatencyThresholds;
   latencyColors?: PingLatencyColors;
   className?: string;
@@ -158,8 +160,15 @@ export const PingSparkline = memo(function PingSparkline({
     (index: number | null) => {
       setHoveredIndex(index);
       onHoverIndex?.(index);
+      onHoverColor?.(
+        index == null
+          ? undefined
+          : buckets[index]?.offline
+            ? failColor
+            : (bucketColors[index] ?? baseColor),
+      );
     },
-    [onHoverIndex],
+    [baseColor, bucketColors, buckets, failColor, onHoverColor, onHoverIndex],
   );
   const pointerHandlers = useBucketPointerPick({
     count: buckets.length,
@@ -287,6 +296,7 @@ export function PingSparklineChart({
   className?: string;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [hoveredColor, setHoveredColor] = useState<string | undefined>(undefined);
   const hoveredBucket = hoveredIndex == null ? null : (buckets[hoveredIndex] ?? null);
   return (
     <span className={["ping-sparkline-wrap", className].filter(Boolean).join(" ")}>
@@ -296,10 +306,12 @@ export function PingSparklineChart({
         height={height}
         value={value}
         onHoverIndex={setHoveredIndex}
+        onHoverColor={setHoveredColor}
       />
       <HealthBucketTooltip
         bucket={hoveredBucket}
         kind={metric}
+        color={hoveredColor}
         index={hoveredIndex}
         count={buckets.length}
       />

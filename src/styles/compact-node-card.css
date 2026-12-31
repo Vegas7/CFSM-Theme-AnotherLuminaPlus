@@ -478,6 +478,11 @@
   background: var(--status-success);
 }
 
+.compact-node-live-dot[data-live="false"] {
+  background: var(--status-offline);
+  opacity: 0.6;
+}
+
 .compact-node-info-tile + .compact-node-info-tile {
   border-left: 1px solid var(--border-subtle);
 }
@@ -640,7 +645,7 @@
   flex-direction: column;
   gap: 2px;
   width: max-content;
-  max-width: min(190px, 100%);
+  max-width: 196px;
   white-space: nowrap;
   pointer-events: none;
   border: 0;
@@ -703,8 +708,8 @@
 }
 
 /*
- * 小卡 / 迷你卡指标行的详情气泡（MetricDetailTip）：和延迟柱子的气泡同一套样式（SAO 的反色气泡），在上方弹。
- * 两张卡的指标都是两列网格：左列贴左边、右列贴右边弹出，气泡比格子宽也不会被卡片边缘裁掉。
+ * 小卡 / 迷你卡指标行的详情气泡（MetricDetailTip）：与全站提示框统一无边框高透毛玻璃材质。
+ * 紧凑卡为 4 列（后两列贴右弹出）、迷你卡为 2 列（偶数列贴右弹出），避免被卡片左右边缘裁切。
  */
 .compact-node-gauge,
 .mini-node-vitals .metric-item {
@@ -720,45 +725,30 @@
   position: absolute;
   bottom: calc(100% + 6px);
   left: 0;
-  z-index: 3;
+  z-index: 12;
   width: max-content;
-  max-width: 190px;
+  max-width: 196px;
   pointer-events: none;
-  border-radius: 5px;
-  padding: 4px 7px;
-  background: color-mix(in srgb, var(--text-primary) 92%, black 8%);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  color: var(--surface);
+  border: 0;
+  border-radius: 10px;
+  padding: 5px 8.5px;
+  background: var(--tooltip-glass-bg);
+  box-shadow: var(--tooltip-glass-shadow);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  color: var(--text-primary);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 620;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
-  animation: node-metric-tip-in 150ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: node-metric-tip-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.node-metric-tip::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 14px;
-  width: 6px;
-  height: 6px;
-  background: inherit;
-  transform: translate(-50%, -3px) rotate(45deg);
-}
-
-.compact-node-vitals > :nth-child(even) .node-metric-tip,
+.compact-node-vitals > :nth-child(n + 3) .node-metric-tip,
 .mini-node-vitals > :nth-child(even) .node-metric-tip {
   left: auto;
   right: 0;
-}
-
-.compact-node-vitals > :nth-child(even) .node-metric-tip::after,
-.mini-node-vitals > :nth-child(even) .node-metric-tip::after {
-  left: auto;
-  right: 14px;
-  transform: translate(50%, -3px) rotate(45deg);
 }
 
 @keyframes node-metric-tip-in {

@@ -226,7 +226,7 @@ export function MatrixPatternEditor({
             <Sparkles size={13} className="text-(--accent-500)" />
             {t("绘制画布 (20 × 5)")}
           </span>
-          <span className="text-[10px] text-(--text-muted) px-1.5 py-0.5 rounded bg-(--bg-card) border border-(--hairline)">
+          <span className="text-[10px] text-(--text-tertiary) px-1.5 py-0.5 rounded bg-(--chip-bg)">
             {t("已点亮 {n} / {total} 格", { n: pixels.size, total: TOTAL_PIXELS })}
           </span>
         </div>
@@ -305,7 +305,7 @@ export function MatrixPatternEditor({
 
       {/* 底部常用预设快捷选用 */}
       <div className="mt-2.5 pt-2 border-t border-(--hairline)/60 flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] text-(--text-muted) mr-0.5">{t("常用预设:")}</span>
+        <span className="text-[10px] text-(--text-tertiary) mr-0.5">{t("常用预设:")}</span>
         {Object.values(PATTERN_PRESETS).map((preset) => {
           const isCurrent =
             pixels.size === preset.indices.length &&
@@ -328,7 +328,7 @@ export function MatrixPatternEditor({
 
       {/* 用户自定义预设快捷选用（云端漫游，跨设备不丢） */}
       <div className="mt-2 pt-2 border-t border-(--hairline)/40 flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] text-(--text-muted) mr-0.5">{t("用户预设:")}</span>
+        <span className="text-[10px] text-(--text-tertiary) mr-0.5">{t("用户预设:")}</span>
         <button
           type="button"
           onClick={handleSaveUserPreset}
@@ -341,7 +341,7 @@ export function MatrixPatternEditor({
         </button>
 
         {activePresets.length === 0 ? (
-          <span className="text-[10px] text-(--text-muted)/70 italic ml-0.5">
+          <span className="text-[10px] text-(--text-tertiary)/70 italic ml-0.5">
             {t("(暂无保存的预设，绘制后点击「存为预设」)")}
           </span>
         ) : (
@@ -375,7 +375,7 @@ export function MatrixPatternEditor({
                         handleDeleteUserPreset(preset.id, preset.name);
                       }
                     }}
-                    className="inline-flex items-center justify-center w-3 h-3 rounded-full hover:bg-red-500/20 hover:text-red-500 transition-colors text-[10px] leading-none"
+                    className="inline-flex items-center justify-center w-3 h-3 rounded-full hover:bg-[color-mix(in_srgb,var(--status-error)_18%,transparent)] hover:text-(--status-error) transition-colors text-[10px] leading-none"
                     title={t("从云端删除此预设")}
                   >
                     <X size={9} />
