@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -748,7 +748,7 @@ function HomeOverviewCards({
   );
 }
 
-function GroupTabs({
+const GroupTabs = memo(function GroupTabs({
   groups,
   selectedGroup,
   onSelectGroup,
@@ -757,6 +757,7 @@ function GroupTabs({
   selectedGroup: string;
   onSelectGroup: (group: string) => void;
 }) {
+  useLang();
   // 选中高亮滑过去，和详情页的时间段选择条一致。
   const { rootRef, animated, indicatorStyle } = useSlidingIndicator<HTMLDivElement>([
     groups,
@@ -798,7 +799,7 @@ function GroupTabs({
       ))}
     </div>
   );
-}
+});
 
 export function NodeGrid() {
   const now = useHourlyClock();
@@ -1023,10 +1024,10 @@ export function NodeGrid() {
   const groupOptions = useMemo(
     () =>
       sortHomeGroupOptions(
-        getHomeGroupOptions(visibleNodes),
+        getHomeGroupOptions(visibleMeta),
         themeSettings.isReady ? themeSettings.homeGroupOrder : [],
       ),
-    [visibleNodes, themeSettings.homeGroupOrder, themeSettings.isReady],
+    [visibleMeta, themeSettings.homeGroupOrder, themeSettings.isReady],
   );
   // 站长设的默认分组只在首屏套一次：后面访客自己点了哪组就是哪组，配置回流不该把人拽回去。
   // 后端没有这个分组（改名 / 删了）时留在「全部」。
@@ -1054,6 +1055,13 @@ export function NodeGrid() {
     setGroupSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
     setRegionSnapshot((prev) => (prev && prev.id <= snapshotId ? null : prev));
   }, []);
+  const groupFilteredMeta = useMemo(
+    () =>
+      deferredGroup === HOME_ALL_GROUP
+        ? visibleMeta
+        : visibleMeta.filter((node) => getHomeGroupLabel(node.group) === deferredGroup),
+    [visibleMeta, deferredGroup],
+  );
   const groupFilteredNodes = useMemo(
     () =>
       deferredGroup === HOME_ALL_GROUP
@@ -1061,11 +1069,11 @@ export function NodeGrid() {
         : visibleNodes.filter((node) => getHomeGroupLabel(node.group) === deferredGroup),
     [visibleNodes, deferredGroup],
   );
-  // 地区选项在分组筛选之后统计,让国旗计数反映当前分组内的分布。
+  // 地区选项从静态元数据统计，避免每秒 WS 推送重建数组导致地区栏与分组指示器同步回流。
   const homeRegionOrder = themeSettings.isReady ? themeSettings.homeRegionOrder : EMPTY_REGION_ORDER;
   const regionOptions = useMemo(
-    () => getHomeRegionOptions(groupFilteredNodes, homeRegionOrder),
-    [groupFilteredNodes, homeRegionOrder],
+    () => getHomeRegionOptions(groupFilteredMeta, homeRegionOrder),
+    [groupFilteredMeta, homeRegionOrder],
   );
   // 地区栏上拖完的顺序直接写本机设置：访客只影响自己；登录站长跟别的设置一样自动同步到后端。
   // 当前分组只显示一部分地区，要并回完整顺序，别的分组里排好的不能丢（见 mergeHomeRegionOrder）。

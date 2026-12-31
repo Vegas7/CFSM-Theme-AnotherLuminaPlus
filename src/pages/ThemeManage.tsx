@@ -1,5 +1,6 @@
 import {
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -44,7 +45,11 @@ import { InstancePanel } from "@/components/instance/InstancePanel";
 import { SideColumnDiagnostics } from "@/components/shell/SideColumnDiagnostics";
 import { Spinner } from "@/components/ui/Spinner";
 import { Flag } from "@/components/ui/Flag";
-import { MatrixPatternEditor } from "@/components/matrix/MatrixPatternEditor";
+import { safeLazy } from "@/utils/safeLazy";
+
+const LazyMatrixPatternEditor = safeLazy(() =>
+  import("@/components/matrix/MatrixPatternEditor").then((m) => ({ default: m.MatrixPatternEditor })),
+);
 import { LatencyBars } from "@/components/node/LatencyBars";
 import { QualityBars } from "@/components/node/QualityBars";
 import { useCarrierNames, usePublicConfig } from "@/hooks/usePublicConfig";
@@ -1106,6 +1111,15 @@ export function ThemeManage() {
   // 右上角悬浮气泡 Toast（fixed 脱离文档流，0 挤动页面布局，3 秒自动淡出）
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    },
+    [],
+  );
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -1669,7 +1683,8 @@ export function ThemeManage() {
     if (await copyText(siteDefaultsJson)) {
       setCopied(true);
       setMessage(t("配置 JSON 已复制，粘贴到后台「外观设置 → 主题自定义配置」保存即可成为所有设备的默认值"));
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
       return;
     }
     setMessage(null);
@@ -2067,20 +2082,22 @@ export function ThemeManage() {
                           </div>
                         </div>
 
-                        {/* 点阵画板 */}
-                        <MatrixPatternEditor
-                          value={draft.matrixCustomPattern}
-                          userPresets={draft.matrixUserPresets}
-                          bootEffect={draft.matrixBootEffect ?? "laser-scan"}
-                          onApply={(pattern) => {
-                            patch("matrixCustomPattern", pattern);
-                            showToast(t("已将点阵图案应用到首页并同步云端"));
-                          }}
-                          onSaveUserPresets={(presets) => {
-                            patch("matrixUserPresets", presets);
-                            showToast(t("用户预设已更新并同步云端"));
-                          }}
-                        />
+                        {/* 点阵画板（按需懒加载，减轻设置页与首屏 shared 体积） */}
+                        <Suspense fallback={null}>
+                          <LazyMatrixPatternEditor
+                            value={draft.matrixCustomPattern}
+                            userPresets={draft.matrixUserPresets}
+                            bootEffect={draft.matrixBootEffect ?? "laser-scan"}
+                            onApply={(pattern) => {
+                              patch("matrixCustomPattern", pattern);
+                              showToast(t("已将点阵图案应用到首页并同步云端"));
+                            }}
+                            onSaveUserPresets={(presets) => {
+                              patch("matrixUserPresets", presets);
+                              showToast(t("用户预设已更新并同步云端"));
+                            }}
+                          />
+                        </Suspense>
                       </div>
                     )}
                   </div>

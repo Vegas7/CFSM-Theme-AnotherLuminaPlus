@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import { Flag } from "@/components/ui/Flag";
 import { HOME_ALL_REGION, type HomeRegionOption } from "@/utils/homeNodes";
-import { t } from "@/i18n";
+import { t, useLang } from "@/i18n";
 
 /** 鼠标按下后移动超过这个距离才算拖动；没到就是普通点击（筛选地区）。 */
 const MOUSE_DRAG_THRESHOLD_PX = 5;
@@ -73,7 +74,7 @@ function reconcileOrder(order: readonly string[], codes: readonly string[]): str
  * 传了 `onReorder` 就能直接拖动标签调整顺序（鼠标按住拖，触屏长按再拖）。拖动中只改本组件里的
  * 预览顺序，抬手才交给上层存；Esc 或浏览器中断拖动（pointercancel）就退回原顺序。
  */
-export function RegionTabs({
+export const RegionTabs = memo(function RegionTabs({
   regions,
   selectedRegion,
   onSelectRegion,
@@ -85,6 +86,7 @@ export function RegionTabs({
   /** 拖完、且顺序真的变了才调，参数是当前显示的全部地区代码。 */
   onReorder?: (codes: string[]) => void;
 }) {
+  useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const chipRefs = useRef(new Map<string, HTMLButtonElement>());
   const [previewOrder, setPreviewOrder] = useState<string[] | null>(null);
@@ -408,4 +410,4 @@ export function RegionTabs({
       </div>
     </section>
   );
-}
+});

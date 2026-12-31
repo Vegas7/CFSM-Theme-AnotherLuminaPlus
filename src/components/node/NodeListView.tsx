@@ -494,13 +494,14 @@ const NodeRow = memo(function NodeRow({
   );
 });
 
-export function NodeListView({
+export const NodeListView = memo(function NodeListView({
   items,
   listRef,
 }: {
   items: readonly FlipRenderItem[];
   listRef?: Ref<HTMLDivElement>;
 }) {
+  useLang();
   return (
     <div className="node-list-scroll">
       <div ref={listRef} className="node-list">
@@ -522,4 +523,4 @@ export function NodeListView({
       </div>
     </div>
   );
-}
+});

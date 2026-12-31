@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import { useDismissablePopover } from "@/hooks/useDismissablePopover";
 import {
@@ -8,7 +8,7 @@ import {
   type HomeSortField,
 } from "@/utils/homeSort";
 import type { HomeSortControlState } from "@/hooks/useHomeSort";
-import { t } from "@/i18n";
+import { t, useLang } from "@/i18n";
 
 // 单个图标同时表达排序与方向。
 function SortIcon({ direction, size = 14 }: { direction: HomeSortDirection; size?: number }) {
@@ -20,7 +20,8 @@ function SortIcon({ direction, size = 14 }: { direction: HomeSortDirection; size
 }
 
 // 选择当前维度会翻转方向，选择其他维度会采用该维度的自然方向。
-export function HomeSortControl({ state }: { state: HomeSortControlState }) {
+export const HomeSortControl = memo(function HomeSortControl({ state }: { state: HomeSortControlState }) {
+  useLang();
   const { field, direction, setField, toggleDirection } = state;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -79,4 +80,4 @@ export function HomeSortControl({ state }: { state: HomeSortControlState }) {
       )}
     </div>
   );
-}
+});

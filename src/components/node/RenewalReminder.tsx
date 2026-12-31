@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { CalendarClock, X } from "lucide-react";
@@ -46,7 +46,7 @@ function storePreferences(value: RenewalReminderPreferences) {
   }
 }
 
-export function RenewalReminder({
+export const RenewalReminder = memo(function RenewalReminder({
   nodes,
   warningDays = DEFAULT_RENEWAL_REMINDER_DAYS,
   onOpenChange,
@@ -67,6 +67,7 @@ export function RenewalReminder({
   const panelRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const shouldAutoFocusRef = useRef(false);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const panelId = useId();
@@ -167,12 +168,21 @@ export function RenewalReminder({
   useDismissablePopover({ open, refs: popoverRefs, onDismiss: handleDismiss });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !shouldAutoFocusRef.current) return;
+    shouldAutoFocusRef.current = false;
     const frame = requestAnimationFrame(() => {
-      closeRef.current?.focus();
+      closeRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [open]);
+
+  // 临期列表清空时（例如跨标签页同步忽略或节点状态变化），主动复位展开态与父级状态。
+  useEffect(() => {
+    if (visibleReminders.length === 0 && open) {
+      setOpen(false);
+      onOpenChange?.(false);
+    }
+  }, [onOpenChange, open, visibleReminders.length]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -267,6 +277,7 @@ export function RenewalReminder({
           title={t("{n} 个续费提醒", { n: visibleReminders.length })}
           onClick={() => {
             const next = !open;
+            shouldAutoFocusRef.current = next;
             setOpen(next);
             onOpenChange?.(next);
           }}
@@ -334,7 +345,14 @@ export function RenewalReminder({
             </div>
 
             <footer className="renewal-reminder-actions">
-              <Link to="/assets" className="renewal-reminder-detail" onClick={() => setOpen(false)}>
+              <Link
+                to="/assets"
+                className="renewal-reminder-detail"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenChange?.(false);
+                }}
+              >
                 {t("查看详情")}
               </Link>
               <div className="renewal-reminder-btn-group" role="group" aria-label={t("提醒操作")}>
@@ -355,4 +373,4 @@ export function RenewalReminder({
         )}
     </div>
   );
-}
+});

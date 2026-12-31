@@ -172,12 +172,17 @@ export function canSyncSiteTheme(): boolean {
   return queryClient.getQueryData<Me>(["me"])?.logged_in !== false;
 }
 
+function subscribeMeQueryCache(listener: () => void) {
+  return queryClient.getQueryCache().subscribe(listener);
+}
+
+function getMeQueryData(): Me | undefined {
+  return queryClient.getQueryData<Me>(["me"]);
+}
+
 /** 设置页、取色器判断「登录站长」用，与自动同步同口径；随登录校验结果更新。 */
 export function useCanSyncSiteTheme(): boolean {
-  const me = useSyncExternalStore(
-    (listener) => queryClient.getQueryCache().subscribe(listener),
-    () => queryClient.getQueryData<Me>(["me"]),
-  );
+  const me = useSyncExternalStore(subscribeMeQueryCache, getMeQueryData, getMeQueryData);
   return Boolean(getJwtToken()) && me?.logged_in !== false;
 }
 

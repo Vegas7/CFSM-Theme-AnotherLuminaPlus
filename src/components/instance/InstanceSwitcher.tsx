@@ -13,10 +13,10 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Flag } from "@/components/ui/Flag";
 import { useAuth } from "@/hooks/useAuth";
 import { useDismissablePopover } from "@/hooks/useDismissablePopover";
-import { useAllNodeMeta, useHomeNodeSummaries } from "@/hooks/useNode";
+import { useAllNodeMeta, useNodeOnlineSummaries } from "@/hooks/useNode";
+import { useHiddenNodeUuids } from "@/hooks/useVisibleNodes";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { prefetchInstanceHistory } from "@/services/instancePageLoader";
-import { collectMatchingNodeUuids } from "@/utils/nodeIdentity";
 import { t } from "@/i18n";
 
 /**
@@ -33,8 +33,9 @@ export function InstanceSwitcher({
   titleIcon?: ReactNode;
 }) {
   const allMeta = useAllNodeMeta();
-  const summaries = useHomeNodeSummaries();
-  const { hiddenNodes, isReady: themeReady, showPingChart } = useThemeSettings();
+  const summaries = useNodeOnlineSummaries();
+  const hiddenUuids = useHiddenNodeUuids();
+  const { isReady: themeReady, showPingChart } = useThemeSettings();
   const { data: me } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -47,11 +48,6 @@ export function InstanceSwitcher({
   const onlineByUuid = useMemo(
     () => new Map(summaries.map((node) => [node.uuid, node.online] as const)),
     [summaries],
-  );
-
-  const hiddenUuids = useMemo(
-    () => collectMatchingNodeUuids(allMeta, hiddenNodes),
-    [allMeta, hiddenNodes],
   );
 
   const nodes = useMemo(

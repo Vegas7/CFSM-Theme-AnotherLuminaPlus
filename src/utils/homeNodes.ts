@@ -1,4 +1,3 @@
-import type { HomeNodeSummary } from "@/services/wsStore";
 import { getDisplayRegionCode } from "@/utils/geo";
 
 export const HOME_ALL_GROUP = "__all__";
@@ -37,7 +36,7 @@ function regionRank(code: string): number {
  * → 新加坡 → 日本 → 美国 → 欧洲诸国 → 其余。同一档内(欧洲/其余)再按数量降序、代码升序。
  */
 export function getHomeRegionOptions(
-  nodes: HomeNodeSummary[],
+  nodes: readonly { region: string }[],
   order: readonly string[] = [],
 ): HomeRegionOption[] {
   const counts = new Map<string, number>();
@@ -116,7 +115,7 @@ export function dedupeGroupLabels(groups: Iterable<string | null | undefined>): 
   return result;
 }
 
-export function getHomeGroupOptions(nodes: HomeNodeSummary[]) {
+export function getHomeGroupOptions(nodes: readonly { group: string }[]) {
   return dedupeGroupLabels(nodes.map((node) => node.group));
 }
 

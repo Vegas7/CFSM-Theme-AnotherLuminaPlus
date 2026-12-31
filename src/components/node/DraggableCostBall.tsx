@@ -79,9 +79,22 @@ export const DraggableCostBall = memo(function DraggableCostBall() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    },
+    [],
+  );
+
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLAnchorElement>) => {
     // 仅响应主按键（鼠标左键或触控）
     if (e.button !== 0) return;
+
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = null;
 
     const el = e.currentTarget;
     const rect = el.getBoundingClientRect();
@@ -98,6 +111,7 @@ export const DraggableCostBall = memo(function DraggableCostBall() {
     setIsDragging(true);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== dragRef.current.pointerId) return;
       const { startX, startY, initialX, initialY } = dragRef.current;
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
@@ -112,11 +126,17 @@ export const DraggableCostBall = memo(function DraggableCostBall() {
       }
     };
 
-    const onPointerUp = () => {
-      setIsDragging(false);
+    const cleanup = () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
+    };
+
+    const onPointerUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== dragRef.current.pointerId) return;
+      setIsDragging(false);
+      cleanup();
+      dragCleanupRef.current = null;
 
       // 保存最终位置到 localStorage
       setPosition((latest) => {
@@ -134,6 +154,7 @@ export const DraggableCostBall = memo(function DraggableCostBall() {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
+    dragCleanupRef.current = cleanup;
   }, []);
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
