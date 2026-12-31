@@ -34,10 +34,15 @@ function detectLang(): Lang {
 let current: Lang = detectLang();
 let englishDict: Record<string, string> | null = null;
 let englishDictPromise: Promise<Record<string, string> | null> | null = null;
+let dictVersion = 0;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
   for (const listener of listeners) listener();
+}
+
+function getLangSnapshot(): string {
+  return `${current}:${dictVersion}`;
 }
 
 function syncDocumentLang(lang: Lang) {
@@ -53,6 +58,8 @@ export async function ensureLangLoaded(lang: Lang = current): Promise<void> {
   englishDictPromise ??= import("./en")
     .then((mod) => {
       englishDict = mod.EN;
+      dictVersion += 1;
+      if (current === "en") notifyListeners();
       return mod.EN;
     })
     .catch((err) => {
@@ -77,9 +84,7 @@ export function setLang(lang: Lang): void {
   }
   syncDocumentLang(lang);
   if (lang === "en" && !englishDict) {
-    void ensureLangLoaded("en").then(() => {
-      if (current === "en") notifyListeners();
-    });
+    void ensureLangLoaded("en");
   }
   notifyListeners();
 }
@@ -92,7 +97,10 @@ function subscribe(listener: () => void) {
 }
 
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, getLang, getLang);
+  // 订阅包含 dictVersion 的快照：从中文在线切英文时，词典异步加载完成后会触发一次有效重绘，
+  // 避免 Object.is("en", "en") 跳过更新而让界面停留在中文。
+  useSyncExternalStore(subscribe, getLangSnapshot, getLangSnapshot);
+  return current;
 }
 
 const reportedMissing = new Set<string>();
@@ -118,9 +126,7 @@ export function t(zh: string, vars?: Vars, context?: string): string {
   }
   const dict = englishDict;
   if (!dict) {
-    void ensureLangLoaded("en").then(() => {
-      if (current === "en") notifyListeners();
-    });
+    void ensureLangLoaded("en");
     return fill(zh, vars);
   }
   const en = (context ? dict[`${context}|${zh}`] : undefined) ?? dict[zh];

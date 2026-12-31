@@ -40,7 +40,7 @@ function asString(value: unknown, fallback = ""): string {
 }
 
 function asOptionalString(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
+  if (value == null) return undefined;
   return asString(value, "");
 }
 
@@ -54,8 +54,13 @@ function asNumber(value: unknown, fallback = 0): number {
 }
 
 function asOptionalNumber(value: unknown): number | undefined {
-  if (value === undefined) return undefined;
-  return asNumber(value, 0);
+  if (value == null) return undefined;
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
 }
 
 function asNullableNumber(value: unknown): number | null {

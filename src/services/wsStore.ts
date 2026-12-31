@@ -1243,14 +1243,53 @@ async function syncSingleServer(uuid: string): Promise<void> {
     const current = state.rawByUuid[uuid];
     const merged = current ? mergeServerPatch(current, server as unknown as Record<string, unknown>) : server;
     const nextRawByUuid = { ...state.rawByUuid, [uuid]: merged };
-    const applied = applyRawUpdates(nextRawByUuid, new Set([uuid]), now);
-    commit({
-      ...state,
-      rawByUuid: nextRawByUuid,
-      metaByUuid: { ...state.metaByUuid, [uuid]: toNodeInfo(merged) },
-      metricsByUuid: applied.touchedMetrics.length > 0 ? applied.nextMetricsByUuid : state.metricsByUuid,
-      trafficTrends: applied.touchedTrafficTrends.length > 0 ? applied.nextTrafficTrends : state.trafficTrends,
-    });
+    const isNew = !current;
+    const nextMeta = toNodeInfo(merged);
+    const prevMeta = state.metaByUuid[uuid];
+    const metaChanged = isNew || !prevMeta || !shallowEqualNodeInfo(prevMeta, nextMeta);
+
+    let nextMetricsByUuid = state.metricsByUuid;
+    let nextTrafficTrends = state.trafficTrends;
+    let touchedMetrics: string[] = [];
+    let touchedTrafficTrends: string[] = [];
+
+    if (state.metricsByUuid[uuid]) {
+      const applied = applyRawUpdates(nextRawByUuid, new Set([uuid]), now);
+      if (applied.touchedMetrics.length > 0) {
+        nextMetricsByUuid = applied.nextMetricsByUuid;
+        touchedMetrics = applied.touchedMetrics;
+      }
+      if (applied.touchedTrafficTrends.length > 0) {
+        nextTrafficTrends = applied.nextTrafficTrends;
+        touchedTrafficTrends = applied.touchedTrafficTrends;
+      }
+    } else {
+      const seeded = toNodeMetrics(merged, now);
+      recordPingSample(uuid, seeded.updatedAt, seeded.ping);
+      nextMetricsByUuid = { ...state.metricsByUuid, [uuid]: seeded };
+      touchedMetrics = [uuid];
+    }
+
+    const nextOrder = state.order.includes(uuid) ? state.order : [...state.order, uuid];
+    const orderChanged = nextOrder !== state.order;
+
+    commit(
+      {
+        ...state,
+        order: nextOrder,
+        rawByUuid: nextRawByUuid,
+        metaByUuid: metaChanged ? { ...state.metaByUuid, [uuid]: nextMeta } : state.metaByUuid,
+        metricsByUuid: nextMetricsByUuid,
+        trafficTrends: nextTrafficTrends,
+      },
+      {
+        meta: metaChanged ? [uuid] : undefined,
+        metrics: touchedMetrics.length > 0 ? touchedMetrics : undefined,
+        trafficTrends: touchedTrafficTrends.length > 0 ? touchedTrafficTrends : undefined,
+        nodeList: orderChanged,
+        allNodes: orderChanged || metaChanged,
+      },
+    );
   } catch {
     // 忽略单台同步异常
   }

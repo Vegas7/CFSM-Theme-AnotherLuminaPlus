@@ -141,9 +141,15 @@ export function Assets() {
   const themeSettings = useThemeSettings();
   const forceRateRefresh = useRef(false);
   const nodes = useVisibleNodes();
-  // 资产详情页是风险核对入口：这里始终按真实到期数据展示，不读取首页的关闭/稍后偏好。
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
-  const renewalReminders = useMemo(() => getRenewalReminders(nodes, now), [nodes, now, lang]);
+  // 资产详情页是风险核对入口：这里始终按真实到期数据展示，不读取首页的关闭/稍后偏好，但遵循主题配置的提醒天数。
+  const renewalReminders = useMemo(
+    () =>
+      getRenewalReminders(nodes, now, {
+        warningDays: themeSettings.renewalReminderDays,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 里面的文案按界面语言生成，切语言要重算
+    [nodes, now, themeSettings.renewalReminderDays, lang],
+  );
   const renewalByUuid = useMemo(
     () => new Map(renewalReminders.map((item) => [item.uuid, item])),
     [renewalReminders],

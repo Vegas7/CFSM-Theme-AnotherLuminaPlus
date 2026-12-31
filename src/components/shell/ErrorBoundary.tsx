@@ -1,7 +1,7 @@
 import { Component, useEffect, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import { readViewModeHint, useViewMode } from "@/hooks/useViewMode";
-import { isChunkLoadError } from "@/utils/safeLazy";
+import { isChunkLoadError, tryGuardedChunkReload } from "@/utils/safeLazy";
 import { t } from "@/i18n";
 
 interface ErrorBoundaryProps {
@@ -61,8 +61,8 @@ const preStyle: CSSProperties = {
   lineHeight: 1.45,
   color: "var(--text-secondary)",
   background: "var(--surface-elev)",
-  border: "1px solid var(--hairline)",
-  borderRadius: "8px",
+  border: 0,
+  borderRadius: "10px",
   padding: "8px 10px",
   userSelect: "text",
 };
@@ -83,14 +83,8 @@ function ErrorFallback({
     : message || t("可以刷新页面，或返回首页重新进入。");
 
   useEffect(() => {
-    if (isChunkError && typeof window !== "undefined") {
-      const reloadKey = "cfsm_chunk_reload_boundary";
-      const now = Date.now();
-      const last = Number(sessionStorage.getItem(reloadKey) || "0");
-      if (now - last > 10_000) {
-        sessionStorage.setItem(reloadKey, String(now));
-        window.location.reload();
-      }
+    if (isChunkError) {
+      tryGuardedChunkReload();
     }
   }, [isChunkError]);
 

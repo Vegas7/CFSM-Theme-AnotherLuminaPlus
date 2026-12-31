@@ -60,7 +60,6 @@ export function installStylesheetGuard(deps: StylesheetGuardDeps = {}): () => vo
 
   const triggerGuardedReload = () => {
     if (reloadTriggered) return;
-    reloadTriggered = true;
     try {
       const ts = now();
       const lastReload = Number(window.sessionStorage.getItem(CSS_RELOAD_KEY) || "0");
@@ -69,8 +68,10 @@ export function installStylesheetGuard(deps: StylesheetGuardDeps = {}): () => vo
       }
       window.sessionStorage.setItem(CSS_RELOAD_KEY, String(ts));
     } catch {
-      // 隐私模式无法写 sessionStorage 时仍允许尝试一次重载（由 reloadTriggered 保证单次）。
+      // 受限存储无法记录冷却时间戳时跳过自动刷新，避免陷入死循环。
+      return;
     }
+    reloadTriggered = true;
     reload();
   };
 

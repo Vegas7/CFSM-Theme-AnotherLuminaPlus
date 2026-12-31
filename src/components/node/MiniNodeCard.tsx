@@ -519,6 +519,7 @@ export const MiniNodeCard = memo(function MiniNodeCard({
 
   return (
     <article
+      id={`node-card-${uuid}`}
       className={clsx("mini-node-card is-detail-clickable", isOffline && "is-offline")}
       {...detailClick}
     >

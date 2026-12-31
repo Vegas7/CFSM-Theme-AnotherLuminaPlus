@@ -293,8 +293,12 @@ function HomeOverviewCards({
   const handleSaveName = () => {
     const finalName = tempName.trim().slice(0, 40);
     if (finalName) {
-      if (typeof window !== "undefined" && window.localStorage) {
-        window.localStorage.setItem("cfsm_admin_username", finalName);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem("cfsm_admin_username", finalName);
+        }
+      } catch {
+        // 隐私模式或受限存储写不进去也不阻断保存
       }
       saveLocalThemeSettings({ ...getLocalThemeSettings(), adminNickname: finalName });
       queryClient.invalidateQueries({ queryKey: ["me"] });
@@ -356,9 +360,15 @@ function HomeOverviewCards({
     ) : null;
 
   const isAllHealthy = overview.offlineNodes === 0 && overview.totalNodes > 0;
-  const renewalReminders = getRenewalReminders(renewalNodes, Date.now(), {
-    requireOnlineForExpired: true,
-  });
+  const hourlyNow = useHourlyClock();
+  const renewalReminders = useMemo(
+    () =>
+      getRenewalReminders(renewalNodes, hourlyNow, {
+        requireOnlineForExpired: true,
+        warningDays: renewalReminderDays,
+      }),
+    [hourlyNow, renewalNodes, renewalReminderDays],
+  );
   const renewalCount = renewalReminders.length;
   const greetingInfo = getTimeGreetingInfo(
     overview.totalNodes,

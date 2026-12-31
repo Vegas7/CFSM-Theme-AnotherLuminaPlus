@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 
-const RELOAD_KEY = "cfsm_chunk_reload_ts";
+export const CHUNK_RELOAD_KEY = "cfsm_chunk_reload_ts";
+const CHUNK_RELOAD_COOLDOWN_MS = 15_000;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
@@ -11,6 +12,30 @@ export function isChunkLoadError(error: unknown): boolean {
     message.includes("error loading dynamically imported module") ||
     message.includes("Importing a module script failed")
   );
+}
+
+/**
+ * 统一的动态分块加载失败刷新守卫（safeLazy 与 ErrorBoundary 共用同一把冷却锁），
+ * 15 秒内最多自动刷新一次；若浏览器禁用了 sessionStorage 则跳过自动刷新，绝不陷入死循环。
+ */
+export function tryGuardedChunkReload(
+  options: { now?: () => number; reload?: () => void } = {},
+): boolean {
+  if (typeof window === "undefined") return false;
+  const now = options.now ?? (() => Date.now());
+  const reload = options.reload ?? (() => window.location.reload());
+  try {
+    const ts = now();
+    const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || "0");
+    if (Number.isFinite(lastReload) && ts - lastReload < CHUNK_RELOAD_COOLDOWN_MS) {
+      return false;
+    }
+    window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(ts));
+  } catch {
+    return false;
+  }
+  reload();
+  return true;
 }
 
 /**
@@ -25,15 +50,8 @@ export function safeLazy<T extends ComponentType<any>>(
     try {
       return await importer();
     } catch (error) {
-      if (isChunkLoadError(error) && typeof window !== "undefined") {
-        const now = Date.now();
-        const lastReload = Number(sessionStorage.getItem(RELOAD_KEY) || "0");
-        // 15 秒内最多自动刷新一次，避免网络真正断网时陷入死循环
-        if (now - lastReload > 15_000) {
-          sessionStorage.setItem(RELOAD_KEY, String(now));
-          window.location.reload();
-          return new Promise<{ default: T }>(() => {});
-        }
+      if (isChunkLoadError(error) && tryGuardedChunkReload()) {
+        return new Promise<{ default: T }>(() => {});
       }
       throw error;
     }
