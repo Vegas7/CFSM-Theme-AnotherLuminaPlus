@@ -172,32 +172,3 @@ export function resolveHomepagePingTaskIdsByClient(
   }
   return selectedTaskIdsByClient;
 }
-
-export function resolveHomepagePingSelections(
-  clientUuids: string[],
-  bindings: HomepagePingTaskBindings,
-  multiTaskIds: number[] = [],
-  defaultTaskId: number = DEFAULT_HOMEPAGE_PING_TASK_ID,
-) {
-  const normalizedMultiTaskIds =
-    normalizeHomepageMultiPingTaskIds(multiTaskIds);
-  const useMultiPing = isHomepageMultiPingConfigured(normalizedMultiTaskIds);
-  const singleTaskIdsByClient = useMultiPing
-    ? new Map<string, number[]>()
-    : resolveHomepagePingTaskIdsByClient(clientUuids, bindings, [], defaultTaskId);
-  const multiTaskIdsByClient = useMultiPing
-    ? resolveHomepagePingTaskIdsByClient(
-        clientUuids,
-        {},
-        normalizedMultiTaskIds,
-      )
-    : new Map<string, number[]>();
-
-  return {
-    singleTaskIdsByClient,
-    multiTaskIdsByClient,
-    requestedTaskIdsByClient: useMultiPing
-      ? multiTaskIdsByClient
-      : singleTaskIdsByClient,
-  };
-}

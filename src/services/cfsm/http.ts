@@ -164,11 +164,6 @@ function awaitEarlyData<T>(promise: Promise<T>, options?: RequestOptions): Promi
   });
 }
 
-/** 兼容旧命名，见 {@link discardEarlyData}。 */
-export function discardEarlyConfig(): void {
-  discardEarlyData();
-}
-
 /**
  * 单个后端的 GET 的实际收发：拼地址、发请求、处理非 2xx、校验 schema。
  * `options.skipTurnstileHeaders` 为真时不带任何 Turnstile 头（凭证过期后 /api/config 走 bypass 重试）。

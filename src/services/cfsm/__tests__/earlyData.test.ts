@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cfsmGet, cfsmGetAll, discardEarlyConfig, discardEarlyData } from "@/services/cfsm/http";
+import { cfsmGet, cfsmGetAll, discardEarlyData } from "@/services/cfsm/http";
 import { resetApiBaseCache } from "@/services/cfsm/config";
 import type { ResponseSchema } from "@/types/cfsm";
 
@@ -72,7 +72,7 @@ describe("Early Data Prefetching consumption", () => {
     (window as unknown as { __EARLY_DATA__?: unknown }).__EARLY_DATA__ = {
       config: Promise.resolve({ sitename: "Stale pre-verification" }),
     };
-    discardEarlyConfig();
+    discardEarlyData();
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ sitename: "Fresh verified" }), {

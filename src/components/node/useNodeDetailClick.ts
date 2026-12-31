@@ -1,6 +1,6 @@
 import { useCallback, type MouseEvent, type PointerEvent } from "react";
 import { useHref, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import {
   prefetchInstanceHistory,
@@ -20,6 +20,23 @@ function isPrimaryPlainPointer(event: PointerEvent<HTMLElement>): boolean {
     !event.shiftKey &&
     !event.altKey
   );
+}
+
+/** 供列表映射场景（如资产页表格/卡片列表）复用同一套悬停预取 + 按下抢跑历史数据的事件处理器。 */
+export function createNodeDetailPrefetchHandlers(
+  queryClient: QueryClient,
+  uuid: string,
+  includePing: boolean,
+) {
+  return {
+    onPointerEnter: preloadInstancePage,
+    onFocus: preloadInstancePage,
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      preloadInstancePage();
+      if (!isPrimaryPlainPointer(event)) return;
+      prefetchInstanceHistory(queryClient, uuid, includePing);
+    },
+  };
 }
 
 /**

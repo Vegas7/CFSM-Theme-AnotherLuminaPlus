@@ -12,9 +12,9 @@ import { useHourlyClock } from "@/hooks/useClock";
 import { useVisibleNodes } from "@/hooks/useVisibleNodes";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  prefetchInstanceHistory,
-  preloadInstancePage,
-} from "@/services/instancePageLoader";
+  createNodeDetailPrefetchHandlers,
+  nodeDetailPath,
+} from "@/components/node/useNodeDetailClick";
 import {
   calculateCostSummary,
   formatCnyMoney,
@@ -470,27 +470,14 @@ export function Assets() {
                         >
                         <td>
                           <Link
-                            to={`/server/${encodeURIComponent(detail.uuid)}`}
+                            to={nodeDetailPath(detail.uuid)}
                             className="assets-node-link"
                             title={detail.name}
-                            onPointerEnter={preloadInstancePage}
-                            onFocus={preloadInstancePage}
-                            onPointerDown={(event) => {
-                              preloadInstancePage();
-                              if (
-                                event.button === 0 &&
-                                !event.ctrlKey &&
-                                !event.metaKey &&
-                                !event.shiftKey &&
-                                !event.altKey
-                              ) {
-                                prefetchInstanceHistory(
-                                  queryClient,
-                                  detail.uuid,
-                                  themeSettings.isReady && themeSettings.showPingChart,
-                                );
-                              }
-                            }}
+                            {...createNodeDetailPrefetchHandlers(
+                              queryClient,
+                              detail.uuid,
+                              themeSettings.isReady && themeSettings.showPingChart,
+                            )}
                           >
                             <Flag region={detail.region} size={12} />
                             <span>{detail.name}</span>
@@ -569,26 +556,13 @@ export function Assets() {
                     >
                       <div className="cost-summary-detail-head">
                         <Link
-                          to={`/server/${encodeURIComponent(detail.uuid)}`}
+                          to={nodeDetailPath(detail.uuid)}
                           className="cost-summary-detail-name"
-                          onPointerEnter={preloadInstancePage}
-                          onFocus={preloadInstancePage}
-                          onPointerDown={(event) => {
-                            preloadInstancePage();
-                            if (
-                              event.button === 0 &&
-                              !event.ctrlKey &&
-                              !event.metaKey &&
-                              !event.shiftKey &&
-                              !event.altKey
-                            ) {
-                              prefetchInstanceHistory(
-                                queryClient,
-                                detail.uuid,
-                                themeSettings.isReady && themeSettings.showPingChart,
-                              );
-                            }
-                          }}
+                          {...createNodeDetailPrefetchHandlers(
+                            queryClient,
+                            detail.uuid,
+                            themeSettings.isReady && themeSettings.showPingChart,
+                          )}
                         >
                           <Flag region={detail.region} size={12} />
                           <span className="cost-summary-detail-title">{detail.name}</span>

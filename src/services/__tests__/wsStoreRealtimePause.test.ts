@@ -19,6 +19,7 @@ interface FakeConnection {
 const mocks = vi.hoisted(() => ({
   connections: [] as FakeConnection[],
   getServersSnapshot: vi.fn(),
+  getServerDetail: vi.fn(),
   /** false 时新建的连接一直停在握手中，不回报可用。 */
   autoOpen: true,
 }));
@@ -54,6 +55,7 @@ vi.mock("@/services/api", async (importOriginal) => {
   return {
     ...actual,
     getServersSnapshot: (...args: unknown[]) => mocks.getServersSnapshot(...args),
+    getServerDetail: (...args: unknown[]) => mocks.getServerDetail(...args),
   };
 });
 
@@ -289,6 +291,34 @@ describe("详情页只订阅正在看的这一台", () => {
     // 全程同一条连接：没有重连，连接时限的计时也不会被进出详情页重置。
     expect(mocks.connections).toHaveLength(1);
 
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it("notifies node metrics subscribers when resuming a focused detail page from background", async () => {
+    mocks.getServersSnapshot.mockImplementation(async () => snapshot(["node-a", "node-b"]));
+    mocks.getServerDetail.mockResolvedValue(
+      CfsmServerSchema.parse({ id: "node-b", name: "node-b", online: true, cpu: 77 }),
+    );
+    const store = await loadStore();
+    const release = store.retainStore();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const leave = store.focusRealtimeNode("node-b");
+    const onMetrics = vi.fn();
+    const unsubscribe = store.subscribeToNodeMetrics("node-b", onMetrics);
+
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(store.HIDDEN_REALTIME_PAUSE_DELAY_MS + 100);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mocks.getServerDetail).toHaveBeenCalledWith("node-b");
+    expect(onMetrics).toHaveBeenCalled();
+    expect(store.getNodeMetricsSnapshot("node-b")?.cpuPct).toBe(77);
+
+    unsubscribe();
+    leave();
     release();
     await vi.advanceTimersByTimeAsync(0);
   });
