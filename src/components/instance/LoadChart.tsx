@@ -28,6 +28,7 @@ import {
   createVerticalGradientFill,
   getAxisColors,
   getChartPalette,
+  tightenHistoryXRange,
   toChartSeconds,
   usePreservedElementHeight,
   useResponsiveChartSize,
@@ -717,28 +718,28 @@ export function LoadChart({
       : latestHistoryRecord && latestHistoryTotals
         ? `${formatBytes(latestHistoryRecord.disk)} / ${formatBytes(latestHistoryTotals.diskTotal)}`
         : "—";
-  const lastPointTime = points[points.length - 1]?.time;
+  const pointTimes = useMemo(() => points.map((point) => point.time), [points]);
+  const lastPointTime = pointTimes[pointTimes.length - 1];
   const requestedXRange = useMemo(() => {
     if (isRealtime) return null;
     const range = historyChartRangeSeconds(data);
     // 后端给的区间截止到取数那一刻；实时样本接上来之后要把右端跟着推，否则新的点画在坐标轴外面。
     if (!range) return null;
-    return lastPointTime != null && lastPointTime > range[1]
-      ? ([range[0], lastPointTime] as [number, number])
-      : range;
-  }, [data, isRealtime, lastPointTime]);
+    const extended: [number, number] =
+      lastPointTime != null && lastPointTime > range[1]
+        ? [range[0], lastPointTime]
+        : range;
+    return tightenHistoryXRange(extended, pointTimes);
+  }, [data, isRealtime, lastPointTime, pointTimes]);
   const fullDataRange = useMemo<[number, number] | null>(() => {
-    if (requestedXRange) return requestedXRange;
-    if (points.length >= 2) return [points[0].time, points[points.length - 1].time];
-    return null;
-  }, [points, requestedXRange]);
+    if (pointTimes.length >= 2 && pointTimes[pointTimes.length - 1] > pointTimes[0]) {
+      return [pointTimes[0], pointTimes[pointTimes.length - 1]];
+    }
+    return requestedXRange;
+  }, [pointTimes, requestedXRange]);
   const minZoomSpanSeconds = useMemo(
-    () =>
-      computeMinZoomSpanSeconds(
-        points.map((point) => point.time),
-        fullDataRange,
-      ),
-    [fullDataRange, points],
+    () => computeMinZoomSpanSeconds(pointTimes, fullDataRange),
+    [fullDataRange, pointTimes],
   );
   const canZoomFurther =
     !isRealtime &&

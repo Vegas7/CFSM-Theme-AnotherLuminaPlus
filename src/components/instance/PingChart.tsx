@@ -17,6 +17,7 @@ import {
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
+  tightenHistoryXRange,
   toChartSeconds,
   usePreservedElementHeight,
   useResponsiveChartSize,
@@ -123,7 +124,7 @@ const EMPTY_TASK_IDS: ReadonlySet<number> = new Set();
 const MAX_RENDER_POINTS = 160;
 const Y_AXIS_MIN_SIZE = 42;
 const CHART_PADDING_LEFT = 0;
-const CHART_PADDING_RIGHT = 8;
+const CHART_PADDING_RIGHT = 4;
 /**
  * 丢包叠加（和哪吒探针一个画法）：每条线路的丢包率画成同色半透明面积，挂在右侧的百分比纵轴上，
  * 和延迟折线在同一张图里。原来图上方还有一条按线路分行的丢包色带，有了叠加之后重复，已去掉。
@@ -376,17 +377,25 @@ export function PingChart({
     }
   }, [chartBundle, plotData]);
 
-  const requestedXRange = useMemo(() => historyChartRangeSeconds(data), [data]);
-  const fullDataRange = useMemo<[number, number] | null>(() => {
-    if (requestedXRange) return requestedXRange;
-    const times = chart?.[0] as number[] | undefined;
-    if (times && times.length >= 2) return [times[0], times[times.length - 1]];
-    return null;
-  }, [chart, requestedXRange]);
-  const minZoomSpanSeconds = useMemo(() => {
-    const times = (chart?.[0] as number[] | undefined) ?? [];
-    return computeMinZoomSpanSeconds(times, fullDataRange);
-  }, [chart, fullDataRange]);
+  const chartTimes = useMemo(
+    () => (chart?.[0] as number[] | undefined) ?? [],
+    [chart],
+  );
+  const requestedXRange = useMemo(
+    () => tightenHistoryXRange(historyChartRangeSeconds(data), chartTimes),
+    [chartTimes, data],
+  );
+  const actualDataRange = useMemo<[number, number] | null>(() => {
+    if (chartTimes.length >= 2 && chartTimes[chartTimes.length - 1] > chartTimes[0]) {
+      return [chartTimes[0], chartTimes[chartTimes.length - 1]];
+    }
+    return requestedXRange;
+  }, [chartTimes, requestedXRange]);
+  const fullDataRange = actualDataRange ?? requestedXRange;
+  const minZoomSpanSeconds = useMemo(
+    () => computeMinZoomSpanSeconds(chartTimes, fullDataRange),
+    [chartTimes, fullDataRange],
+  );
   const canZoomFurther =
     fullDataRange != null &&
     fullDataRange[1] - fullDataRange[0] > minZoomSpanSeconds * 1.05 &&
@@ -505,7 +514,7 @@ export function PingChart({
       onReset: () => onResetRef.current(),
     });
     return {
-      padding: [6, showLossArea ? 2 : CHART_PADDING_RIGHT, 0, CHART_PADDING_LEFT],
+      padding: [6, showLossArea ? 0 : CHART_PADDING_RIGHT, 0, CHART_PADDING_LEFT],
       cursor: { drag: { x: true, y: false, setScale: false, dist: 10 }, points: { size: 7 } },
       legend: { show: false },
       scales: {

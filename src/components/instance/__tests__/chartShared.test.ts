@@ -7,6 +7,7 @@ import {
   computeMinZoomSpanSeconds,
   createAutoAxisSize,
   formatZoomRangeLabel,
+  tightenHistoryXRange,
 } from "@/components/instance/chartShared";
 import { normalizeHistoryHours } from "@/services/api";
 
@@ -117,5 +118,21 @@ describe("createAutoAxisSize", () => {
     expect(sizer(fakePlot, ["0%", "25%"], 1, 1)).toBe(30);
     expect(sizer(fakePlot, ["", "9.77 KB/s"], 1, 1)).toBe(66);
     expect(sizer({ ctx: null } as unknown as Parameters<typeof sizer>[0], ["9.77 KB/s"], 1, 1)).toBe(24);
+  });
+});
+
+describe("tightenHistoryXRange", () => {
+  it("snaps small bucket-quantization edge gaps to actual data bounds while preserving real outages", () => {
+    // 1d 120 点 ≈ 720s 步长；左右各差 600s (< 2.5 * 720s) -> 贴齐首末点消除空白
+    const times = Array.from({ length: 120 }, (_, i) => 10_000 + i * 720);
+    const first = times[0];
+    const last = times[times.length - 1];
+    expect(tightenHistoryXRange([first - 600, last + 600], times)).toEqual([first, last]);
+
+    // 真实的新上线节点（前 8 小时没数据 > 2.5 * 720s）：保留左侧真实空白，右侧正常贴齐
+    expect(tightenHistoryXRange([first - 8 * 3600, last + 500], times)).toEqual([
+      first - 8 * 3600,
+      last,
+    ]);
   });
 });

@@ -277,6 +277,49 @@ export function formatZoomRangeLabel(range: readonly [number, number]): string {
 const MIN_ZOOM_POINTS = 6;
 const MIN_ZOOM_FLOOR_SECONDS = 5 * 60;
 
+/**
+ * 收紧历史图表的 X 轴左右边界：后端按桶采样（1d 约 12m/点、3d 约 48m/点、7d 约 84m/点）时，
+ * 首末点通常比 `[now - hours, now]` 晚/早几个采样间隔，若直接按请求窗定标，两侧会留出空白
+ * （放大到边缘附近时尤其刺眼）。当首末差值属于正常采样偏移（<= 2.5 个步长）时自动贴齐真实首末点，
+ * 真正的数小时断线/新上线空白仍如实保留。
+ */
+export function tightenHistoryXRange(
+  requestedRange: readonly [number, number] | null,
+  times: readonly number[],
+): [number, number] | null {
+  if (times.length < 2) {
+    return requestedRange ? [requestedRange[0], requestedRange[1]] : null;
+  }
+  const first = times[0];
+  const last = times[times.length - 1];
+  if (!(last > first)) {
+    return requestedRange ? [requestedRange[0], requestedRange[1]] : null;
+  }
+  if (!requestedRange) return [first, last];
+
+  const deltas: number[] = [];
+  for (let i = 1; i < times.length; i += 1) {
+    const dt = times[i] - times[i - 1];
+    if (Number.isFinite(dt) && dt > 0) deltas.push(dt);
+  }
+  deltas.sort((a, b) => a - b);
+  const step =
+    deltas.length > 0
+      ? deltas[Math.floor(deltas.length / 2)]
+      : (last - first) / Math.max(1, times.length - 1);
+  const snapThreshold = Math.max(step * 2.5, 180);
+
+  const min =
+    requestedRange[0] < first && first - requestedRange[0] <= snapThreshold
+      ? first
+      : requestedRange[0];
+  const max =
+    requestedRange[1] > last && requestedRange[1] - last <= snapThreshold
+      ? last
+      : requestedRange[1];
+  return max > min ? [min, max] : [first, last];
+}
+
 /** 根据当前图表实际采样点间距计算合理的最小缩放跨度（至少保留约 6 个真实采样点，不低于 5 分钟）。 */
 export function computeMinZoomSpanSeconds(
   times: readonly number[],
@@ -595,7 +638,7 @@ export function computeChartSize(
       height = quantize(adaptive);
     }
     return {
-      w: quantize(measuredWidth),
+      w: Math.max(1, Math.floor(measuredWidth)),
       h: height,
     };
   }

@@ -490,6 +490,12 @@ export function downsampleAligned(
     }
   }
 
+  // 首末桶保留原始边界时间戳，避免降采样把曲线左右两端各往里缩半个桶宽，造成边缘空白。
+  if (outTimes.length >= 2) {
+    outTimes[0] = min;
+    outTimes[outTimes.length - 1] = max;
+  }
+
   return { times: outTimes, perTask: outPerTask };
 }
 
