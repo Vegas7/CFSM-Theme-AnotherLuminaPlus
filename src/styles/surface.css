@@ -603,6 +603,11 @@
 .has-side-column.side-left { --col-l: max(env(safe-area-inset-left, 0px), 84px); }
 .has-side-column.side-right .app-main { padding-right: max(var(--app-gutter), var(--col-r)); }
 .has-side-column.side-left .app-main { padding-left: max(var(--app-gutter), var(--col-l)); }
+/* iPhone Duo 竖/横屏高度（669px / 678px）相对紧凑，收紧顶边距把纵向视野留给内容与图表 */
+.has-side-column .app-main { padding-top: 0.875rem; }
+.has-side-column .instance-switcher-panel {
+  max-width: min(280px, calc(100vw - var(--col-l) - var(--col-r) - 32px));
+}
 /* ?column / ?column=left：在电脑上模拟 84px 的透明侧栏 */
 .sim-col-right { --col-r: 84px; }
 .sim-col-left { --col-l: 84px; }
@@ -2301,12 +2306,6 @@
   }
 }
 
-@media (max-width: 1024px) and (min-width: 721px) {
-  .instance-chart-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* 手机上右侧那组独占一行，太窄时允许折行 */
 @media (max-width: 720px) {
   .instance-chart-headmeta {
@@ -2791,6 +2790,173 @@
   color: var(--text-primary);
   font-size: 11.5px;
   font-weight: 700;
+}
+
+.instance-details-panel.is-tablet-compact {
+  gap: 8px;
+  padding: 11px 14px;
+}
+
+.instance-details-panel.is-tablet-compact .instance-mobile-head-left {
+  flex: 0 1 auto;
+}
+
+.instance-tablet-inline-meta {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.instance-tablet-inline-meta .instance-mobile-summary {
+  flex: 0 1 auto;
+  text-align: right;
+}
+
+.instance-details-panel.is-tablet-compact .instance-mobile-kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.instance-details-panel.is-tablet-compact .instance-mobile-spec-drawer .instance-info-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* iPhone Duo 内屏横放（951×669 / 867×669）与平板（721px ~ 1179px）：
+   顶部紧凑单行摘要 + 下方左右双栏（左 M1 焦点负载图 / 右 Ping 延迟图），669px 一屏齐平。 */
+@media (min-width: 721px) and (max-width: 1179px) {
+  .instance-workspace {
+    gap: 10px;
+    padding: 0 0 4px;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-chart-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .instance-workspace .instance-chart-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 13px;
+  }
+
+  .instance-workspace .instance-chart-panel .instance-panel-header {
+    margin-bottom: 8px;
+  }
+
+  .instance-workspace .instance-chart-panel .instance-panel-header.has-controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px 8px;
+  }
+
+  .instance-workspace .instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  .instance-workspace .instance-chart-panel .instance-panel-header.has-controls .instance-panel-aside {
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .instance-workspace .instance-chart-headmeta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .instance-workspace .instance-chart-headmeta .instance-toggle-button {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .instance-workspace .instance-chart-headmeta .instance-switch-copy {
+    font-size: 11px;
+  }
+
+  .instance-workspace .instance-chart-headmeta .instance-switch-track {
+    width: 30px;
+    height: 18px;
+  }
+
+  .instance-workspace .instance-chart-headmeta .instance-switch-thumb {
+    width: 14px;
+    height: 14px;
+  }
+
+  .instance-workspace .instance-chart-headmeta .instance-toggle-button[data-active="true"] .instance-switch-thumb {
+    transform: translateX(12px);
+  }
+
+  .instance-workspace .instance-segmented {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 3px;
+  }
+
+  .instance-workspace .instance-segmented button {
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
+  .instance-workspace .instance-chart-card {
+    padding: 10px 10px 6px;
+    border-radius: 13px;
+  }
+
+  .instance-workspace .instance-chart-card-head {
+    min-height: 0;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+
+  .instance-workspace .instance-series-stats {
+    gap: 2px;
+    font-size: 11.5px;
+    min-width: 0;
+  }
+
+  .instance-workspace .instance-ping-tasks {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .instance-workspace .instance-ping-tasks::-webkit-scrollbar {
+    display: none;
+  }
+
+  .instance-workspace .instance-ping-task {
+    flex: 0 0 auto;
+    padding: 4.5px 9px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .instance-workspace .instance-ping-task-name,
+  .instance-workspace .instance-ping-task-primary {
+    font-size: 11px;
+  }
+
+  .instance-workspace .instance-ping-task-loss {
+    font-size: 10px;
+  }
+
+  .instance-workspace .instance-uplot-wrap.is-large {
+    margin-top: 8px;
+  }
 }
 
 @media (max-width: 720px) {

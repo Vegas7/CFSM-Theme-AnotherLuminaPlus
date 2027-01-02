@@ -55,8 +55,14 @@ describe("computeChartSize", () => {
     expect(computeChartSize("wide", 2560, 1280, 1340).h).toBe(304);
   });
 
-  it("falls back to stacked heights below the split breakpoint", () => {
-    expect(computeChartSize("wide", 1024, 900, 940).h).toBe(280);
+  it("adapts cleanly for iPhone Duo inner landscape, tablet, and phone viewports", () => {
+    // iPhone Duo 内屏横放 (951×669)：左右并排双栏一屏完整
+    expect(computeChartSize("wide", 951, 669, 410).h).toBe(272);
+    expect(computeChartSize("grid", 951, 669, 410, true).h).toBe(184);
+    // 普通平板 (1024×900)
+    expect(computeChartSize("wide", 1024, 900, 460).h).toBe(280);
+    // iPhone Duo 外屏横放 (678×466) 与标准手机 (390×844)
+    expect(computeChartSize("wide", 678, 466, 560).h).toBe(168);
     expect(computeChartSize("wide", 390, 844, 340).h).toBe(196);
     expect(computeChartSize("grid", 390, 844, 340, true).h).toBe(144);
   });

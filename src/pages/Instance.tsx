@@ -13,6 +13,7 @@ import {
 } from "@/components/instance/chartShared";
 import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNode";
+import { useSideColumn } from "@/hooks/useSideColumn";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
 import { DEFAULT_INSTANCE_PING_HOURS } from "@/services/instancePageLoader";
@@ -32,6 +33,7 @@ export function Instance() {
   const themeSettings = useThemeSettings();
   const meta = useNodeMeta(uuid ?? "");
   const storeStatus = useNodeStoreStatus(Boolean(uuid));
+  const inSideColumn = useSideColumn() !== null;
   // 详情页只订阅这一台的实时推送（后端文档：详情页不要订阅全量再在前端过滤）。
   useRealtimeFocus(uuid);
   const [loadHours, setLoadHours] = useState(0);
@@ -113,9 +115,13 @@ export function Instance() {
           : "instance-page-enter instance-workspace is-single-chart"
       }
     >
-      {/* 左侧常驻完整规格侧栏（融入返回与节点切换器），右侧上下展示负载图与 Ping 图，
-          宽屏下 1080p 单屏完整呈现；窄屏自动回退为纵向堆叠。 */}
-      <InstanceDetails uuid={uuid} backSlot={<PageBack homeActions={false} />} />
+      {/* iPhone Duo 透明侧栏模式下 PageBack 通过 portal 渲染在侧栏中，直接挂在页面顶层确保
+          即使 metrics 尚未就绪也不会丢失返回圆钮；其余模式融入规格卡顶行省去独立留白行。 */}
+      {inSideColumn ? <PageBack homeActions={false} /> : null}
+      <InstanceDetails
+        uuid={uuid}
+        backSlot={inSideColumn ? undefined : <PageBack homeActions={false} />}
+      />
       <div className="instance-chart-stack">
         <LoadChart
           uuid={uuid}

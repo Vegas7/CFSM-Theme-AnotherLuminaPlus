@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
+import { useDetailLayoutMode } from "@/hooks/useIsMobileViewport";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { useSideColumn } from "@/hooks/useSideColumn";
 import { Flag } from "@/components/ui/Flag";
@@ -33,7 +33,8 @@ export function InstanceDetails({
   const metrics = useNodeMetrics(uuid);
   const overriddenColors = useOverriddenMetricColors();
   const inSideColumn = useSideColumn() !== null;
-  const isMobile = useIsMobileViewport();
+  const layoutMode = useDetailLayoutMode();
+  const isCompactTop = layoutMode !== "desktop";
   // 记录展开抽屉所属的节点 UUID：切到别的节点时自动回归收起，无需 effect setState。
   const [expandedUuid, setExpandedUuid] = useState<string | null>(null);
   const specsDrawerId = useId();
@@ -184,9 +185,15 @@ export function InstanceDetails({
     </div>
   );
 
-  if (isMobile) {
+  if (isCompactTop) {
     return (
-      <aside className="instance-panel instance-details-panel is-mobile-compact">
+      <aside
+        className={
+          layoutMode === "tablet"
+            ? "instance-panel instance-details-panel is-mobile-compact is-tablet-compact"
+            : "instance-panel instance-details-panel is-mobile-compact"
+        }
+      >
         {inSideColumn ? backSlot : null}
         <header className="instance-mobile-head">
           <div className="instance-mobile-head-left">
@@ -197,6 +204,26 @@ export function InstanceDetails({
               titleIcon={<Flag region={meta.region} size={15} />}
             />
           </div>
+          {layoutMode === "tablet" && (
+            <div className="instance-tablet-inline-meta">
+              <span
+                className="instance-mobile-summary"
+                title={specSummaryParts.join(" · ") || undefined}
+              >
+                {specSummaryParts.join(" · ") || t("实例信息")}
+              </span>
+              <button
+                type="button"
+                className="instance-mobile-spec-toggle"
+                aria-expanded={specsOpen}
+                aria-controls={specsDrawerId}
+                onClick={() => setExpandedUuid((prev) => (prev === uuid ? null : uuid))}
+              >
+                <span>{specsOpen ? t("收起规格") : t("完整规格")}</span>
+                {specsOpen ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
+              </button>
+            </div>
+          )}
           {statusPill}
         </header>
 
@@ -206,24 +233,26 @@ export function InstanceDetails({
           </p>
         )}
 
-        <div className="instance-mobile-subbar">
-          <span
-            className="instance-mobile-summary"
-            title={specSummaryParts.join(" · ") || undefined}
-          >
-            {specSummaryParts.join(" · ") || t("实例信息")}
-          </span>
-          <button
-            type="button"
-            className="instance-mobile-spec-toggle"
-            aria-expanded={specsOpen}
-            aria-controls={specsDrawerId}
-            onClick={() => setExpandedUuid((prev) => (prev === uuid ? null : uuid))}
-          >
-            <span>{specsOpen ? t("收起规格") : t("完整规格")}</span>
-            {specsOpen ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
-          </button>
-        </div>
+        {layoutMode === "mobile" && (
+          <div className="instance-mobile-subbar">
+            <span
+              className="instance-mobile-summary"
+              title={specSummaryParts.join(" · ") || undefined}
+            >
+              {specSummaryParts.join(" · ") || t("实例信息")}
+            </span>
+            <button
+              type="button"
+              className="instance-mobile-spec-toggle"
+              aria-expanded={specsOpen}
+              aria-controls={specsDrawerId}
+              onClick={() => setExpandedUuid((prev) => (prev === uuid ? null : uuid))}
+            >
+              <span>{specsOpen ? t("收起规格") : t("完整规格")}</span>
+              {specsOpen ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
+            </button>
+          </div>
+        )}
 
         <div className="instance-mobile-kpi-grid">
           <div className="instance-mobile-kpi">

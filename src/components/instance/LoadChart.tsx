@@ -11,7 +11,7 @@ import {
 import UplotReact from "uplot-react";
 import uPlot from "uplot";
 import { ArrowDown, ArrowUp, Cpu, Gauge, HardDrive, MemoryStick, Network, RefreshCw, Workflow } from "lucide-react";
-import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
+import { useDetailLayoutMode } from "@/hooks/useIsMobileViewport";
 import { useLoadRecords } from "@/hooks/useRecords";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { DEFAULT_INSTANCE_LOAD_QUERY_HOURS } from "@/services/instancePageLoader";
@@ -496,7 +496,8 @@ export function LoadChart({
   // 发生的事（比如跑一次测速）在图上根本不会出现（站长 2026-09-21 反馈，内置主题是接着画的）。
   const node = useNodeMetrics(uuid, active);
   const meta = useNodeMeta(uuid);
-  const isMobile = useIsMobileViewport();
+  const layoutMode = useDetailLayoutMode();
+  const useFocusSelector = layoutMode !== "desktop";
   const [activeMetricId, setActiveMetricId] = useState<
     "cpu" | "memory" | "disk" | "network" | "connections" | "process"
   >("cpu");
@@ -880,7 +881,7 @@ export function LoadChart({
       // 换档后新数据回来之前显示的是上一档的图（见 keepPreviousRangeData），压暗一点表示正在换。
       className={isPlaceholderData ? "instance-chart-panel is-switching" : "instance-chart-panel"}
     >
-      {isMobile ? (
+      {useFocusSelector ? (
         <div className="instance-load-mobile">
           <div className="instance-load-mobile-selector" role="tablist" aria-label={t("切换负载指标")}>
             {metricSpecs.map((spec) => {

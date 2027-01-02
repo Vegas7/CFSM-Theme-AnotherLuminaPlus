@@ -185,9 +185,13 @@ const WIDE_CHART_GUTTER = 96;
 const WIDE_CHART_HEIGHT = 240;
 const WIDE_CHART_DESKTOP_MIN_HEIGHT = 224;
 const WIDE_CHART_DESKTOP_MAX_HEIGHT = 304;
-const WIDE_CHART_TABLET_HEIGHT = 280;
+const WIDE_CHART_TABLET_MIN_HEIGHT = 184;
+const WIDE_CHART_TABLET_MAX_HEIGHT = 280;
 const WIDE_CHART_MOBILE_HEIGHT = 196;
+const WIDE_CHART_SHORT_MOBILE_HEIGHT = 168;
 const GRID_CHART_MOBILE_FOCUS_HEIGHT = 144;
+const GRID_CHART_TABLET_MIN_HEIGHT = 152;
+const GRID_CHART_TABLET_MAX_HEIGHT = 224;
 const INSTANCE_SPLIT_MIN_WIDTH = 1180;
 const CHART_WIDTH_STEP = 8;
 
@@ -417,10 +421,17 @@ export function computeChartSize(
 
   if (mode === "wide") {
     let height: number;
-    if (viewportWidth < 720) {
-      height = WIDE_CHART_MOBILE_HEIGHT;
+    if (viewportWidth <= 720) {
+      // iPhone Duo 外屏横放（678×466）等极矮横屏适当收低高度，保证可读与单屏体验
+      height = viewportHeight <= 520 ? WIDE_CHART_SHORT_MOBILE_HEIGHT : WIDE_CHART_MOBILE_HEIGHT;
     } else if (viewportWidth < INSTANCE_SPLIT_MIN_WIDTH) {
-      height = WIDE_CHART_TABLET_HEIGHT;
+      // iPhone Duo 内屏横放（951×669 / 867×669）与平板双栏：按视口高度自适应，669px 一屏齐平
+      const adaptive = clamp(
+        viewportHeight - 390,
+        WIDE_CHART_TABLET_MIN_HEIGHT,
+        WIDE_CHART_TABLET_MAX_HEIGHT,
+      );
+      height = quantize(adaptive);
     } else {
       // 宽屏左右双栏（方案 A）：按视口高度自适应，1080p（~920px）下压缩至 ~240px 保证整页一屏显示，
       // 1440p/4K 等高屏则顺势舒展至最高 304px；按 8px 步进量化避免微调高度时频繁重绘。
@@ -437,14 +448,21 @@ export function computeChartSize(
     };
   }
 
+  let gridHeight: number;
+  if (viewportWidth <= 720) {
+    gridHeight = GRID_CHART_MOBILE_FOCUS_HEIGHT;
+  } else if (viewportWidth < INSTANCE_SPLIT_MIN_WIDTH) {
+    // iPhone Duo 内屏横放 / 平板左栏焦点大图：随视口高度与右栏 Ping 图对齐
+    gridHeight = quantize(
+      clamp(viewportHeight - 480, GRID_CHART_TABLET_MIN_HEIGHT, GRID_CHART_TABLET_MAX_HEIGHT),
+    );
+  } else {
+    gridHeight = compact ? GRID_CHART_COMPACT_HEIGHT : GRID_CHART_HEIGHT;
+  }
+
   return {
     w: quantize(measuredWidth),
-    h:
-      viewportWidth <= 720
-        ? GRID_CHART_MOBILE_FOCUS_HEIGHT
-        : compact && viewportWidth >= INSTANCE_SPLIT_MIN_WIDTH
-          ? GRID_CHART_COMPACT_HEIGHT
-          : GRID_CHART_HEIGHT,
+    h: gridHeight,
   };
 }
 

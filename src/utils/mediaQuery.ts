@@ -1,6 +1,9 @@
 export const MOBILE_VIEWPORT_QUERY = "(max-width: 720px)";
+export const TABLET_VIEWPORT_QUERY = "(max-width: 1179px)";
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 export const COARSE_POINTER_QUERY = "(hover: none) and (pointer: coarse)";
+
+export type DetailLayoutMode = "mobile" | "tablet" | "desktop";
 
 /**
  * 订阅 MediaQueryList 的 `change` 事件并返回取消订阅函数。Safari < 14 没在 MediaQueryList 上
@@ -16,6 +19,7 @@ export function subscribeMediaQuery(mq: MediaQueryList, handler: () => void): ()
 }
 
 let mobileViewportMediaQuery: MediaQueryList | null = null;
+let tabletViewportMediaQuery: MediaQueryList | null = null;
 
 export function getMobileViewportMediaQuery(): MediaQueryList | null {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
@@ -23,14 +27,27 @@ export function getMobileViewportMediaQuery(): MediaQueryList | null {
   return mobileViewportMediaQuery;
 }
 
-export function subscribeMobileViewport(listener: () => void): () => void {
-  const mq = getMobileViewportMediaQuery();
-  if (!mq) return () => {};
-  return subscribeMediaQuery(mq, listener);
+function getTabletViewportMediaQuery(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  tabletViewportMediaQuery ??= window.matchMedia(TABLET_VIEWPORT_QUERY);
+  return tabletViewportMediaQuery;
 }
 
-export function getMobileViewportSnapshot(): boolean {
-  return getMobileViewportMediaQuery()?.matches ?? false;
+export function subscribeDetailLayoutMode(listener: () => void): () => void {
+  const mobileMq = getMobileViewportMediaQuery();
+  const tabletMq = getTabletViewportMediaQuery();
+  const unsubMobile = mobileMq ? subscribeMediaQuery(mobileMq, listener) : () => {};
+  const unsubTablet = tabletMq ? subscribeMediaQuery(tabletMq, listener) : () => {};
+  return () => {
+    unsubMobile();
+    unsubTablet();
+  };
+}
+
+export function getDetailLayoutModeSnapshot(): DetailLayoutMode {
+  if (getMobileViewportMediaQuery()?.matches) return "mobile";
+  if (getTabletViewportMediaQuery()?.matches) return "tablet";
+  return "desktop";
 }
 
 const FINE_HOVER_QUERY = "(any-hover: hover) and (any-pointer: fine)";
