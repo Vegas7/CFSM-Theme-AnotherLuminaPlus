@@ -147,6 +147,36 @@ export function InstanceDetails({
 
   const fullInfoGroups = (
     <div className={hasPlanGroup ? "instance-info-groups has-plan" : "instance-info-groups"}>
+      {hasPlanGroup && (
+        <div className="instance-info-group is-plan">
+          <div className="instance-info-group-title">
+            <span>{t("方案与信息")}</span>
+            {groupName ? (
+              <span className="instance-info-group-sub" title={groupName}>
+                {groupName}
+              </span>
+            ) : null}
+          </div>
+          <div className="instance-info-group-body">
+            {billingLabel ? (
+              <InfoRow
+                label={t("账单")}
+                value={billingLabel}
+                valueClassName="tabular"
+              />
+            ) : null}
+            {expireLabel ? (
+              <InfoRow
+                label={t("到期")}
+                value={expireLabel}
+                valueClassName="tabular"
+                valueStyle={{ color: expireColor }}
+              />
+            ) : null}
+          </div>
+        </div>
+      )}
+
       <div className="instance-info-group">
         <div className="instance-info-group-title">
           <span>{t("系统")}</span>
@@ -309,36 +339,6 @@ export function InstanceDetails({
           </div>
         </div>
       </div>
-
-      {hasPlanGroup && (
-        <div className="instance-info-group is-plan">
-          <div className="instance-info-group-title">
-            <span>{t("方案与信息")}</span>
-            {groupName ? (
-              <span className="instance-info-group-sub" title={groupName}>
-                {groupName}
-              </span>
-            ) : null}
-          </div>
-          <div className="instance-info-group-body">
-            {billingLabel ? (
-              <InfoRow
-                label={t("账单")}
-                value={billingLabel}
-                valueClassName="tabular"
-              />
-            ) : null}
-            {expireLabel ? (
-              <InfoRow
-                label={t("到期")}
-                value={expireLabel}
-                valueClassName="tabular"
-                valueStyle={{ color: expireColor }}
-              />
-            ) : null}
-          </div>
-        </div>
-      )}
     </div>
   );
 

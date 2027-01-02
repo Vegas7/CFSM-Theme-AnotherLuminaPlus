@@ -1688,6 +1688,9 @@
 }
 
 .instance-switcher > .instance-panel-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -1701,9 +1704,12 @@
 }
 
 .instance-switcher-trigger {
-  /* 负外边距把内边距吃回去：文字仍与面板内容左缘对齐，只有鼠标悬停时才看出这一整块 */
+  /* 负外边距把内边距吃回去：文字仍与面板内容左缘对齐，只有鼠标悬停时才看出这一整块。
+     因左右各有 -6px 负外边距，max-width 必须补回 12px，否则标题收缩包裹后
+     max-width: 100% 会把按钮压窄 12px，导致本能完整放下的短名字也被提前截成省略号。 */
   margin: -3px -6px;
   padding: 3px 6px;
+  max-width: calc(100% + 12px);
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -2397,7 +2403,7 @@
     padding: 10px 12px;
   }
 
-  /* 方案与信息卡通常只有 1–2 行，贴底紧凑展示；余量由系统/资源/网络三张主卡均匀吸收，
+  /* 方案与信息卡通常只有 1–2 行，置顶紧凑展示；余量由系统/资源/网络三张主卡均匀吸收，
      让左右两栏底缘严格齐平且任意一张卡内部都不出现大片留白。 */
   .instance-workspace .instance-info-group.is-plan {
     flex: 0 0 auto;
@@ -2420,12 +2426,16 @@
   }
 
   .instance-workspace .instance-info-item.is-meter {
+    align-items: stretch;
     justify-content: center;
     gap: 5px;
     padding: 5px 0 6px;
   }
 
   .instance-workspace .instance-info-item.is-stack {
+    align-items: stretch;
+    justify-content: center;
+    gap: 5px;
     padding: 6px 0 2px;
   }
 

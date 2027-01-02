@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -155,7 +157,9 @@ describe("InstanceDetails", () => {
     renderDetails();
 
     const text = container.textContent ?? "";
-    expect(container.querySelectorAll(".instance-info-group").length).toBe(4);
+    const groups = container.querySelectorAll(".instance-info-group");
+    expect(groups.length).toBe(4);
+    expect(groups[0]?.classList.contains("is-plan")).toBe(true);
     expect(container.querySelector(".instance-info-groups")?.classList.contains("has-plan")).toBe(true);
     expect(container.querySelectorAll(".instance-net-tile").length).toBe(2);
     expect(text).toContain("IPv4 · IPv6");
@@ -201,5 +205,15 @@ describe("InstanceDetails", () => {
     expect(text).toContain("不限流量");
     const chipTexts = [...container.querySelectorAll(".instance-meta-chip")].map((el) => el.textContent);
     expect(chipTexts).toEqual(["IPv4", "Japan"]);
+  });
+
+  it("keeps full-width stretch alignment on desktop .is-meter and .is-stack items in surface.css", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/styles/surface.css"), "utf8");
+    const desktopStart = css.indexOf("@media (min-width: 1180px)");
+    expect(desktopStart).toBeGreaterThan(-1);
+    const desktopSlice = css.slice(desktopStart, desktopStart + 3000);
+    expect(desktopSlice).toMatch(/\.instance-workspace\s+\.instance-info-item\.is-meter\s*\{[^}]*align-items:\s*stretch;/s);
+    expect(desktopSlice).toMatch(/\.instance-workspace\s+\.instance-info-item\.is-stack\s*\{[^}]*align-items:\s*stretch;/s);
+    expect(css).toMatch(/\.instance-switcher-trigger\s*\{[^}]*max-width:\s*calc\(100%\s*\+\s*12px\);/s);
   });
 });
