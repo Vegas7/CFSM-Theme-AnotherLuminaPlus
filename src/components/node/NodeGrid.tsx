@@ -11,7 +11,6 @@ import {
   Layers,
   Network,
   Pencil,
-  Sparkles,
   Timer,
   X,
 } from "lucide-react";
@@ -383,13 +382,9 @@ function HomeOverviewCards({
       aria-label={t("首页总览")}
       data-stat-cards={statCardCount}
     >
-      {/* 左侧主要区域：问候语 + 6 宫格指标小卡片 */}
+      {/* 左侧 Bento 聚合卡：单行问候 + 内嵌 3×2 浅色叠加指标格 */}
       <div className="mao-hero-main">
         <div className="mao-hero-header">
-          <div className="mao-badge">
-            <Sparkles size={12} className="text-(--text-primary)" />
-            <span>{t("监控总览")}</span>
-          </div>
           <h1 className="mao-hero-greeting flex items-center gap-1.5 flex-wrap">
             <span>{greetingInfo.greeting}{t("，")}</span>
             {isEditingName ? (
@@ -440,7 +435,7 @@ function HomeOverviewCards({
               </span>
             )}
           </h1>
-          <p className="mao-hero-subtitle">
+          <p className="mao-hero-subtitle" title={greetingInfo.subtitle}>
             {greetingInfo.subtitle}
           </p>
         </div>
@@ -613,22 +608,20 @@ function HomeOverviewCards({
         )}
       </div>
 
-      {/* 右侧集群状态区域 */}
+      {/* 右侧集群状态 Bento 聚合卡 */}
       <div className="mao-hero-side">
         <div className="mao-progress-container">
           <div className="mao-progress-head">
             <div className="mao-progress-title-wrap">
               <h3 className="mao-progress-title">
-                <Activity size={17} className="text-(--status-success)" />
+                <Activity size={15} className="text-(--status-success)" />
                 <span>{t("集群状态")}</span>
+                <span className="mao-progress-count tabular">
+                  {overview.onlineNodes}/{overview.totalNodes}
+                </span>
               </h3>
-              <p className="mao-progress-subtitle">
-                {clusterOverviewMode === "classic"
-                  ? t("服务器在线率与实时网络吞吐")
-                  : t("全节点实时负载与机架全景")}
-              </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap justify-end">
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
 
               <span className={`mao-status-pill ${isAllHealthy ? "is-healthy" : "is-warning"}`}>
                 <span className="mao-status-dot" />
@@ -650,16 +643,20 @@ function HomeOverviewCards({
           {/* 根据集群状态展示设置，分别呈现「经典布局」或「独立全屏版面」 */}
           {clusterOverviewMode === "classic" ? (
             <>
-              {/* 进度模块 1：服务器在线状态 */}
-              <div className="mao-progress-section">
+              {/* 进度模块 1：内嵌浅色叠加在线轨道卡 */}
+              <div className="mao-progress-section mao-online-card">
                 <div className="mao-progress-section-header">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="mao-progress-big-num">{onlinePct.toFixed(0)}%</span>
+                    <span className="mao-progress-big-num is-online-num">{onlinePct.toFixed(0)}%</span>
                     <span className="mao-progress-unit-label">{t("在线率")}</span>
                   </div>
-                  <div className="mao-progress-tag-box">
-                    <span className="mao-progress-tag-label">{t("离线服务器")}</span>
-                    <span className="mao-progress-tag-val">{t("{n} 台", { n: overview.offlineNodes })}</span>
+                  <div className="mao-online-meta tabular">
+                    <span>{t("在线 {n} 台", { n: overview.onlineNodes })}</span>
+                    {overview.offlineNodes > 0 && (
+                      <span className="text-(--status-error)">
+                        · {t("离线服务器")} {t("{n} 台", { n: overview.offlineNodes })}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {/* 节点展示：达到 51 台时切换为纯无缝一体化进度条，少于 51 台时呈现经典胶囊块 */}
@@ -709,10 +706,6 @@ function HomeOverviewCards({
                     )}
                   </div>
                 )}
-                <div className="mao-progress-section-footer">
-                  <span>{t("在线 {n} 台", { n: overview.onlineNodes })}</span>
-                  <span>{t("总计 {n} 台", { n: overview.totalNodes })}</span>
-                </div>
               </div>
 
               {/* 进度模块 2：实时动态网络曲线图 */}

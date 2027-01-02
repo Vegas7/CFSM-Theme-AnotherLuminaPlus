@@ -126,27 +126,28 @@
 }
 
 /* ==========================================================================
-   Apple Developer Editorial Dashboard Hero（开放画布，无外层灰框包裹）
+   Apple Bento 双聚合总览头（H3：左问候+浅色叠加指标格 / 右集群在线+实时带宽）
    ========================================================================== */
 .mao-dashboard-hero {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
   padding: 0;
-  margin-bottom: 36px;
+  margin-bottom: 20px;
   box-shadow: none;
   position: relative;
   z-index: 10;
 }
 
-@media (min-width: 1180px) {
+@media (min-width: 860px) {
   .mao-dashboard-hero {
     display: grid;
     grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
-    gap: 20px;
+    gap: 14px;
+    align-items: stretch;
   }
 
   /* 指标卡只剩 0~1 张时左栏撑不起集群卡片的高度（要么只剩问候语、要么一张卡被拉成大方块），
@@ -165,39 +166,31 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 11px;
+  border-radius: 18px;
+  background: var(--surface-a);
+  padding: 14px 16px;
   min-width: 0;
   width: 100%;
   height: 100%;
 }
 
 .mao-hero-header {
-  margin-bottom: 22px;
+  margin-bottom: 0;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
   min-width: 0;
-}
-
-.mao-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border-radius: 980px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--chip-bg);
-  border: 0;
-  width: fit-content;
 }
 
 .mao-hero-greeting {
   margin: 0;
-  font-size: clamp(24px, 2.8vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
+  font-size: clamp(19px, 1.75vw, 22px);
+  font-weight: 740;
+  letter-spacing: -0.028em;
+  line-height: 1.22;
   color: var(--text-primary);
   min-width: 0;
   max-width: 100%;
@@ -348,17 +341,21 @@
 
 .mao-hero-subtitle {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
-/* 指标卡片网格：填充满左侧垂直高度并与右侧卡片底部严格齐平 */
+/* 指标卡片网格：内嵌在左 Bento 卡内的浅色叠加层，填充满垂直高度并与右侧卡片底部严格齐平 */
 .mao-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
   flex: 1;
   width: 100%;
 }
@@ -435,21 +432,21 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-radius: 18px;
+  border-radius: 12px;
   border: 0;
-  background: var(--surface-a);
-  padding: 15px 16px;
+  background: var(--surface-nested);
+  padding: 10px 12px;
   min-width: 0;
-  min-height: 100px;
+  min-height: 76px;
   height: 100%;
   overflow: hidden;
   container-type: inline-size;
   box-shadow: none;
-  transition: background-color 180ms ease;
+  transition: background-color 160ms ease;
 }
 
 .mao-stat-card:hover {
-  background: var(--hover-bg-a);
+  background: var(--surface-nested-hover);
 }
 
 /* 续费提醒卡片有浮窗打开时提升 stacking context 并允许浮窗伸出卡片外 */
@@ -545,7 +542,7 @@
 }
 
 .mao-stat-value {
-  font-size: clamp(18px, 13cqi, 25px);
+  font-size: clamp(16px, 12cqi, 21px);
   font-weight: 760;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -554,7 +551,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin: 7px 0 4px;
+  margin: 4px 0 2px;
 }
 
 .mao-stat-slash-total {
@@ -604,8 +601,8 @@
   border-radius: 18px;
   border: 0;
   background: var(--surface-a);
-  padding: clamp(16px, 1.8vw, 20px);
-  gap: 14px;
+  padding: 14px 16px;
+  gap: 10px;
   min-width: 0;
   overflow: hidden;
   box-shadow: none;
@@ -614,46 +611,44 @@
 
 .mao-progress-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .mao-progress-title-wrap {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
   min-width: 0;
 }
 
 .mao-progress-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 15px;
-  font-weight: 650;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 660;
   margin: 0;
   color: var(--text-primary);
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
 
-.mao-progress-subtitle {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin: 0;
-  line-height: 1.3;
+.mao-progress-count {
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--text-tertiary);
 }
 
 .mao-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   border-radius: 980px;
   border: 0;
-  padding: 4px 10px;
-  font-size: 11.5px;
+  padding: 3.5px 9px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -680,28 +675,49 @@
 .mao-progress-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   border-radius: 0;
   background: transparent;
   border: 0;
-  border-top: 1px solid var(--hairline);
-  padding: 12px 0 0;
+  padding: 0;
+}
+
+.mao-online-card {
+  border-radius: 12px;
+  background: var(--surface-nested);
+  padding: 8px 11px;
+  gap: 6px;
+}
+
+.mao-online-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--text-tertiary);
+  white-space: nowrap;
 }
 
 .mao-progress-section-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
 
 .mao-progress-big-num {
-  font-size: 24px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.028em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.05;
+}
+
+.mao-progress-big-num.is-online-num {
+  font-size: 15.5px;
+  font-weight: 760;
 }
 
 .mao-progress-unit-label {
@@ -816,9 +832,9 @@
 /* GitHub 风格集群全景热力矩阵 */
 .mao-matrix-section {
   position: relative;
-  gap: 12px;
+  gap: 8px;
   height: 100%;
-  min-height: 236px;
+  min-height: 176px;
   justify-content: space-between;
 }
 
@@ -1275,14 +1291,14 @@
   width: 100%;
 }
 
-@container (max-width: 520px) {
+@container (max-width: 280px) {
   .mao-realtime-charts-grid {
     grid-template-columns: 1fr;
     gap: 8px;
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 359px) {
   .mao-realtime-charts-grid {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -1293,18 +1309,20 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   border-radius: 12px;
   background: var(--surface-nested);
   border: 0;
-  padding: 8px 10px 4px;
+  padding: 7px 9px 4px;
   min-width: 0;
   overflow: hidden;
 }
 
 .mao-network-section {
   container-type: inline-size;
-  gap: 10px;
+  gap: 7px;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .mao-network-section .mao-realtime-chart-card {
@@ -1332,7 +1350,7 @@
 .mao-cluster-pane {
   width: 100%;
   height: 100%;
-  min-height: 236px;
+  min-height: 176px;
   display: flex;
   flex-direction: column;
 }
@@ -1354,7 +1372,7 @@
   display: flex;
   align-items: center;
   gap: 4.5px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-primary);
   flex-shrink: 0;
@@ -1365,8 +1383,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: 11.5px;
+  font-weight: 740;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -1375,13 +1393,39 @@
 .mao-realtime-chart-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 88px;
+  height: 58px;
   overflow: visible;
   touch-action: pan-y;
   cursor: crosshair;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+}
+
+@media (max-width: 720px) {
+  .mao-dashboard-hero {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .mao-hero-main,
+  .mao-progress-container {
+    border-radius: 16px;
+    padding: 12px 13px;
+  }
+
+  .mao-hero-greeting {
+    font-size: 18px;
+  }
+
+  .mao-stat-card {
+    min-height: 66px;
+    padding: 9px 10px;
+  }
+
+  .mao-realtime-chart-canvas-wrap {
+    height: 50px;
+  }
 }
 
 .mao-realtime-chart-canvas {
