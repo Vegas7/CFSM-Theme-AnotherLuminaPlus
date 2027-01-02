@@ -167,15 +167,28 @@
         if (statusMeta) {
           statusMeta.content = isDark ? "black-translucent" : "default";
         }
+        // 在主脚本下载前先捕获 <link rel="stylesheet"> 加载失败事件，交由 stylesheetGuard 原位重试或自愈刷新
+        window.__FAILED_STYLESHEETS__ = [];
+        window.addEventListener(
+          "error",
+          (e) => {
+            const list = window.__FAILED_STYLESHEETS__;
+            const t = e && e.target;
+            if (list && t && t.tagName === "LINK" && t.rel === "stylesheet") {
+              list.push(t);
+            }
+          },
+          true,
+        );
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-Cn_U2vph.js"></script>
+    <script type="module" crossorigin src="./assets/index-DNYoLW1S.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Cyuzqnbw.js">
     <link rel="modulepreload" crossorigin href="./assets/react-Cwz42mk9.js">
     <link rel="modulepreload" crossorigin href="./assets/query-BbnnIJmI.js">
-    <link rel="modulepreload" crossorigin href="./assets/shared-D-Qw93zG.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BmfZFQwE.css">
-    <meta name="theme-version" content="AnotherLuminaPlus v2.1.4" />
+    <link rel="modulepreload" crossorigin href="./assets/shared-D_F_jkDY.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DDtcNfar.css">
+    <meta name="theme-version" content="AnotherLuminaPlus v2.2.0" />
   </head>
   <body>
     <div id="root" class="relative z-30"></div>
