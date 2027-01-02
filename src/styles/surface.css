@@ -2357,6 +2357,12 @@
   flex: 0 0 auto;
 }
 
+@container instance-chart (max-width: 640px) {
+  .instance-zoom-hint {
+    display: none;
+  }
+}
+
 @container instance-chart (max-width: 580px) {
   .instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
     order: 3;
@@ -2850,6 +2856,26 @@
 
 .instance-zoom-reset-sep {
   opacity: 0.55;
+}
+
+/* 历史档位未缩放时的克制提示：不抢视觉焦点、不增行高，仅在宽屏精准指针设备展示 */
+.instance-zoom-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  opacity: 0.85;
+}
+
+@media (pointer: coarse) {
+  .instance-zoom-hint {
+    display: none;
+  }
 }
 
 /* 统一深浅色框选放大选区高亮：修复 uPlot 默认极淡黑在暗色背景下隐身的问题 */

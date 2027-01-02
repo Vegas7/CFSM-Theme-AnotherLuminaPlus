@@ -25,7 +25,7 @@ import {
 export { withColorAlpha };
 
 const SPLINE_PATHS = uPlot.paths.spline?.();
-import { ChartTooltip, SwitchToggle, ZoomResetButton } from "./ChartParts";
+import { ChartTooltip, SwitchToggle, ZoomHint, ZoomResetButton } from "./ChartParts";
 import {
   cutPeakValues,
   detectTypicalIntervalSeconds,
@@ -723,7 +723,11 @@ export function PingChart({
       aside={
         // 顶行与负载图镜像统一（标题 + 时间段 + 刷新），线路筛选与显示开关下沉到下方工具行。
         <div className="instance-chart-headmeta">
-          {zoomRange && <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />}
+          {zoomRange ? (
+            <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />
+          ) : (
+            canZoomFurther && <ZoomHint />
+          )}
           <button
             type="button"
             className="instance-toggle-button"

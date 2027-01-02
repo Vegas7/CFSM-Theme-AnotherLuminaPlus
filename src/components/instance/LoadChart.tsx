@@ -31,7 +31,7 @@ import {
   useResponsiveChartSize,
   type ChartTooltipState,
 } from "./chartShared";
-import { ChartTooltip, ZoomResetButton } from "./ChartParts";
+import { ChartTooltip, ZoomHint, ZoomResetButton } from "./ChartParts";
 import {
   downsampleAligned,
   appendLiveChartPoint,
@@ -950,7 +950,11 @@ export function LoadChart({
       controls={controls}
       aside={
         <div className="instance-chart-headmeta">
-          {zoomRange && <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />}
+          {zoomRange ? (
+            <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />
+          ) : (
+            canZoomFurther && <ZoomHint />
+          )}
           <button
             type="button"
             className="instance-toggle-button"

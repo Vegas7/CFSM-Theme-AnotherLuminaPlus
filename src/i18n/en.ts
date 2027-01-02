@@ -465,6 +465,8 @@ export const EN: Record<string, string> = {
   "切换负载指标": "Select load metric",
   "返回完整视图": "Reset zoom",
   "点击返回完整视图（或双击图表）": "Click to reset zoom (or double-click chart)",
+  "拖选放大": "Drag to zoom",
+  "在图表上按住左右拖动即可放大区间，双击还原": "Drag horizontally on the chart to zoom in; double-click to reset",
   "方案与信息": "Plan & Meta",
   "compact|本期流量": "Cycle traffic",
   "自动续费": "Auto-renew",

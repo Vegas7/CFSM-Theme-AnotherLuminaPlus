@@ -1,4 +1,4 @@
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, ZoomIn } from "lucide-react";
 import { formatZoomRangeLabel, type ChartTooltipState } from "./chartShared";
 import { t } from "@/i18n";
 
@@ -47,6 +47,19 @@ export function ZoomResetButton({
       <span className="instance-zoom-reset-sep" aria-hidden>·</span>
       <span>{t("返回完整视图")}</span>
     </button>
+  );
+}
+
+/** 未缩放且支持框选放大时，在标题栏右侧与刷新按钮之间给出一句克制提示，缩放后原地切换为重置胶囊。 */
+export function ZoomHint() {
+  return (
+    <span
+      className="instance-zoom-hint"
+      title={t("在图表上按住左右拖动即可放大区间，双击还原")}
+    >
+      <ZoomIn size={12} aria-hidden />
+      <span>{t("拖选放大")}</span>
+    </span>
   );
 }
 
