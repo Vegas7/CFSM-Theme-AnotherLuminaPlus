@@ -3,21 +3,19 @@ import {
   buildLoadTimeRangeOptions,
   buildPingTimeRangeOptions,
   computeChartSize,
+  formatZoomRangeLabel,
 } from "@/components/instance/chartShared";
+import { normalizeHistoryHours } from "@/services/api";
 
 const ALL_STEPS = [
-  { label: "1 小时", value: 1 },
-  { label: "6 小时", value: 6 },
-  { label: "12 小时", value: 12 },
   { label: "1 天", value: 24 },
   { label: "2 天", value: 48 },
-  { label: "4 天", value: 96 },
+  { label: "3 天", value: 72 },
   { label: "7 天", value: 168 },
 ];
 
 describe("detail chart time ranges", () => {
-  it("offers every backend-supported step to a logged-in admin", () => {
-    // 后端 /api/history/all 最长支持 7 天；10 / 30 分钟两档不放出来。
+  it("offers 1d/2d/3d/7d (plus Live for load) to a logged-in admin", () => {
     expect(buildPingTimeRangeOptions(168)).toEqual(ALL_STEPS);
     expect(buildLoadTimeRangeOptions(168)).toEqual([
       { label: "实时", value: 0 },
@@ -26,20 +24,26 @@ describe("detail chart time ranges", () => {
   });
 
   it("caps anonymous visitors at 24 hours", () => {
-    // 未登录时 hours > 24 会被后端拒绝，因此更长的档位不显示。
-    expect(buildPingTimeRangeOptions(24)).toEqual([
-      { label: "1 小时", value: 1 },
-      { label: "6 小时", value: 6 },
-      { label: "12 小时", value: 12 },
-      { label: "1 天", value: 24 },
-    ]);
+    expect(buildPingTimeRangeOptions(24)).toEqual([{ label: "1 天", value: 24 }]);
     expect(buildLoadTimeRangeOptions(24)).toEqual([
       { label: "实时", value: 0 },
-      { label: "1 小时", value: 1 },
-      { label: "6 小时", value: 6 },
-      { label: "12 小时", value: 12 },
       { label: "1 天", value: 24 },
     ]);
+  });
+
+  it("maps 3d (72h) requests to the 96h backend bucket so the full 72h window is covered", () => {
+    expect(normalizeHistoryHours(72)).toBe(96);
+    expect(normalizeHistoryHours(24)).toBe(24);
+    expect(normalizeHistoryHours(48)).toBe(48);
+    expect(normalizeHistoryHours(168)).toBe(168);
+  });
+
+  it("formats zoomed range labels cleanly for same-day and cross-day spans", () => {
+    const start = new Date(2027, 0, 2, 14, 20, 0).getTime() / 1000;
+    const sameDayEnd = new Date(2027, 0, 2, 15, 5, 0).getTime() / 1000;
+    const nextDayEnd = new Date(2027, 0, 3, 2, 15, 0).getTime() / 1000;
+    expect(formatZoomRangeLabel([start, sameDayEnd])).toBe("14:20 – 15:05");
+    expect(formatZoomRangeLabel([start, nextDayEnd])).toBe("01/02 14:20 – 01/03 02:15");
   });
 });
 

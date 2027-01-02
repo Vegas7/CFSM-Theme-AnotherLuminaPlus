@@ -16,13 +16,16 @@ import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNo
 import { useSideColumn } from "@/hooks/useSideColumn";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
-import { DEFAULT_INSTANCE_PING_HOURS } from "@/services/instancePageLoader";
+import {
+  DEFAULT_INSTANCE_LOAD_HOURS,
+  DEFAULT_INSTANCE_PING_HOURS,
+} from "@/services/instancePageLoader";
 import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
-// 档位里不再有 10 / 30 分钟：负载默认「实时」（底下只拉最近 10 分钟打底），Ping 默认最短的 1 小时。
+// 默认均展示 1 天（可在图上直接拖选任意短时段放大），负载另保留「实时」档。
 const DEFAULT_PING_HOURS = DEFAULT_INSTANCE_PING_HOURS;
-const DEFAULT_LOAD_HOURS = 0;
+const DEFAULT_LOAD_HOURS = DEFAULT_INSTANCE_LOAD_HOURS;
 /** `/api/history/all` 的 hours 上限。 */
 const MAX_HISTORY_HOURS = 168;
 
@@ -36,7 +39,7 @@ export function Instance() {
   const inSideColumn = useSideColumn() !== null;
   // 详情页只订阅这一台的实时推送（后端文档：详情页不要订阅全量再在前端过滤）。
   useRealtimeFocus(uuid);
-  const [loadHours, setLoadHours] = useState(0);
+  const [loadHours, setLoadHours] = useState(DEFAULT_LOAD_HOURS);
   const [pingHours, setPingHours] = useState(DEFAULT_PING_HOURS);
 
   useEffect(() => {

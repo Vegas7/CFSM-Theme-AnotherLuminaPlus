@@ -14,7 +14,7 @@ vi.mock("@/pages/Instance", () => ({
 }));
 
 import {
-  DEFAULT_INSTANCE_LOAD_QUERY_HOURS,
+  DEFAULT_INSTANCE_LOAD_HOURS,
   DEFAULT_INSTANCE_PING_HOURS,
   getLoadedInstancePage,
   loadInstancePage,
@@ -49,7 +49,7 @@ describe("instancePageLoader", () => {
     await vi.waitFor(() => {
       expect(getLoadRecordsMock).toHaveBeenCalledWith(
         "srv-1",
-        DEFAULT_INSTANCE_LOAD_QUERY_HOURS,
+        DEFAULT_INSTANCE_LOAD_HOURS,
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(getPingRecordsMock).toHaveBeenCalledWith(

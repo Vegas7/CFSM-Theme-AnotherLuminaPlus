@@ -1008,7 +1008,8 @@
 
   .instance-segmented.is-stack-mobile button {
     width: 100%;
-    min-height: 38px;
+    height: auto;
+    min-height: 36px;
     padding: 8px 12px;
     white-space: normal;
     text-align: center;
@@ -2069,17 +2070,31 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 30px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 9px;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   transition: color 160ms ease, background 160ms ease;
+}
+
+/* 与首页 .home-group-tabs（32px 外高 / 26px 滑块高）保持完全一致的精致厚度 */
+.instance-segmented button {
+  height: 26px;
+  min-height: 26px;
+}
+
+.instance-segmented.has-indicator button {
+  border-radius: 980px;
+}
+
+.instance-toggle-button {
+  min-height: 28px;
+  border-radius: 10px;
 }
 
 .instance-switch-button {
@@ -2599,6 +2614,54 @@
 
 .instance-chart-card:hover .instance-uplot-wrap .u-cursor-pt {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface-nested) 94%, var(--text-primary));
+}
+
+/* 样式 Z1：图表框选放大后的标题栏返回完整视图胶囊 */
+.instance-zoom-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--accent-tint);
+  color: var(--accent-500);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.instance-zoom-reset:hover {
+  opacity: 0.85;
+}
+
+.instance-zoom-reset:active {
+  transform: scale(0.97);
+}
+
+.instance-zoom-reset-sep {
+  opacity: 0.55;
+}
+
+/* 统一深浅色框选放大选区高亮：修复 uPlot 默认极淡黑在暗色背景下隐身的问题 */
+.instance-uplot-wrap.is-zoomable .u-over {
+  cursor: crosshair;
+}
+
+.instance-uplot-wrap .u-select {
+  background: color-mix(in srgb, var(--accent-500) 14%, transparent);
+  border-left: 1.5px solid color-mix(in srgb, var(--accent-500) 70%, transparent);
+  border-right: 1.5px solid color-mix(in srgb, var(--accent-500) 70%, transparent);
+  box-sizing: border-box;
+}
+
+:root[data-appearance="dark"] .instance-uplot-wrap .u-select {
+  background: color-mix(in srgb, var(--accent-500) 20%, transparent);
+  border-left-color: color-mix(in srgb, var(--accent-500) 80%, transparent);
+  border-right-color: color-mix(in srgb, var(--accent-500) 80%, transparent);
 }
 
 /* 丢包面积没有自己的悬停圆点：延迟线上已经有一个，底边再排一行点只会添乱 */

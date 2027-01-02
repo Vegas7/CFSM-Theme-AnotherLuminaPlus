@@ -1,5 +1,6 @@
 import {
   memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -18,6 +19,7 @@ import { DEFAULT_INSTANCE_LOAD_QUERY_HOURS } from "@/services/instancePageLoader
 import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
+  buildChartZoomHooks,
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
@@ -26,7 +28,7 @@ import {
   useResponsiveChartSize,
   type ChartTooltipState,
 } from "./chartShared";
-import { ChartTooltip } from "./ChartParts";
+import { ChartTooltip, ZoomResetButton } from "./ChartParts";
 import {
   downsampleAligned,
   appendLiveChartPoint,
@@ -217,6 +219,7 @@ function buildBaseOptions({
   axisSize = 52,
   xRangeRef,
   fillAllSeries,
+  zoomable = false,
 }: {
   title: string;
   keys: string[];
@@ -233,13 +236,20 @@ function buildBaseOptions({
    */
   xRangeRef?: { readonly current: [number, number] | null };
   fillAllSeries?: boolean;
+  /** 历史档支持鼠标框选放大；实时档彻底禁用拖拽缩放，避免残留。 */
+  zoomable?: boolean;
 }): Omit<uPlot.Options, "width" | "height"> {
   const isDark = resolvedAppearance === "dark";
   const { grid, text } = getAxisColors(isDark);
 
   return {
     padding: [8, 12, 10, 2],
-    cursor: { drag: { x: true, y: false }, points: { size: 7 } },
+    cursor: {
+      drag: zoomable
+        ? { x: true, y: false, setScale: false, dist: 10 }
+        : { x: false, y: false },
+      points: { size: 7 },
+    },
     legend: { show: false },
     scales: {
       x: xRangeRef
@@ -326,6 +336,9 @@ const ChartCard = memo(function ChartCard({
   fillAllSeries,
   accent,
   compact = false,
+  zoomable = false,
+  onZoomRange,
+  onResetZoom,
 }: {
   icon: ReactNode;
   title: string;
@@ -347,10 +360,15 @@ const ChartCard = memo(function ChartCard({
   accent?: string;
   /** 双图同屏（方案 A）下启用更紧凑的图表高度，确保 1080p 单屏完整显示。 */
   compact?: boolean;
+  zoomable?: boolean;
+  onZoomRange?: (range: [number, number]) => void;
+  onResetZoom?: () => void;
 }) {
   useLang();
   const { w, h, ref: chartSizeRef } = useResponsiveChartSize("grid", compact);
   const dataRef = useRef<uPlot.AlignedData>([[]]);
+  const onZoomRef = useRef(onZoomRange);
+  const onResetRef = useRef(onResetZoom);
   const [tooltip, setTooltip] = useState<ChartTooltipState>({
     show: false,
     left: 0,
@@ -365,10 +383,12 @@ const ChartCard = memo(function ChartCard({
   const chartRef = useRef<uPlot | null>(null);
   useLayoutEffect(() => {
     dataRef.current = data;
-  }, [data]);
+    onZoomRef.current = onZoomRange;
+    onResetRef.current = onResetZoom;
+  }, [data, onResetZoom, onZoomRange]);
   useLayoutEffect(() => {
     xRangeRef.current = xRange ?? null;
-    // 区间变了而数据没变（setData 不会被调）时，手动让横轴重新取一次区间。
+    // 区间变了（含框选缩放 / 返回完整视图）而数据没变时，直接 setScale 1 帧更新，不重建图表。
     if (xRange) chartRef.current?.setScale("x", { min: xRange[0], max: xRange[1] });
   }, [xRange]);
   const baseOptions = useMemo(
@@ -384,6 +404,7 @@ const ChartCard = memo(function ChartCard({
         axisSize,
         xRangeRef: hasFixedXRange ? xRangeRef : undefined,
         fillAllSeries,
+        zoomable,
       }),
     [
       axisKind,
@@ -396,6 +417,7 @@ const ChartCard = memo(function ChartCard({
       resolvedAppearance,
       spanGaps,
       title,
+      zoomable,
     ],
   );
 
@@ -416,16 +438,27 @@ const ChartCard = memo(function ChartCard({
           color: colors[keyIndex] ?? colors[0],
         })),
     });
+    const zoom = zoomable
+      ? buildChartZoomHooks({
+          onZoom: (range) => onZoomRef.current?.(range),
+          onReset: () => onResetRef.current?.(),
+        })
+      : null;
     return {
       ...baseOptions,
       hooks: {
         ...baseOptions.hooks,
-        init: [...(baseOptions.hooks?.init ?? []), tooltip.onInit],
-        destroy: [...(baseOptions.hooks?.destroy ?? []), tooltip.onDestroy],
+        init: [...(baseOptions.hooks?.init ?? []), tooltip.onInit, ...(zoom ? [zoom.onInit] : [])],
+        destroy: [
+          ...(baseOptions.hooks?.destroy ?? []),
+          tooltip.onDestroy,
+          ...(zoom ? [zoom.onDestroy] : []),
+        ],
         setCursor: [tooltip.onSetCursor],
+        ...(zoom ? { setSelect: [zoom.onSetSelect] } : {}),
       },
     };
-  }, [colors, keys, baseOptions, rangeHours, unit]);
+  }, [colors, keys, baseOptions, rangeHours, unit, zoomable]);
 
   const chartOptions = useMemo<uPlot.Options>(
     () => ({ ...enhancedOptions, width: w, height: h }) as uPlot.Options,
@@ -450,7 +483,11 @@ const ChartCard = memo(function ChartCard({
       {/* 最小高度 = 图表高度：换时间段 / 开关丢包叠加时图表会按新 key 整个重建，旧图先卸掉、新图要等
           effect 才画上，中间有一帧这块是空的。不撑住的话整页瞬间矮几百像素，浏览器把滚动位置往上拽，
           看着就是「一点时间段按钮页面就跳回顶上」。 */}
-      <div ref={chartSizeRef} className="instance-uplot-wrap" style={{ minHeight: h }}>
+      <div
+        ref={chartSizeRef}
+        className={zoomable ? "instance-uplot-wrap is-zoomable" : "instance-uplot-wrap"}
+        style={{ minHeight: h }}
+      >
         <UplotReact
           key={`${uuid}-${rangeHours}`}
           options={chartOptions}
@@ -501,6 +538,19 @@ export function LoadChart({
   const [activeMetricId, setActiveMetricId] = useState<
     "cpu" | "memory" | "disk" | "network" | "connections" | "process"
   >("cpu");
+  const zoomScopeKey = `${uuid}:${hours}`;
+  const [zoomState, setZoomState] = useState<{ key: string; range: [number, number] } | null>(null);
+  const zoomRange = !isRealtime && zoomState?.key === zoomScopeKey ? zoomState.range : null;
+  const handleZoomRange = useCallback(
+    (range: [number, number]) => {
+      if (hours === 0) return;
+      setZoomState({ key: `${uuid}:${hours}`, range });
+    },
+    [hours, uuid],
+  );
+  const handleResetZoom = useCallback(() => {
+    setZoomState(null);
+  }, []);
   const { resolvedAppearance } = usePreferences();
   const chartColors = useMemo(() => {
     const p = getChartPalette(resolvedAppearance === "dark");
@@ -665,6 +715,7 @@ export function LoadChart({
       ? ([range[0], lastPointTime] as [number, number])
       : range;
   }, [data, isRealtime, lastPointTime]);
+  const effectiveXRange = zoomRange ?? requestedXRange;
 
   if (isLoading) {
     return (
@@ -866,6 +917,7 @@ export function LoadChart({
       controls={controls}
       aside={
         <div className="instance-chart-headmeta">
+          {zoomRange && <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />}
           <button
             type="button"
             className="instance-toggle-button"
@@ -922,9 +974,12 @@ export function LoadChart({
             unit={activeMetric.unit}
             axisKind={activeMetric.axisKind}
             axisSize={activeMetric.axisSize}
-            xRange={requestedXRange}
+            xRange={effectiveXRange}
             fillAllSeries={activeMetric.fillAllSeries}
             accent={activeMetric.accent}
+            zoomable={!isRealtime}
+            onZoomRange={handleZoomRange}
+            onResetZoom={handleResetZoom}
           />
         </div>
       ) : (
@@ -946,9 +1001,12 @@ export function LoadChart({
               unit={spec.unit}
               axisKind={spec.axisKind}
               axisSize={spec.axisSize}
-              xRange={requestedXRange}
+              xRange={effectiveXRange}
               fillAllSeries={spec.fillAllSeries}
               accent={spec.accent}
+              zoomable={!isRealtime}
+              onZoomRange={handleZoomRange}
+              onResetZoom={handleResetZoom}
             />
           ))}
         </div>

@@ -32,6 +32,7 @@ import {
   historyRowsToPingRecords,
   historyRowsToPingSamples,
   inferIntervalSeconds,
+  normalizeTimestamp,
   toNodeInfo,
 } from "@/services/cfsm/mappers";
 import { seedMeasuredHistory } from "@/services/pingLiveStore";
@@ -60,19 +61,39 @@ function rememberServerBases(baseByServerId: ReadonlyMap<string, string>) {
   for (const [serverId, base] of baseByServerId) serverBaseIndex.set(serverId, base);
 }
 
-/** 把后端时长参数收敛到受支持的档位，避免 400。 */
+/** 把后端时长参数收敛到受支持的档位（等距时如 72h 优先向上取 96h 覆盖完整窗口），避免 400。 */
 export function normalizeHistoryHours(hours: number): number {
   if (!Number.isFinite(hours) || hours <= 0) return 24;
   let closest = HISTORY_HOURS_OPTIONS[0] as number;
   let bestDelta = Number.POSITIVE_INFINITY;
   for (const option of HISTORY_HOURS_OPTIONS) {
     const delta = Math.abs(option - hours);
-    if (delta < bestDelta) {
+    if (delta <= bestDelta) {
       bestDelta = delta;
       closest = option;
     }
   }
   return closest;
+}
+
+function sliceRowsToRequestedWindow(
+  rows: HistoryRow[],
+  requestedHours: number,
+  rangeEndMs: number,
+): { rows: HistoryRow[]; rangeStartMs: number } {
+  const normalizedHours = normalizeHistoryHours(requestedHours);
+  const effectiveHours =
+    Number.isFinite(requestedHours) && requestedHours > 0
+      ? Math.min(requestedHours, normalizedHours)
+      : normalizedHours;
+  const rangeStartMs = rangeEndMs - effectiveHours * 60 * 60 * 1000;
+  if (effectiveHours >= normalizedHours) {
+    return { rows, rangeStartMs };
+  }
+  return {
+    rows: rows.filter((row) => normalizeTimestamp(row.timestamp) >= rangeStartMs),
+    rangeStartMs,
+  };
 }
 
 /* ------------------------------------------------------------------ *
@@ -571,17 +592,18 @@ async function fetchHistoryRows(
 
 export async function getLoadRecords(
   uuid: string,
-  hours = 0.167,
+  hours = 24,
   options?: RequestOptions,
 ): Promise<LoadRecordsResponse> {
-  const rows = await fetchHistoryRows(uuid, hours, options);
+  const rawRows = await fetchHistoryRows(uuid, hours, options);
+  const rangeEndMs = Date.now();
+  const { rows, rangeStartMs } = sliceRowsToRequestedWindow(rawRows, hours, rangeEndMs);
   const records = rows.map((row) => historyRowToLoadRecord(row, uuid));
   const times = records.map((record) => record.time);
-  const rangeEndMs = Date.now();
   return {
     count: records.length,
     records,
-    rangeStartMs: rangeEndMs - normalizeHistoryHours(hours) * 60 * 60 * 1000,
+    rangeStartMs,
     rangeEndMs,
     intervalSeconds: inferIntervalSeconds(times),
   };
@@ -593,12 +615,13 @@ export async function getLoadRecords(
  */
 export async function getPingRecords(
   uuid: string,
-  hours = 0.167,
+  hours = 24,
   options?: RequestOptions,
 ): Promise<PingRecordsResponse> {
-  const rows = await fetchHistoryRows(uuid, hours, options);
-  const records = historyRowsToPingRecords(rows, uuid);
+  const rawRows = await fetchHistoryRows(uuid, hours, options);
   const rangeEndMs = Date.now();
+  const { rows, rangeStartMs } = sliceRowsToRequestedWindow(rawRows, hours, rangeEndMs);
+  const records = historyRowsToPingRecords(rows, uuid);
   const observed = new Set(records.map((record) => record.task_id));
   const tasks = carrierPingTasks().filter((task) => observed.has(task.id));
 
@@ -608,7 +631,7 @@ export async function getPingRecords(
     tasks: tasks.length > 0 ? tasks : carrierPingTasks(),
     intervalSeconds: inferIntervalSeconds(rows.map((row) => row.timestamp)),
     rowTimes: rows.map((row) => row.timestamp).filter((time) => time > 0),
-    rangeStartMs: rangeEndMs - normalizeHistoryHours(hours) * 60 * 60 * 1000,
+    rangeStartMs,
     rangeEndMs,
     stats: buildPingStats(records, uuid),
   };

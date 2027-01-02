@@ -116,17 +116,13 @@ interface TimeRangeOption {
   value: number;
 }
 
-// load 和 ping 共用同一套历史区间预设；唯一区别是是否在前面加 "实时" 选项，这由
-// buildHistoryRangeOptions 的 includeRealtime 标志处理，而非改预设列表本身。
-// 取值落在 CF-Server-Monitor `/api/history/all` 允许的标准档位（最长 7 天）。后端还支持 10 分钟、
-// 30 分钟，但分得太细不好选，不放出来；负载要看最近几分钟用「实时」档。
+// load 和 ping 共用同一套历史区间预设；负载另在前面加「实时」选项。
+// 移除了 1/6/12 小时短档，改为默认 1 天并在图表上直接框选任意短区间放大查看；
+// 3 天（72h）由前端向后端查 96h 后精准裁剪最近 72h 呈现。
 const TIME_RANGE_OPTIONS: TimeRangeOption[] = [
-  { label: "1 小时", value: 1 },
-  { label: "6 小时", value: 6 },
-  { label: "12 小时", value: 12 },
   { label: "1 天", value: 24 },
   { label: "2 天", value: 48 },
-  { label: "4 天", value: 96 },
+  { label: "3 天", value: 72 },
   { label: "7 天", value: 168 },
 ];
 
@@ -220,15 +216,80 @@ function getDateParts(timestampSeconds: number) {
   };
 }
 
-function formatAxisTime(timestampSeconds: number, rangeHours: number) {
+function formatAxisTime(timestampSeconds: number, visibleSpanHours: number) {
   const parts = getDateParts(timestampSeconds);
-  if (rangeHours >= 72) return `${parts.month}/${parts.day}`;
+  if (visibleSpanHours >= 60) return `${parts.month}/${parts.day}`;
   return `${parts.hour}:${parts.minute}`;
 }
 
 export function createTimeAxisFormatter(rangeHours: number) {
-  return (_self: uPlot, splits: number[]): string[] =>
-    splits.map((value) => formatAxisTime(value, rangeHours));
+  return (self: uPlot, splits: number[]): string[] => {
+    const min = self.scales.x.min;
+    const max = self.scales.x.max;
+    // 放大到较短区间时，即使当前档位是 3 天 / 7 天，横轴也自动切回 HH:mm 精准刻度。
+    const visibleSpanHours =
+      typeof min === "number" && typeof max === "number" && max > min
+        ? (max - min) / 3600
+        : rangeHours;
+    return splits.map((value) => formatAxisTime(value, visibleSpanHours));
+  };
+}
+
+/** 格式化框选放大后的时间段胶囊标签（同日显示 HH:mm–HH:mm，跨日补月/日）。 */
+export function formatZoomRangeLabel(range: readonly [number, number]): string {
+  const start = getDateParts(range[0]);
+  const end = getDateParts(range[1]);
+  const sameDay =
+    start.year === end.year && start.month === end.month && start.day === end.day;
+  if (sameDay) {
+    return `${start.hour}:${start.minute} – ${end.hour}:${end.minute}`;
+  }
+  return `${start.month}/${start.day} ${start.hour}:${start.minute} – ${end.month}/${end.day} ${end.hour}:${end.minute}`;
+}
+
+/**
+ * 曲线框选放大 + 双击还原钩子。
+ * 配合 `cursor: { drag: { x: true, y: false, setScale: false, dist: 10 } }` 使用：
+ * 缩放状态统一交由外层 React state 管理，既能让负载 6 张小图同步联动放大，也能防止
+ * 实时样本追加把用户放大好的视角重置回全量。
+ */
+export function buildChartZoomHooks({
+  onZoom,
+  onReset,
+  minSelectPx = 8,
+  minSpanSeconds = 30,
+}: {
+  onZoom: (range: [number, number]) => void;
+  onReset: () => void;
+  minSelectPx?: number;
+  minSpanSeconds?: number;
+}): {
+  onInit: (u: uPlot) => void;
+  onDestroy: (u: uPlot) => void;
+  onSetSelect: (u: uPlot) => void;
+} {
+  let unbindDblClick: (() => void) | null = null;
+  return {
+    onInit: (u) => {
+      const handler = () => onReset();
+      u.over.addEventListener("dblclick", handler);
+      unbindDblClick = () => u.over.removeEventListener("dblclick", handler);
+    },
+    onDestroy: () => {
+      unbindDblClick?.();
+      unbindDblClick = null;
+    },
+    onSetSelect: (u) => {
+      const { left, width } = u.select;
+      if (width < minSelectPx) return;
+      const min = u.posToVal(left, "x");
+      const max = u.posToVal(left + width, "x");
+      u.setSelect({ left: 0, width: 0, top: 0, height: 0 }, false);
+      if (Number.isFinite(min) && Number.isFinite(max) && max - min >= minSpanSeconds) {
+        onZoom([min, max]);
+      }
+    },
+  };
 }
 
 function formatTooltipTime(timestampSeconds: number, rangeHours = 0): string {

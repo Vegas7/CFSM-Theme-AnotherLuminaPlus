@@ -402,6 +402,7 @@ export const EN: Record<string, string> = {
   "12 小时": "12 h",
   "1 天": "1 d",
   "2 天": "2 d",
+  "3 天": "3 d",
   "4 天": "4 d",
   "7 天": "7 d",
   "{n} 天": "{n} d",
@@ -462,6 +463,8 @@ export const EN: Record<string, string> = {
   "完整规格": "Full specs",
   "收起规格": "Hide specs",
   "切换负载指标": "Select load metric",
+  "返回完整视图": "Reset zoom",
+  "点击返回完整视图（或双击图表）": "Click to reset zoom (or double-click chart)",
 
   // —— 资产统计 ——
   "剩余价值": "Remaining value",

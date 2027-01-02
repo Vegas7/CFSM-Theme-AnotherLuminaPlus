@@ -1,4 +1,6 @@
-import type { ChartTooltipState } from "./chartShared";
+import { RotateCcw } from "lucide-react";
+import { formatZoomRangeLabel, type ChartTooltipState } from "./chartShared";
+import { t } from "@/i18n";
 
 export function ChartTooltip({ tooltip }: { tooltip: ChartTooltipState }) {
   if (!tooltip.show) return null;
@@ -21,6 +23,30 @@ export function ChartTooltip({ tooltip }: { tooltip: ChartTooltipState }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** 样式 Z1：图表框选放大后在标题栏右侧呈现柔和蓝底胶囊，单击一键返回完整视图。 */
+export function ZoomResetButton({
+  range,
+  onReset,
+}: {
+  range: readonly [number, number];
+  onReset: () => void;
+}) {
+  const label = formatZoomRangeLabel(range);
+  return (
+    <button
+      type="button"
+      className="instance-zoom-reset"
+      onClick={onReset}
+      title={t("点击返回完整视图（或双击图表）")}
+    >
+      <RotateCcw size={12} aria-hidden />
+      <span className="instance-zoom-reset-range tabular">{label}</span>
+      <span className="instance-zoom-reset-sep" aria-hidden>·</span>
+      <span>{t("返回完整视图")}</span>
+    </button>
   );
 }
 

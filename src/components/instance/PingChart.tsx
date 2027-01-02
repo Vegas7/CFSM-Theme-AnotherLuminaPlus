@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import UplotReact from "uplot-react";
 import uPlot from "uplot";
 import { Eye, RefreshCw } from "lucide-react";
@@ -8,6 +8,7 @@ import { carrierTaskName } from "@/services/cfsm/mappers";
 import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
+  buildChartZoomHooks,
   colorForSeries,
   createTimeAxisFormatter,
   createVerticalGradientFill,
@@ -21,7 +22,7 @@ import {
 export { withColorAlpha };
 
 const SPLINE_PATHS = uPlot.paths.spline?.();
-import { ChartTooltip, SwitchToggle } from "./ChartParts";
+import { ChartTooltip, SwitchToggle, ZoomResetButton } from "./ChartParts";
 import {
   cutPeakValues,
   detectTypicalIntervalSeconds,
@@ -168,6 +169,21 @@ export function PingChart({
   const [selectedTasks, setSelectedTasks] = useState<ReadonlySet<number>>(EMPTY_TASK_IDS);
   const [cutPeak, setCutPeak] = useState(false);
   const [showLossArea, setShowLossArea] = useState(true);
+  const zoomScopeKey = `${uuid}:${hours}`;
+  const [zoomState, setZoomState] = useState<{ key: string; range: [number, number] } | null>(null);
+  const zoomRange = zoomState?.key === zoomScopeKey ? zoomState.range : null;
+  const handleZoomRange = useCallback(
+    (range: [number, number]) => {
+      setZoomState({ key: `${uuid}:${hours}`, range });
+    },
+    [hours, uuid],
+  );
+  const handleResetZoom = useCallback(() => {
+    setZoomState(null);
+  }, []);
+  const onZoomRef = useRef(handleZoomRange);
+  const onResetRef = useRef(handleResetZoom);
+  const chartInstanceRef = useRef<uPlot | null>(null);
   const chartRef = useRef<uPlot.AlignedData>([[]]);
   // tooltip 的 buildRows 只拿得到点位下标，丢包值走 ref 与图表数据同步。
   const lossRef = useRef<Array<Array<number | null>>>([]);
@@ -358,15 +374,22 @@ export function PingChart({
   }, [chartBundle, plotData]);
 
   const requestedXRange = useMemo(() => historyChartRangeSeconds(data), [data]);
-  // 纵轴恒定从 0 起：截取中间一段会把 210ms 和 240ms 画成天差地别，看不出真实量级。
+  const effectiveXRange = zoomRange ?? requestedXRange;
+  // 纵轴恒定从 0 起：截取中间一段会把 210ms 和 240ms 画成天差地别；框选放大时仅按可见时间窗定标。
   const yRange = useMemo<[number | null, number | null]>(() => {
     if (!chart) return [null, null];
+    const times = chart[0] as number[] | undefined;
     let max = Number.NEGATIVE_INFINITY;
     for (let index = 0; index < tasks.length; index += 1) {
       if (!visibleTaskIds.has(tasks[index].id)) continue;
       const series = chart[index + 1] as Array<number | null | undefined> | undefined;
       if (!series) continue;
-      for (const value of series) {
+      for (let pt = 0; pt < series.length; pt += 1) {
+        if (zoomRange && times) {
+          const ts = times[pt];
+          if (ts < zoomRange[0] || ts > zoomRange[1]) continue;
+        }
+        const value = series[pt];
         if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
           if (value > max) max = value;
         }
@@ -374,20 +397,49 @@ export function PingChart({
     }
     if (max === Number.NEGATIVE_INFINITY || max <= 0) return [0, 100];
     return [0, max + Math.max(5, max * 0.12)];
-  }, [chart, tasks, visibleTaskIds]);
+  }, [chart, tasks, visibleTaskIds, zoomRange]);
 
-  // 右侧丢包轴：最低上限 20% 并留 25% 头部余量，避免偶发低丢包冲满整图盖住延迟主曲线。
+  // 右侧丢包轴：最低上限 20% 并留 25% 头部余量，框选放大时同步聚焦当前时间窗。
   const lossRange = useMemo<[number, number]>(() => {
     let max = 0;
     if (chartBundle) {
+      const times = chartBundle.data[0] as number[] | undefined;
       for (const task of visibleTasks) {
-        for (const value of chartBundle.loss[taskIndexById.get(task.id) ?? -1] ?? []) {
+        const lossSeries = chartBundle.loss[taskIndexById.get(task.id) ?? -1] ?? [];
+        for (let pt = 0; pt < lossSeries.length; pt += 1) {
+          if (zoomRange && times) {
+            const ts = times[pt];
+            if (ts < zoomRange[0] || ts > zoomRange[1]) continue;
+          }
+          const value = lossSeries[pt];
           if (typeof value === "number" && value > max) max = value;
         }
       }
     }
     return resolvePingLossAxisRange(max);
-  }, [chartBundle, taskIndexById, visibleTasks]);
+  }, [chartBundle, taskIndexById, visibleTasks, zoomRange]);
+
+  const xRangeRef = useRef<[number, number] | null>(effectiveXRange);
+  const yRangeRef = useRef<[number | null, number | null]>(yRange);
+  const lossRangeRef = useRef<[number, number]>(lossRange);
+  useLayoutEffect(() => {
+    onZoomRef.current = handleZoomRange;
+    onResetRef.current = handleResetZoom;
+    xRangeRef.current = effectiveXRange;
+    yRangeRef.current = yRange;
+    lossRangeRef.current = lossRange;
+    const u = chartInstanceRef.current;
+    if (!u) return;
+    u.batch(() => {
+      if (effectiveXRange) {
+        u.setScale("x", { min: effectiveXRange[0], max: effectiveXRange[1] });
+      }
+      if (yRange[0] != null && yRange[1] != null) {
+        u.setScale("y", { min: yRange[0], max: yRange[1] });
+      }
+      u.setScale("loss", { min: lossRange[0], max: lossRange[1] });
+    });
+  }, [effectiveXRange, handleResetZoom, handleZoomRange, lossRange, yRange]);
 
   const baseOptions = useMemo<Omit<uPlot.Options, "width" | "height"> | null>(() => {
     if (!chart) return null;
@@ -421,16 +473,22 @@ export function PingChart({
             color,
           })),
     });
+    const zoomHooks = buildChartZoomHooks({
+      onZoom: (range) => onZoomRef.current(range),
+      onReset: () => onResetRef.current(),
+    });
     return {
       padding: [10, CHART_PADDING_RIGHT, 12, CHART_PADDING_LEFT],
-      cursor: { drag: { x: true, y: false }, points: { size: 7 } },
+      cursor: { drag: { x: true, y: false, setScale: false, dist: 10 }, points: { size: 7 } },
       legend: { show: false },
       scales: {
-        x: requestedXRange
-          ? { time: true, auto: false, range: () => requestedXRange }
-          : { time: true },
-        y: { auto: false, range: yRange },
-        loss: { auto: false, range: lossRange },
+        x: {
+          time: true,
+          auto: false,
+          range: (_u, min, max) => xRangeRef.current ?? [min, max],
+        },
+        y: { auto: false, range: () => yRangeRef.current },
+        loss: { auto: false, range: () => lossRangeRef.current },
       },
       axes: [
         {
@@ -504,12 +562,14 @@ export function PingChart({
             u.root.setAttribute("aria-label", t("Ping 延迟历史图表，共 {n} 条线路", { n: tasks.length }));
           },
           tooltipHooks.onInit,
+          zoomHooks.onInit,
         ],
-        destroy: [tooltipHooks.onDestroy],
+        destroy: [tooltipHooks.onDestroy, zoomHooks.onDestroy],
         setCursor: [tooltipHooks.onSetCursor],
+        setSelect: [zoomHooks.onSetSelect],
       },
     };
-  }, [chart, hiddenTasks, hours, isDark, lossRange, requestedXRange, showLossArea, taskColors, taskIndexById, taskLabels, tasks, visibleTasks, yRange]);
+  }, [chart, hiddenTasks, hours, isDark, showLossArea, taskColors, taskIndexById, taskLabels, tasks, visibleTasks]);
 
   const options = useMemo<uPlot.Options | null>(
     () => (baseOptions ? { ...baseOptions, width: w, height: h } : null),
@@ -636,6 +696,7 @@ export function PingChart({
       aside={
         // 顶行与负载图镜像统一（标题 + 时间段 + 刷新），线路筛选与显示开关下沉到下方工具行。
         <div className="instance-chart-headmeta">
+          {zoomRange && <ZoomResetButton range={zoomRange} onReset={handleResetZoom} />}
           <button
             type="button"
             className="instance-toggle-button"
@@ -740,13 +801,19 @@ export function PingChart({
       {/* 最小高度 = 图表高度：换时间段 / 开关丢包叠加时图表会按新 key 整个重建，旧图先卸掉、新图要等
           effect 才画上，中间有一帧这块是空的。不撑住的话整页瞬间矮几百像素，浏览器把滚动位置往上拽，
           看着就是「一点时间段按钮页面就跳回顶上」。 */}
-      <div ref={chartSizeRef} className="instance-uplot-wrap is-large" style={{ minHeight: h }}>
+      <div ref={chartSizeRef} className="instance-uplot-wrap is-large is-zoomable" style={{ minHeight: h }}>
         {plotData && options && visibleTasks.length > 0 ? (
           <>
             <UplotReact
               key={`${uuid}-${hours}-${cutPeak ? "smooth" : "raw"}-${showLossArea ? "loss" : "noloss"}`}
               options={options}
               data={plotData}
+              onCreate={(u) => {
+                chartInstanceRef.current = u;
+              }}
+              onDelete={() => {
+                chartInstanceRef.current = null;
+              }}
             />
             <ChartTooltip tooltip={tooltip} />
           </>
