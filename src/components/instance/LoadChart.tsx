@@ -11,6 +11,7 @@ import {
 import UplotReact from "uplot-react";
 import uPlot from "uplot";
 import { ArrowDown, ArrowUp, Cpu, Gauge, HardDrive, MemoryStick, Network, RefreshCw, Workflow } from "lucide-react";
+import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useLoadRecords } from "@/hooks/useRecords";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { DEFAULT_INSTANCE_LOAD_QUERY_HOURS } from "@/services/instancePageLoader";
@@ -495,6 +496,10 @@ export function LoadChart({
   // 发生的事（比如跑一次测速）在图上根本不会出现（站长 2026-09-21 反馈，内置主题是接着画的）。
   const node = useNodeMetrics(uuid, active);
   const meta = useNodeMeta(uuid);
+  const isMobile = useIsMobileViewport();
+  const [activeMetricId, setActiveMetricId] = useState<
+    "cpu" | "memory" | "disk" | "network" | "connections" | "process"
+  >("cpu");
   const { resolvedAppearance } = usePreferences();
   const chartColors = useMemo(() => {
     const p = getChartPalette(resolvedAppearance === "dark");
@@ -695,6 +700,165 @@ export function LoadChart({
     );
   }
 
+  const cpuPct = node ? node.cpuPct : (points[points.length - 1]?.cpu ?? 0);
+  const ramPct =
+    node && node.ramTotal > 0
+      ? (node.ramUsed / node.ramTotal) * 100
+      : latestHistoryRecord && latestHistoryTotals && latestHistoryTotals.ramTotal > 0
+        ? (latestHistoryRecord.ram / latestHistoryTotals.ramTotal) * 100
+        : null;
+  const diskPct =
+    node && node.diskTotal > 0
+      ? (node.diskUsed / node.diskTotal) * 100
+      : latestHistoryRecord && latestHistoryTotals && latestHistoryTotals.diskTotal > 0
+        ? (latestHistoryRecord.disk / latestHistoryTotals.diskTotal) * 100
+        : null;
+  const netDownNow = node ? node.netDown : (latestHistoryRecord?.net_in ?? null);
+  const netUpNow = node ? node.netUp : (latestHistoryRecord?.net_out ?? null);
+  const tcpNow = node ? node.connectionsTcp : (latestHistoryRecord ? Math.round(latestHistoryRecord.connections ?? 0) : null);
+  const udpNow = node ? node.connectionsUdp : (latestHistoryRecord ? Math.round(latestHistoryRecord.connections_udp ?? 0) : null);
+  const procNow = node ? node.process : (latestHistoryRecord ? Math.round(latestHistoryRecord.process ?? 0) : null);
+
+  const metricSpecs = [
+    {
+      id: "cpu" as const,
+      icon: <Cpu size={13} />,
+      title: "CPU",
+      tileValue: `${cpuPct.toFixed(cpuPct >= 10 ? 1 : 2)}%`,
+      value: `${cpuPct.toFixed(2)}%`,
+      note: t("使用率") as ReactNode,
+      keys: CPU_KEYS,
+      colors: chartColors.cpu,
+      unit: "%",
+      axisKind: "percent" as const,
+      axisSize: undefined as number | undefined,
+      fillAllSeries: undefined as boolean | undefined,
+      accent: chartColors.cpu[0],
+    },
+    {
+      id: "memory" as const,
+      icon: <MemoryStick size={13} />,
+      title: t("内存"),
+      tileValue: ramPct != null ? `${ramPct.toFixed(0)}%` : "—",
+      value: node
+        ? `${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`
+        : latestHistoryRecord && latestHistoryTotals
+          ? `${formatBytes(latestHistoryRecord.ram)} / ${formatBytes(latestHistoryTotals.ramTotal)}`
+          : "—",
+      note: (node
+        ? node.swapTotal
+          ? `Swap ${formatBytes(node.swapUsed)} / ${formatBytes(node.swapTotal)}`
+          : t("Swap 无")
+        : latestHistoryRecord && latestHistoryTotals && latestHistoryTotals.swapTotal > 0
+          ? `Swap ${formatBytes(latestHistoryRecord.swap)} / ${formatBytes(latestHistoryTotals.swapTotal)}`
+          : t("Swap 无")) as ReactNode,
+      keys: MEMORY_KEYS,
+      colors: chartColors.memory,
+      unit: "%",
+      axisKind: "percent" as const,
+      axisSize: undefined as number | undefined,
+      fillAllSeries: undefined as boolean | undefined,
+      accent: chartColors.memory[0],
+    },
+    // 磁盘卡片画 IO 速率，已用空间挪到副标题；探针没上报 IO 时整卡退回原来的空间占用图。
+    hasDiskIo
+      ? {
+          id: "disk" as const,
+          icon: <HardDrive size={13} />,
+          title: t("磁盘 IO"),
+          tileValue: latestDiskIo ? formatByteRateLabel(latestDiskIo.read + latestDiskIo.write) : "—",
+          value: latestDiskIo
+            ? t("读 {read} · 写 {write}", {
+                read: formatByteRateLabel(latestDiskIo.read),
+                write: formatByteRateLabel(latestDiskIo.write),
+              })
+            : "—",
+          note: (diskUsageLabel === "—" ? t("已用空间 —") : t("已用 {value}", { value: diskUsageLabel })) as ReactNode,
+          keys: DISK_IO_KEYS,
+          colors: chartColors.diskIo,
+          unit: "",
+          axisKind: "byteRate" as const,
+          axisSize: 72,
+          fillAllSeries: true,
+          accent: chartColors.diskAccent,
+        }
+      : {
+          id: "disk" as const,
+          icon: <HardDrive size={13} />,
+          title: t("磁盘"),
+          tileValue: diskPct != null ? `${diskPct.toFixed(0)}%` : "—",
+          value: diskUsageLabel,
+          note: t("已用空间") as ReactNode,
+          keys: DISK_KEYS,
+          colors: chartColors.disk,
+          unit: "%",
+          axisKind: "percent" as const,
+          axisSize: undefined as number | undefined,
+          fillAllSeries: undefined as boolean | undefined,
+          accent: chartColors.disk[0],
+        },
+    {
+      id: "network" as const,
+      icon: <Network size={13} />,
+      title: t("网络"),
+      tileValue: netDownNow != null && netUpNow != null ? formatTrafficRateLabel(netDownNow + netUpNow) : "—",
+      value:
+        netDownNow != null && netUpNow != null
+          ? `${formatTrafficRateLabel(netDownNow)} / ${formatTrafficRateLabel(netUpNow)}`
+          : "—",
+      // 本计费周期的上下行（按重置日清零），和信息面板、首页卡片同一口径。
+      note: (
+        <span className="instance-overview-multi" title={t("本期流量（按重置日清零）")}>
+          <span className="inline-flex items-center gap-1"><ArrowDown size={11} />{node ? formatBytes(node.trafficDownMonthly) : "—"}</span>
+          <span className="inline-flex items-center gap-1"><ArrowUp size={11} />{node ? formatBytes(node.trafficUpMonthly) : "—"}</span>
+        </span>
+      ),
+      keys: NETWORK_KEYS,
+      colors: chartColors.network,
+      unit: "",
+      axisKind: "network" as const,
+      axisSize: 78,
+      fillAllSeries: undefined as boolean | undefined,
+      accent: chartColors.network[0],
+    },
+    {
+      id: "connections" as const,
+      icon: <Workflow size={13} />,
+      title: t("连接数"),
+      tileValue: tcpNow != null && udpNow != null ? String(tcpNow + udpNow) : "—",
+      value: tcpNow != null && udpNow != null ? `TCP ${tcpNow} / UDP ${udpNow}` : "—",
+      note: t("连接") as ReactNode,
+      keys: CONNECTION_KEYS,
+      colors: chartColors.connections,
+      unit: "",
+      axisKind: "count" as const,
+      axisSize: undefined as number | undefined,
+      fillAllSeries: undefined as boolean | undefined,
+      accent: chartColors.connections[0],
+    },
+    {
+      id: "process" as const,
+      icon: <Gauge size={13} />,
+      title: t("进程"),
+      tileValue: procNow != null ? String(procNow) : "—",
+      value: procNow != null ? String(procNow) : "—",
+      note: (node
+        ? t("负载 {value}", { value: `${node.load1.toFixed(2)} | ${node.load5.toFixed(2)} | ${node.load15.toFixed(2)}` })
+        : latestHistoryRecord
+          ? t("负载 {value}", { value: (latestHistoryRecord.load ?? 0).toFixed(2) })
+          : "—") as ReactNode,
+      keys: PROCESS_KEYS,
+      colors: chartColors.process,
+      unit: "",
+      axisKind: "count" as const,
+      axisSize: undefined as number | undefined,
+      fillAllSeries: undefined as boolean | undefined,
+      accent: chartColors.process[0],
+    },
+  ];
+
+  const activeMetric = metricSpecs.find((spec) => spec.id === activeMetricId) ?? metricSpecs[0];
+
   return (
     <InstancePanel
       title={t("负载图表")}
@@ -716,181 +880,78 @@ export function LoadChart({
       // 换档后新数据回来之前显示的是上一档的图（见 keepPreviousRangeData），压暗一点表示正在换。
       className={isPlaceholderData ? "instance-chart-panel is-switching" : "instance-chart-panel"}
     >
-      <div className="instance-chart-grid">
-        <ChartCard
-          icon={<Cpu size={13} />}
-          title="CPU"
-          uuid={uuid}
-          compact={compact}
-          value={
-            node
-              ? `${node.cpuPct.toFixed(2)}%`
-              : `${(points[points.length - 1]?.cpu ?? 0).toFixed(2)}%`
-          }
-          note={t("使用率")}
-          points={points}
-          keys={CPU_KEYS}
-          colors={chartColors.cpu}
-          resolvedAppearance={resolvedAppearance}
-          rangeHours={hours}
-          unit="%"
-          axisKind="percent"
-          xRange={requestedXRange}
-        />
-        <ChartCard
-          icon={<MemoryStick size={13} />}
-          title={t("内存")}
-          uuid={uuid}
-          compact={compact}
-          value={
-            node
-              ? `${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`
-              : latestHistoryRecord && latestHistoryTotals
-                ? `${formatBytes(latestHistoryRecord.ram)} / ${formatBytes(latestHistoryTotals.ramTotal)}`
-                : "—"
-          }
-          note={
-            node
-              ? node.swapTotal
-                ? `Swap ${formatBytes(node.swapUsed)} / ${formatBytes(node.swapTotal)}`
-                : t("Swap 无")
-              : latestHistoryRecord && latestHistoryTotals && latestHistoryTotals.swapTotal > 0
-                ? `Swap ${formatBytes(latestHistoryRecord.swap)} / ${formatBytes(latestHistoryTotals.swapTotal)}`
-                : t("Swap 无")
-          }
-          points={points}
-          keys={MEMORY_KEYS}
-          colors={chartColors.memory}
-          resolvedAppearance={resolvedAppearance}
-          rangeHours={hours}
-          unit="%"
-          axisKind="percent"
-          xRange={requestedXRange}
-        />
-        {/* 磁盘卡片画 IO 速率，已用空间挪到副标题；探针没上报 IO 时整卡退回原来的空间占用图，
-            否则会是一张空图。 */}
-        {hasDiskIo ? (
+      {isMobile ? (
+        <div className="instance-load-mobile">
+          <div className="instance-load-mobile-selector" role="tablist" aria-label={t("切换负载指标")}>
+            {metricSpecs.map((spec) => {
+              const selected = spec.id === activeMetric.id;
+              return (
+                <button
+                  key={spec.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className="instance-load-mobile-tile"
+                  data-active={selected ? "true" : "false"}
+                  style={{ "--tile-accent": spec.accent } as CSSProperties}
+                  onClick={() => setActiveMetricId(spec.id)}
+                >
+                  <span className="instance-load-mobile-tile-head">
+                    <span className="instance-load-mobile-tile-dot" aria-hidden />
+                    <span className="instance-load-mobile-tile-label">{spec.title}</span>
+                  </span>
+                  <span className="instance-load-mobile-tile-value tabular">{spec.tileValue}</span>
+                </button>
+              );
+            })}
+          </div>
           <ChartCard
-            icon={<HardDrive size={13} />}
-            title={t("磁盘 IO")}
-            uuid={uuid}
+            key={`${activeMetric.id}-${activeMetric.keys.join("-")}`}
+            icon={activeMetric.icon}
+            title={activeMetric.title}
+            uuid={`${uuid}-${activeMetric.id}`}
             compact={compact}
-            value={
-              latestDiskIo
-                ? t("读 {read} · 写 {write}", {
-                    read: formatByteRateLabel(latestDiskIo.read),
-                    write: formatByteRateLabel(latestDiskIo.write),
-                  })
-                : "—"
-            }
-            note={diskUsageLabel === "—" ? t("已用空间 —") : t("已用 {value}", { value: diskUsageLabel })}
+            value={activeMetric.value}
+            note={activeMetric.note}
             points={points}
-            keys={DISK_IO_KEYS}
-            colors={chartColors.diskIo}
+            keys={activeMetric.keys}
+            colors={activeMetric.colors}
             resolvedAppearance={resolvedAppearance}
             rangeHours={hours}
-            axisKind="byteRate"
-            axisSize={72}
+            unit={activeMetric.unit}
+            axisKind={activeMetric.axisKind}
+            axisSize={activeMetric.axisSize}
             xRange={requestedXRange}
-            fillAllSeries
-            accent={chartColors.diskAccent}
+            fillAllSeries={activeMetric.fillAllSeries}
+            accent={activeMetric.accent}
           />
-        ) : (
-          <ChartCard
-            icon={<HardDrive size={13} />}
-            title={t("磁盘")}
-            uuid={uuid}
-            compact={compact}
-            value={diskUsageLabel}
-            note={t("已用空间")}
-            points={points}
-            keys={DISK_KEYS}
-            colors={chartColors.disk}
-            resolvedAppearance={resolvedAppearance}
-            rangeHours={hours}
-            unit="%"
-            axisKind="percent"
-            xRange={requestedXRange}
-          />
-        )}
-        <ChartCard
-          icon={<Network size={13} />}
-          title={t("网络")}
-          uuid={uuid}
-          compact={compact}
-          value={
-            node
-              ? `${formatTrafficRateLabel(node.netDown)} / ${formatTrafficRateLabel(node.netUp)}`
-              : latestHistoryRecord
-                ? `${formatTrafficRateLabel(latestHistoryRecord.net_in ?? 0)} / ${formatTrafficRateLabel(latestHistoryRecord.net_out ?? 0)}`
-                : "—"
-          }
-          // 本计费周期的上下行（按重置日清零），和信息面板、首页卡片同一口径。历史行里没有这个值
-          // （net_total_* 后端不存、恒为 0），没有实时数据时就留「—」，不拿 0 充数。
-          note={
-            <span className="instance-overview-multi" title={t("本期流量（按重置日清零）")}>
-              <span className="inline-flex items-center gap-1"><ArrowDown size={11} />{node ? formatBytes(node.trafficDownMonthly) : "—"}</span>
-              <span className="inline-flex items-center gap-1"><ArrowUp size={11} />{node ? formatBytes(node.trafficUpMonthly) : "—"}</span>
-            </span>
-          }
-          points={points}
-          keys={NETWORK_KEYS}
-          colors={chartColors.network}
-          resolvedAppearance={resolvedAppearance}
-          rangeHours={hours}
-          axisKind="network"
-          axisSize={78}
-          xRange={requestedXRange}
-        />
-        <ChartCard
-          icon={<Workflow size={13} />}
-          title={t("连接数")}
-          uuid={uuid}
-          compact={compact}
-          value={
-            node
-              ? `TCP ${node.connectionsTcp} / UDP ${node.connectionsUdp}`
-              : latestHistoryRecord
-                ? `TCP ${Math.round(latestHistoryRecord.connections ?? 0)} / UDP ${Math.round(latestHistoryRecord.connections_udp ?? 0)}`
-                : "—"
-          }
-          note={t("连接")}
-          points={points}
-          keys={CONNECTION_KEYS}
-          colors={chartColors.connections}
-          resolvedAppearance={resolvedAppearance}
-          rangeHours={hours}
-          axisKind="count"
-          xRange={requestedXRange}
-        />
-        <ChartCard
-          icon={<Gauge size={13} />}
-          title={t("进程")}
-          uuid={uuid}
-          compact={compact}
-          value={
-            node
-              ? node.process.toString()
-              : latestHistoryRecord
-                ? Math.round(latestHistoryRecord.process ?? 0).toString()
-                : "—"
-          }
-          note={
-            node
-              ? t("负载 {value}", { value: `${node.load1.toFixed(2)} | ${node.load5.toFixed(2)} | ${node.load15.toFixed(2)}` })
-              : latestHistoryRecord
-                ? t("负载 {value}", { value: (latestHistoryRecord.load ?? 0).toFixed(2) })
-                : "—"
-          }
-          points={points}
-          keys={PROCESS_KEYS}
-          colors={chartColors.process}
-          resolvedAppearance={resolvedAppearance}
-          rangeHours={hours}
-          axisKind="count"
-          xRange={requestedXRange}
-        />
-      </div>
+        </div>
+      ) : (
+        <div className="instance-chart-grid">
+          {metricSpecs.map((spec) => (
+            <ChartCard
+              key={spec.id}
+              icon={spec.icon}
+              title={spec.title}
+              uuid={uuid}
+              compact={compact}
+              value={spec.value}
+              note={spec.note}
+              points={points}
+              keys={spec.keys}
+              colors={spec.colors}
+              resolvedAppearance={resolvedAppearance}
+              rangeHours={hours}
+              unit={spec.unit}
+              axisKind={spec.axisKind}
+              axisSize={spec.axisSize}
+              xRange={requestedXRange}
+              fillAllSeries={spec.fillAllSeries}
+              accent={spec.accent}
+            />
+          ))}
+        </div>
+      )}
     </InstancePanel>
   );
 }

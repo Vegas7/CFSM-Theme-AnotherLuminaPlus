@@ -459,6 +459,9 @@ export const EN: Record<string, string> = {
   "正在加载实例": "Loading instance",
   "负载图表时间段": "Load chart range",
   "Ping 图表时间段": "Ping chart range",
+  "完整规格": "Full specs",
+  "收起规格": "Hide specs",
+  "切换负载指标": "Select load metric",
 
   // —— 资产统计 ——
   "剩余价值": "Remaining value",

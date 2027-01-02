@@ -186,7 +186,8 @@ const WIDE_CHART_HEIGHT = 240;
 const WIDE_CHART_DESKTOP_MIN_HEIGHT = 224;
 const WIDE_CHART_DESKTOP_MAX_HEIGHT = 304;
 const WIDE_CHART_TABLET_HEIGHT = 280;
-const WIDE_CHART_MOBILE_HEIGHT = 240;
+const WIDE_CHART_MOBILE_HEIGHT = 196;
+const GRID_CHART_MOBILE_FOCUS_HEIGHT = 144;
 const INSTANCE_SPLIT_MIN_WIDTH = 1180;
 const CHART_WIDTH_STEP = 8;
 
@@ -439,8 +440,8 @@ export function computeChartSize(
   return {
     w: quantize(measuredWidth),
     h:
-      viewportWidth < 768
-        ? 132
+      viewportWidth <= 720
+        ? GRID_CHART_MOBILE_FOCUS_HEIGHT
         : compact && viewportWidth >= INSTANCE_SPLIT_MIN_WIDTH
           ? GRID_CHART_COMPACT_HEIGHT
           : GRID_CHART_HEIGHT,

@@ -26,9 +26,9 @@ export function PageBack({
   }
 
   return (
-    <Link to="/" className="instance-page-back" onClick={markHomeReturnTransition}>
-      <ChevronLeft size={14} />
-      {t("返回")}
+    <Link to="/" className="instance-page-back" aria-label={t("返回")} onClick={markHomeReturnTransition}>
+      <ChevronLeft size={14} aria-hidden />
+      <span>{t("返回")}</span>
     </Link>
   );
 }

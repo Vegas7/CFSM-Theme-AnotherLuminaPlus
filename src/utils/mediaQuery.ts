@@ -15,6 +15,24 @@ export function subscribeMediaQuery(mq: MediaQueryList, handler: () => void): ()
   return () => mq.removeListener(handler);
 }
 
+let mobileViewportMediaQuery: MediaQueryList | null = null;
+
+export function getMobileViewportMediaQuery(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  mobileViewportMediaQuery ??= window.matchMedia(MOBILE_VIEWPORT_QUERY);
+  return mobileViewportMediaQuery;
+}
+
+export function subscribeMobileViewport(listener: () => void): () => void {
+  const mq = getMobileViewportMediaQuery();
+  if (!mq) return () => {};
+  return subscribeMediaQuery(mq, listener);
+}
+
+export function getMobileViewportSnapshot(): boolean {
+  return getMobileViewportMediaQuery()?.matches ?? false;
+}
+
 const FINE_HOVER_QUERY = "(any-hover: hover) and (any-pointer: fine)";
 let fineHoverMediaQuery: MediaQueryList | null = null;
 

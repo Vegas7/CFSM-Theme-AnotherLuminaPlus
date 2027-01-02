@@ -57,7 +57,7 @@ describe("computeChartSize", () => {
 
   it("falls back to stacked heights below the split breakpoint", () => {
     expect(computeChartSize("wide", 1024, 900, 940).h).toBe(280);
-    expect(computeChartSize("wide", 390, 844, 340).h).toBe(240);
-    expect(computeChartSize("grid", 390, 844, 340, true).h).toBe(132);
+    expect(computeChartSize("wide", 390, 844, 340).h).toBe(196);
+    expect(computeChartSize("grid", 390, 844, 340, true).h).toBe(144);
   });
 });
