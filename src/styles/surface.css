@@ -2651,6 +2651,10 @@
   cursor: crosshair;
 }
 
+.instance-uplot-wrap:not(.is-zoomable) .u-select {
+  display: none;
+}
+
 .instance-uplot-wrap .u-select {
   background: color-mix(in srgb, var(--accent-500) 14%, transparent);
   border-left: 1.5px solid color-mix(in srgb, var(--accent-500) 70%, transparent);

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildLoadTimeRangeOptions,
   buildPingTimeRangeOptions,
+  clampZoomSelection,
   computeChartSize,
+  computeMinZoomSpanSeconds,
   formatZoomRangeLabel,
 } from "@/components/instance/chartShared";
 import { normalizeHistoryHours } from "@/services/api";
@@ -69,5 +71,28 @@ describe("computeChartSize", () => {
     expect(computeChartSize("wide", 678, 466, 560).h).toBe(168);
     expect(computeChartSize("wide", 390, 844, 340).h).toBe(196);
     expect(computeChartSize("grid", 390, 844, 340, true).h).toBe(144);
+  });
+});
+
+describe("data-driven chart zoom limits", () => {
+  it("computes minimum zoom span from actual sample density with a 5-minute floor", () => {
+    // 1 天 120 点 ≈ 720s 间隔 -> 6 个点 = 4320s (~1.2h)
+    const day120 = Array.from({ length: 120 }, (_, i) => 1_700_000_000 + i * 720);
+    expect(computeMinZoomSpanSeconds(day120, [day120[0], day120[119]])).toBe(4320);
+
+    // 高密采样 (30s 间隔) 下限不低于 5 分钟 (300s)
+    const dense = Array.from({ length: 120 }, (_, i) => 1_700_000_000 + i * 30);
+    expect(computeMinZoomSpanSeconds(dense, [dense[0], dense[119]])).toBe(300);
+  });
+
+  it("expands overly narrow selections to minSpan around center and stops further zoom at limit", () => {
+    const full: [number, number] = [0, 86_400];
+    const minSpan = 4320;
+    // 拖了一个很窄的 120s 选区 -> 以中点 40000 自动撑开到 4320s
+    expect(clampZoomSelection([39_940, 40_060], full, minSpan)).toEqual([37_840, 42_160]);
+    // 贴着右边界拖选 -> 夹紧在 full[1] 内
+    expect(clampZoomSelection([86_000, 86_200], full, minSpan)).toEqual([86_400 - minSpan, 86_400]);
+    // 已处于最小精度区间时不再继续无限套娃放大
+    expect(clampZoomSelection([39_000, 40_000], full, minSpan, [37_840, 42_160])).toBeNull();
   });
 });

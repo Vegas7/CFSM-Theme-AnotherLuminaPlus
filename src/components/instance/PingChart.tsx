@@ -9,7 +9,9 @@ import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
   buildChartZoomHooks,
+  clampZoomSelection,
   colorForSeries,
+  computeMinZoomSpanSeconds,
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
@@ -172,16 +174,10 @@ export function PingChart({
   const zoomScopeKey = `${uuid}:${hours}`;
   const [zoomState, setZoomState] = useState<{ key: string; range: [number, number] } | null>(null);
   const zoomRange = zoomState?.key === zoomScopeKey ? zoomState.range : null;
-  const handleZoomRange = useCallback(
-    (range: [number, number]) => {
-      setZoomState({ key: `${uuid}:${hours}`, range });
-    },
-    [hours, uuid],
-  );
   const handleResetZoom = useCallback(() => {
     setZoomState(null);
   }, []);
-  const onZoomRef = useRef(handleZoomRange);
+  const onZoomRef = useRef<(range: [number, number]) => void>(() => {});
   const onResetRef = useRef(handleResetZoom);
   const chartInstanceRef = useRef<uPlot | null>(null);
   const chartRef = useRef<uPlot.AlignedData>([[]]);
@@ -374,6 +370,30 @@ export function PingChart({
   }, [chartBundle, plotData]);
 
   const requestedXRange = useMemo(() => historyChartRangeSeconds(data), [data]);
+  const fullDataRange = useMemo<[number, number] | null>(() => {
+    if (requestedXRange) return requestedXRange;
+    const times = chart?.[0] as number[] | undefined;
+    if (times && times.length >= 2) return [times[0], times[times.length - 1]];
+    return null;
+  }, [chart, requestedXRange]);
+  const minZoomSpanSeconds = useMemo(() => {
+    const times = (chart?.[0] as number[] | undefined) ?? [];
+    return computeMinZoomSpanSeconds(times, fullDataRange);
+  }, [chart, fullDataRange]);
+  const canZoomFurther =
+    fullDataRange != null &&
+    fullDataRange[1] - fullDataRange[0] > minZoomSpanSeconds * 1.05 &&
+    (!zoomRange || zoomRange[1] - zoomRange[0] > minZoomSpanSeconds * 1.05);
+  const handleZoomRange = useCallback(
+    (range: [number, number]) => {
+      if (!fullDataRange) return;
+      const clamped = clampZoomSelection(range, fullDataRange, minZoomSpanSeconds, zoomRange);
+      if (clamped) {
+        setZoomState({ key: `${uuid}:${hours}`, range: clamped });
+      }
+    },
+    [fullDataRange, hours, minZoomSpanSeconds, uuid, zoomRange],
+  );
   const effectiveXRange = zoomRange ?? requestedXRange;
   // 纵轴恒定从 0 起：截取中间一段会把 210ms 和 240ms 画成天差地别；框选放大时仅按可见时间窗定标。
   const yRange = useMemo<[number | null, number | null]>(() => {
@@ -801,7 +821,15 @@ export function PingChart({
       {/* 最小高度 = 图表高度：换时间段 / 开关丢包叠加时图表会按新 key 整个重建，旧图先卸掉、新图要等
           effect 才画上，中间有一帧这块是空的。不撑住的话整页瞬间矮几百像素，浏览器把滚动位置往上拽，
           看着就是「一点时间段按钮页面就跳回顶上」。 */}
-      <div ref={chartSizeRef} className="instance-uplot-wrap is-large is-zoomable" style={{ minHeight: h }}>
+      <div
+        ref={chartSizeRef}
+        className={
+          canZoomFurther
+            ? "instance-uplot-wrap is-large is-zoomable"
+            : "instance-uplot-wrap is-large"
+        }
+        style={{ minHeight: h }}
+      >
         {plotData && options && visibleTasks.length > 0 ? (
           <>
             <UplotReact

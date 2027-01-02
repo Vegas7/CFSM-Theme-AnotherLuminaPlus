@@ -20,6 +20,8 @@ import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
   buildChartZoomHooks,
+  clampZoomSelection,
+  computeMinZoomSpanSeconds,
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
@@ -337,6 +339,7 @@ const ChartCard = memo(function ChartCard({
   accent,
   compact = false,
   zoomable = false,
+  canZoomFurther = false,
   onZoomRange,
   onResetZoom,
 }: {
@@ -361,6 +364,7 @@ const ChartCard = memo(function ChartCard({
   /** 双图同屏（方案 A）下启用更紧凑的图表高度，确保 1080p 单屏完整显示。 */
   compact?: boolean;
   zoomable?: boolean;
+  canZoomFurther?: boolean;
   onZoomRange?: (range: [number, number]) => void;
   onResetZoom?: () => void;
 }) {
@@ -485,7 +489,7 @@ const ChartCard = memo(function ChartCard({
           看着就是「一点时间段按钮页面就跳回顶上」。 */}
       <div
         ref={chartSizeRef}
-        className={zoomable ? "instance-uplot-wrap is-zoomable" : "instance-uplot-wrap"}
+        className={zoomable && canZoomFurther ? "instance-uplot-wrap is-zoomable" : "instance-uplot-wrap"}
         style={{ minHeight: h }}
       >
         <UplotReact
@@ -541,13 +545,6 @@ export function LoadChart({
   const zoomScopeKey = `${uuid}:${hours}`;
   const [zoomState, setZoomState] = useState<{ key: string; range: [number, number] } | null>(null);
   const zoomRange = !isRealtime && zoomState?.key === zoomScopeKey ? zoomState.range : null;
-  const handleZoomRange = useCallback(
-    (range: [number, number]) => {
-      if (hours === 0) return;
-      setZoomState({ key: `${uuid}:${hours}`, range });
-    },
-    [hours, uuid],
-  );
   const handleResetZoom = useCallback(() => {
     setZoomState(null);
   }, []);
@@ -715,6 +712,34 @@ export function LoadChart({
       ? ([range[0], lastPointTime] as [number, number])
       : range;
   }, [data, isRealtime, lastPointTime]);
+  const fullDataRange = useMemo<[number, number] | null>(() => {
+    if (requestedXRange) return requestedXRange;
+    if (points.length >= 2) return [points[0].time, points[points.length - 1].time];
+    return null;
+  }, [points, requestedXRange]);
+  const minZoomSpanSeconds = useMemo(
+    () =>
+      computeMinZoomSpanSeconds(
+        points.map((point) => point.time),
+        fullDataRange,
+      ),
+    [fullDataRange, points],
+  );
+  const canZoomFurther =
+    !isRealtime &&
+    fullDataRange != null &&
+    fullDataRange[1] - fullDataRange[0] > minZoomSpanSeconds * 1.05 &&
+    (!zoomRange || zoomRange[1] - zoomRange[0] > minZoomSpanSeconds * 1.05);
+  const handleZoomRange = useCallback(
+    (range: [number, number]) => {
+      if (hours === 0 || !fullDataRange) return;
+      const clamped = clampZoomSelection(range, fullDataRange, minZoomSpanSeconds, zoomRange);
+      if (clamped) {
+        setZoomState({ key: `${uuid}:${hours}`, range: clamped });
+      }
+    },
+    [fullDataRange, hours, minZoomSpanSeconds, uuid, zoomRange],
+  );
   const effectiveXRange = zoomRange ?? requestedXRange;
 
   if (isLoading) {
@@ -978,6 +1003,7 @@ export function LoadChart({
             fillAllSeries={activeMetric.fillAllSeries}
             accent={activeMetric.accent}
             zoomable={!isRealtime}
+            canZoomFurther={canZoomFurther}
             onZoomRange={handleZoomRange}
             onResetZoom={handleResetZoom}
           />
@@ -1005,6 +1031,7 @@ export function LoadChart({
               fillAllSeries={spec.fillAllSeries}
               accent={spec.accent}
               zoomable={!isRealtime}
+              canZoomFurther={canZoomFurther}
               onZoomRange={handleZoomRange}
               onResetZoom={handleResetZoom}
             />

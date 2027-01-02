@@ -247,6 +247,72 @@ export function formatZoomRangeLabel(range: readonly [number, number]): string {
   return `${start.month}/${start.day} ${start.hour}:${start.minute} – ${end.month}/${end.day} ${end.hour}:${end.minute}`;
 }
 
+const MIN_ZOOM_POINTS = 6;
+const MIN_ZOOM_FLOOR_SECONDS = 5 * 60;
+
+/** 根据当前图表实际采样点间距计算合理的最小缩放跨度（至少保留约 6 个真实采样点，不低于 5 分钟）。 */
+export function computeMinZoomSpanSeconds(
+  times: readonly number[],
+  fullRange?: readonly [number, number] | null,
+): number {
+  const deltas: number[] = [];
+  for (let i = 1; i < times.length; i += 1) {
+    const dt = times[i] - times[i - 1];
+    if (Number.isFinite(dt) && dt > 0) deltas.push(dt);
+  }
+  let step = 0;
+  if (deltas.length > 0) {
+    deltas.sort((a, b) => a - b);
+    step = deltas[Math.floor(deltas.length / 2)];
+  } else if (fullRange && fullRange[1] > fullRange[0]) {
+    step = (fullRange[1] - fullRange[0]) / Math.max(1, times.length - 1);
+  }
+  const minSpan = Math.max(MIN_ZOOM_FLOOR_SECONDS, Math.round(step * MIN_ZOOM_POINTS));
+  if (fullRange && fullRange[1] > fullRange[0]) {
+    return Math.min(minSpan, fullRange[1] - fullRange[0]);
+  }
+  return minSpan;
+}
+
+/**
+ * 将拖选区间约束到合理的数据点最小跨度：
+ * - 选区过窄时以选区中点自动撑开到 minSpanSeconds，并夹紧在完整数据范围内；
+ * - 若当前视角已达到最小缩放精度，返回 null 避免继续无意义放大。
+ */
+export function clampZoomSelection(
+  selected: readonly [number, number],
+  fullRange: readonly [number, number],
+  minSpanSeconds: number,
+  currentRange?: readonly [number, number] | null,
+): [number, number] | null {
+  const fullSpan = fullRange[1] - fullRange[0];
+  if (!Number.isFinite(fullSpan) || fullSpan <= 0) return null;
+  const effectiveMin = Math.min(Math.max(1, minSpanSeconds), fullSpan);
+  if (currentRange && currentRange[1] - currentRange[0] <= effectiveMin * 1.05) {
+    return null;
+  }
+
+  let start = Math.min(selected[0], selected[1]);
+  let end = Math.max(selected[0], selected[1]);
+  const span = end - start;
+  const targetSpan = Math.max(span, effectiveMin);
+  if (span < effectiveMin) {
+    const center = (start + end) / 2;
+    start = center - effectiveMin / 2;
+    end = center + effectiveMin / 2;
+  }
+  if (start < fullRange[0]) {
+    start = fullRange[0];
+    end = Math.min(fullRange[1], start + targetSpan);
+  }
+  if (end > fullRange[1]) {
+    end = fullRange[1];
+    start = Math.max(fullRange[0], end - targetSpan);
+  }
+  if (end - start >= fullSpan * 0.98) return null;
+  return [start, end];
+}
+
 /**
  * 曲线框选放大 + 双击还原钩子。
  * 配合 `cursor: { drag: { x: true, y: false, setScale: false, dist: 10 } }` 使用：
@@ -257,12 +323,10 @@ export function buildChartZoomHooks({
   onZoom,
   onReset,
   minSelectPx = 8,
-  minSpanSeconds = 30,
 }: {
   onZoom: (range: [number, number]) => void;
   onReset: () => void;
   minSelectPx?: number;
-  minSpanSeconds?: number;
 }): {
   onInit: (u: uPlot) => void;
   onDestroy: (u: uPlot) => void;
@@ -285,7 +349,7 @@ export function buildChartZoomHooks({
       const min = u.posToVal(left, "x");
       const max = u.posToVal(left + width, "x");
       u.setSelect({ left: 0, width: 0, top: 0, height: 0 }, false);
-      if (Number.isFinite(min) && Number.isFinite(max) && max - min >= minSpanSeconds) {
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min) {
         onZoom([min, max]);
       }
     },
