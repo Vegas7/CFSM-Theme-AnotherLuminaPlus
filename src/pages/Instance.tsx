@@ -16,16 +16,13 @@ import { useNodeMeta, useNodeStoreStatus, useRealtimeFocus } from "@/hooks/useNo
 import { useSideColumn } from "@/hooks/useSideColumn";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { ANONYMOUS_MAX_HISTORY_HOURS } from "@/services/api";
-import {
-  DEFAULT_INSTANCE_LOAD_HOURS,
-  DEFAULT_INSTANCE_PING_HOURS,
-} from "@/services/instancePageLoader";
+import { DEFAULT_INSTANCE_PING_HOURS } from "@/services/instancePageLoader";
 import { markHomeReturnTransition } from "@/utils/routeTransition";
 import { t, useLang } from "@/i18n";
 
-// 默认均展示 1 天（可在图上直接拖选任意短时段放大），负载另保留「实时」档。
+// 负载默认「实时」（10 分钟打底，可在 1/2/3/7 天历史档位框选放大）；Ping 默认「1 天」。
 const DEFAULT_PING_HOURS = DEFAULT_INSTANCE_PING_HOURS;
-const DEFAULT_LOAD_HOURS = DEFAULT_INSTANCE_LOAD_HOURS;
+const DEFAULT_LOAD_HOURS = 0;
 /** `/api/history/all` 的 hours 上限。 */
 const MAX_HISTORY_HOURS = 168;
 

@@ -3,9 +3,8 @@ import { getLoadRecords, getPingRecords } from "@/services/api";
 
 type InstancePageModule = typeof import("@/pages/Instance");
 
-/** 详情页负载实时档打底（10 分钟）以及默认首屏负载/Ping 图（1 天）的查询时长。 */
+/** 详情页默认负载图（实时档打底 10 分钟）与 Ping 图（默认 1 天）的查询时长。 */
 export const DEFAULT_INSTANCE_LOAD_QUERY_HOURS = 0.167;
-export const DEFAULT_INSTANCE_LOAD_HOURS = 24;
 export const DEFAULT_INSTANCE_PING_HOURS = 24;
 
 const PREFETCH_STALE_TIME_MS = 20_000;
@@ -53,8 +52,8 @@ export function prefetchInstanceHistory(
 
   void queryClient
     .prefetchQuery({
-      queryKey: ["records", "load", uuid, DEFAULT_INSTANCE_LOAD_HOURS],
-      queryFn: ({ signal }) => getLoadRecords(uuid, DEFAULT_INSTANCE_LOAD_HOURS, { signal }),
+      queryKey: ["records", "load", uuid, DEFAULT_INSTANCE_LOAD_QUERY_HOURS],
+      queryFn: ({ signal }) => getLoadRecords(uuid, DEFAULT_INSTANCE_LOAD_QUERY_HOURS, { signal }),
       staleTime: PREFETCH_STALE_TIME_MS,
     })
     .catch(() => {
