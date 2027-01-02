@@ -2178,25 +2178,35 @@
   min-width: 0;
 }
 
+/* 方案 2 顶行：负载与 Ping 镜像统一「标题 + 时间段 + 右侧刷新」，宽度 >= 580px 单行零折行；
+   更窄时时间段自然落到第二行左对齐，刷新始终稳贴右上角。 */
 .instance-chart-panel .instance-panel-header.has-controls {
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 12px;
 }
 
-/* 按图表面板自身宽度判断三栏是否挤得下（宽屏双栏时右侧宽度小于视口，容器查询比视口断点更精准） */
-@container instance-chart (max-width: 960px) {
-  .instance-panel-header.has-controls {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .instance-panel-header.has-controls .instance-panel-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
+.instance-chart-panel .instance-panel-header.has-controls .instance-panel-headings {
+  flex: 0 0 auto;
 }
 
-@media (max-width: 1100px) {
-  .instance-chart-panel .instance-panel-header.has-controls {
-    grid-template-columns: minmax(0, 1fr) auto;
+.instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+}
+
+.instance-chart-panel .instance-panel-header.has-controls .instance-panel-aside {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+@container instance-chart (max-width: 580px) {
+  .instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
   }
 }
 
@@ -2479,10 +2489,31 @@
   border-radius: 999px;
 }
 
-.instance-ping-tasks {
+.instance-ping-toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.instance-ping-tasks {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.instance-ping-switches {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
 }
 
 .instance-ping-task {
@@ -2873,50 +2904,51 @@
   }
 
   .instance-workspace .instance-chart-panel .instance-panel-header.has-controls {
-    grid-template-columns: auto minmax(0, 1fr);
     gap: 7px 8px;
   }
 
-  .instance-workspace .instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-  }
-
-  .instance-workspace .instance-chart-panel .instance-panel-header.has-controls .instance-panel-aside {
-    justify-self: stretch;
-    min-width: 0;
-  }
-
-  .instance-workspace .instance-chart-headmeta {
+  .instance-workspace .instance-chart-headmeta,
+  .instance-workspace .instance-ping-switches {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 4px;
   }
 
-  .instance-workspace .instance-chart-headmeta .instance-toggle-button {
+  .instance-workspace .instance-chart-headmeta .instance-toggle-button,
+  .instance-workspace .instance-ping-switches .instance-toggle-button {
     min-height: 26px;
     padding: 0 8px;
     font-size: 11px;
     gap: 5px;
   }
 
-  .instance-workspace .instance-chart-headmeta .instance-switch-copy {
+  .instance-workspace .instance-ping-switches .instance-switch-copy {
     font-size: 11px;
   }
 
-  .instance-workspace .instance-chart-headmeta .instance-switch-track {
+  .instance-workspace .instance-ping-switches .instance-switch-track {
     width: 30px;
     height: 18px;
   }
 
-  .instance-workspace .instance-chart-headmeta .instance-switch-thumb {
+  .instance-workspace .instance-ping-switches .instance-switch-thumb {
     width: 14px;
     height: 14px;
   }
 
-  .instance-workspace .instance-chart-headmeta .instance-toggle-button[data-active="true"] .instance-switch-thumb {
+  .instance-workspace .instance-ping-switches .instance-toggle-button[data-active="true"] .instance-switch-thumb {
     transform: translateX(12px);
+  }
+
+  .instance-workspace .instance-ping-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .instance-workspace .instance-ping-switches {
+    margin-left: 0;
+    justify-content: flex-start;
   }
 
   .instance-workspace .instance-segmented {
@@ -3008,25 +3040,18 @@
     padding-right: 88px;
   }
 
-  /* 手机端标题按内容宽度占位，右侧操作区占剩余宽度并在窄屏/英文下自动换行，避免挤掉标题 */
-  .instance-panel-header.has-controls,
+  /* 手机端保持方案 2：标题贴左、刷新贴右，时间段在第二行左对齐 */
   .instance-chart-panel .instance-panel-header.has-controls {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    flex-direction: row;
     align-items: center;
-    gap: 8px;
+    gap: 7px 8px;
     padding-right: 0;
   }
 
-  .instance-panel-header.has-controls .instance-panel-controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .instance-chart-panel .instance-panel-header.has-controls .instance-panel-controls {
+    order: 3;
+    flex: 1 0 100%;
     justify-content: flex-start;
-  }
-
-  .instance-panel-header.has-controls .instance-panel-aside {
-    justify-self: stretch;
-    min-width: 0;
   }
 
   .instance-chart-grid {
@@ -3059,28 +3084,41 @@
     gap: 4px;
   }
 
-  .instance-chart-headmeta .instance-toggle-button {
+  .instance-ping-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .instance-ping-switches {
+    margin-left: 0;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .instance-chart-headmeta .instance-toggle-button,
+  .instance-ping-switches .instance-toggle-button {
     min-height: 26px;
     padding: 0 8px;
     font-size: 11px;
     gap: 5px;
   }
 
-  .instance-chart-headmeta .instance-switch-copy {
+  .instance-ping-switches .instance-switch-copy {
     font-size: 11px;
   }
 
-  .instance-chart-headmeta .instance-switch-track {
+  .instance-ping-switches .instance-switch-track {
     width: 30px;
     height: 18px;
   }
 
-  .instance-chart-headmeta .instance-switch-thumb {
+  .instance-ping-switches .instance-switch-thumb {
     width: 14px;
     height: 14px;
   }
 
-  .instance-chart-headmeta .instance-toggle-button[data-active="true"] .instance-switch-thumb {
+  .instance-ping-switches .instance-toggle-button[data-active="true"] .instance-switch-thumb {
     transform: translateX(12px);
   }
 

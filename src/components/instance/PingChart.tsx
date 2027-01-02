@@ -634,9 +634,83 @@ export function PingChart({
           : "instance-chart-panel instance-ping-panel"
       }
       aside={
-        // 和负载图一样并进标题行右侧，省掉单独一行工具栏。「清除 (n)」是点了线路才冒出来的，放在这组
-        // 最前面：这组靠右对齐，往左边多长一个按钮，右边的开关不会挪位。
+        // 顶行与负载图镜像统一（标题 + 时间段 + 刷新），线路筛选与显示开关下沉到下方工具行。
         <div className="instance-chart-headmeta">
+          <button
+            type="button"
+            className="instance-toggle-button"
+            onClick={refetchAll}
+            disabled={isFetching}
+            aria-busy={isFetching}
+          >
+            <RefreshCw size={14} aria-hidden />
+            {isFetching ? t("刷新中") : isError ? t("刷新失败，重试") : t("刷新")}
+          </button>
+        </div>
+      }
+    >
+      <div className="instance-ping-toolbar">
+        <div className="instance-ping-tasks">
+          {taskStats.map((task) => {
+            const visible = !hiddenTasks.has(task.id);
+            return (
+              <button
+                key={task.id}
+                type="button"
+                className="instance-ping-task"
+                data-visible={visible ? "true" : "false"}
+                aria-pressed={selectedTasks.has(task.id)}
+                onClick={() => toggleTask(task.id)}
+                style={{ borderColor: visible ? task.color : "var(--border-subtle)" }}
+                title={[
+                  taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }),
+                  t("当前 {latest} | 均值 {avg} | 丢包 {loss}%", {
+                    latest: task.latest != null ? `${task.latest.toFixed(1)} ms` : "—",
+                    avg: task.avg != null ? `${task.avg.toFixed(1)} ms` : "—",
+                    loss: task.loss.toFixed(1),
+                  }),
+                  t("p99 {p99} | 抖动 {jitter}", {
+                    p99: task.p99 != null ? `${task.p99.toFixed(0)} ms` : "—",
+                    jitter: task.volatility != null ? task.volatility.toFixed(2) : "—",
+                  }),
+                  t("min {min} | max {max} | 样本 {total} | 间隔 {interval}s", {
+                    min: task.min != null ? `${task.min.toFixed(0)} ms` : "—",
+                    max: task.max != null ? `${task.max.toFixed(0)} ms` : "—",
+                    total: task.total ?? 0,
+                    interval: task.interval,
+                  }),
+                  selectedTasks.size === 0
+                    ? t("点击只看这条线路，再点其他线路可叠加")
+                    : selectedTasks.has(task.id)
+                      ? t("点击取消选择")
+                      : t("点击叠加显示这条线路"),
+                ].join("\n")}
+              >
+                <span className="instance-ping-task-dot" style={{ background: task.color }} aria-hidden />
+                <span className="instance-ping-task-name">{taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id })}</span>
+                <span
+                  className="instance-ping-task-primary"
+                  style={{
+                    color:
+                      task.latest != null
+                        ? resolveCustomLatencyColor(task.latest, pingLatencyThresholds, pingLatencyColors)
+                        : "var(--text-tertiary)",
+                  }}
+                >
+                  {task.latest != null ? `${task.latest.toFixed(1)} ms` : "—"}
+                </span>
+                <span
+                  className="instance-ping-task-loss"
+                  style={{ color: resolveCustomLossColor(task.loss, pingLossThresholds, pingLossColors) }}
+                >
+                  {task.loss.toFixed(1)}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="instance-ping-switches">
           {selectedTasks.size > 0 && (
             <button
               type="button"
@@ -660,77 +734,7 @@ export function PingChart({
             onToggle={() => setCutPeak((value) => !value)}
             title={t("对尖峰值做轻度平滑，仅影响图线显示")}
           />
-          <button
-            type="button"
-            className="instance-toggle-button"
-            onClick={refetchAll}
-            disabled={isFetching}
-            aria-busy={isFetching}
-          >
-            <RefreshCw size={14} aria-hidden />
-            {isFetching ? t("刷新中") : isError ? t("刷新失败，重试") : t("刷新")}
-          </button>
         </div>
-      }
-    >
-      <div className="instance-ping-tasks">
-        {taskStats.map((task) => {
-          const visible = !hiddenTasks.has(task.id);
-          return (
-            <button
-              key={task.id}
-              type="button"
-              className="instance-ping-task"
-              data-visible={visible ? "true" : "false"}
-              aria-pressed={selectedTasks.has(task.id)}
-              onClick={() => toggleTask(task.id)}
-              style={{ borderColor: visible ? task.color : "var(--border-subtle)" }}
-              title={[
-                taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id }),
-                t("当前 {latest} | 均值 {avg} | 丢包 {loss}%", {
-                  latest: task.latest != null ? `${task.latest.toFixed(1)} ms` : "—",
-                  avg: task.avg != null ? `${task.avg.toFixed(1)} ms` : "—",
-                  loss: task.loss.toFixed(1),
-                }),
-                t("p99 {p99} | 抖动 {jitter}", {
-                  p99: task.p99 != null ? `${task.p99.toFixed(0)} ms` : "—",
-                  jitter: task.volatility != null ? task.volatility.toFixed(2) : "—",
-                }),
-                t("min {min} | max {max} | 样本 {total} | 间隔 {interval}s", {
-                  min: task.min != null ? `${task.min.toFixed(0)} ms` : "—",
-                  max: task.max != null ? `${task.max.toFixed(0)} ms` : "—",
-                  total: task.total ?? 0,
-                  interval: task.interval,
-                }),
-                selectedTasks.size === 0
-                  ? t("点击只看这条线路，再点其他线路可叠加")
-                  : selectedTasks.has(task.id)
-                    ? t("点击取消选择")
-                    : t("点击叠加显示这条线路"),
-              ].join("\n")}
-            >
-              <span className="instance-ping-task-dot" style={{ background: task.color }} aria-hidden />
-              <span className="instance-ping-task-name">{taskLabels.get(task.id) ?? t("任务 #{id}", { id: task.id })}</span>
-              <span
-                className="instance-ping-task-primary"
-                style={{
-                  color:
-                    task.latest != null
-                      ? resolveCustomLatencyColor(task.latest, pingLatencyThresholds, pingLatencyColors)
-                      : "var(--text-tertiary)",
-                }}
-              >
-                {task.latest != null ? `${task.latest.toFixed(1)} ms` : "—"}
-              </span>
-              <span
-                className="instance-ping-task-loss"
-                style={{ color: resolveCustomLossColor(task.loss, pingLossThresholds, pingLossColors) }}
-              >
-                {task.loss.toFixed(1)}%
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       {/* 最小高度 = 图表高度：换时间段 / 开关丢包叠加时图表会按新 key 整个重建，旧图先卸掉、新图要等
