@@ -2383,24 +2383,40 @@
   }
 
   .instance-workspace .instance-details-topbar {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   .instance-workspace .instance-details-head {
-    margin-bottom: 10px;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  /* 标签栏在桌面窄侧栏保持单行横向滚动，避免多标签折行把左侧栏撑过 1080p 右栏高度 */
+  .instance-workspace .instance-meta-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .instance-workspace .instance-meta-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .instance-workspace .instance-meta-chip {
+    flex: 0 0 auto;
   }
 
   .instance-workspace .instance-info-groups {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
 
   .instance-workspace .instance-info-group {
     flex: 1 1 auto;
     border-radius: 14px;
-    padding: 10px 12px;
+    padding: 9px 12px;
   }
 
   /* 方案与信息卡通常只有 1–2 行，置顶紧凑展示；余量由系统/资源/网络三张主卡均匀吸收，
@@ -2410,15 +2426,23 @@
   }
 
   .instance-workspace .instance-info-group-title {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     font-size: 10.5px;
+  }
+
+  .instance-workspace .instance-net-speed-grid {
+    margin: 1px 0 4px;
+  }
+
+  .instance-workspace .instance-net-tile {
+    padding: 5.5px 8px;
   }
 
   .instance-workspace .instance-info-item {
     flex: 1 1 auto;
     align-items: center;
     gap: 10px;
-    padding: 4.5px 0;
+    padding: 3.5px 0;
   }
 
   .instance-workspace .instance-info-group.is-plan .instance-info-item {
@@ -2428,15 +2452,15 @@
   .instance-workspace .instance-info-item.is-meter {
     align-items: stretch;
     justify-content: center;
-    gap: 5px;
-    padding: 5px 0 6px;
+    gap: 4px;
+    padding: 4px 0 5px;
   }
 
   .instance-workspace .instance-info-item.is-stack {
     align-items: stretch;
     justify-content: center;
-    gap: 5px;
-    padding: 6px 0 2px;
+    gap: 4px;
+    padding: 5px 0 1px;
   }
 
   /* 窄侧栏内单行截断并配合 title 悬停显示全文，防止长 CPU/系统名撑破一屏高度 */
@@ -2489,17 +2513,42 @@
     min-width: 0;
   }
 
+  .instance-workspace:not(.is-single-chart) .instance-series-stats > span {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .instance-workspace:not(.is-single-chart) .instance-series-stats > span:last-child:not(:first-child) {
     font-size: 10.5px;
   }
 
+  /* 桌面端 Ping 线路栏保持单行横向滚动，避免不同节点线路数差异（3 条 vs 8 条）导致切机时高度跳动 */
+  .instance-workspace .instance-ping-toolbar {
+    flex-wrap: nowrap;
+    gap: 8px 10px;
+  }
+
   .instance-workspace .instance-ping-tasks {
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 6px;
+    scrollbar-width: none;
+  }
+
+  .instance-workspace .instance-ping-tasks::-webkit-scrollbar {
+    display: none;
   }
 
   .instance-workspace .instance-ping-task {
+    flex: 0 0 auto;
     padding: 4.5px 10px;
     font-size: 11.5px;
+  }
+
+  .instance-workspace .instance-ping-switches {
+    flex-wrap: nowrap;
   }
 
   .instance-workspace .instance-uplot-wrap.is-large {
@@ -2656,6 +2705,13 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
+}
+
+.instance-ping-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .instance-ping-toolbar {
@@ -3165,7 +3221,14 @@
     transform: translateX(12px);
   }
 
-  .instance-workspace .instance-ping-toolbar {
+  .instance-workspace .instance-ping-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.instance-ping-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
@@ -3309,7 +3372,14 @@
     gap: 4px;
   }
 
-  .instance-ping-toolbar {
+  .instance-ping-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.instance-ping-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;

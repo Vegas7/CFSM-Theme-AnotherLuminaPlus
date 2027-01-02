@@ -64,9 +64,13 @@ export function InstancePanel({
  * `<InstancePanel>`，React 才会复用标题区 —— 否则一换时间段就进加载态、整个标题区连同时间段
  * 选择条被卸载重建，选中高亮滑不过去（见 RangeSelector）。
  */
-export function InstanceChartLoadingBody() {
+export function InstanceChartLoadingBody({ minHeight }: { minHeight?: number }) {
   return (
-    <div className="instance-chart-loading" aria-busy>
+    <div
+      className="instance-chart-loading"
+      style={minHeight && minHeight > 0 ? { minHeight } : undefined}
+      aria-busy
+    >
       <Spinner size={26} label="" />
       <span>{t("加载中…")}</span>
     </div>

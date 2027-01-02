@@ -16,6 +16,7 @@ import {
   createVerticalGradientFill,
   getAxisColors,
   toChartSeconds,
+  usePreservedElementHeight,
   useResponsiveChartSize,
   withColorAlpha,
   type ChartTooltipState,
@@ -164,6 +165,10 @@ export function PingChart({
   const { pingLatencyThresholds, pingLatencyColors, pingLossThresholds, pingLossColors } =
     useThemeSettings();
   const { w, h, ref: chartSizeRef } = useResponsiveChartSize("wide");
+  const { ref: bodyHeightRef, minHeight: preservedBodyHeight } = usePreservedElementHeight(
+    h + 40,
+    `ping:${h}`,
+  );
   /**
    * 选中的线路（和哪吒探针一个用法）：空 = 全部显示；点某条线路 = 只看它，再点别的线路是叠加上去，
    * 再点已选中的是去掉，全去掉又回到全部显示。「清除」一键回到全部。
@@ -671,7 +676,7 @@ export function PingChart({
   if (isLoading) {
     return (
       <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
-        <InstanceChartLoadingBody />
+        <InstanceChartLoadingBody minHeight={preservedBodyHeight} />
       </InstancePanel>
     );
   }
@@ -679,7 +684,7 @@ export function PingChart({
   if (isError && !data?.records.length) {
     return (
       <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
-        <div className="instance-empty">
+        <div className="instance-empty" style={{ minHeight: preservedBodyHeight }}>
           <span>{t("延迟历史加载失败")}</span>
           <button
             type="button"
@@ -698,7 +703,9 @@ export function PingChart({
   if (!data?.records.length) {
     return (
       <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
-        <div className="instance-empty">{t("暂无延迟记录")}</div>
+        <div className="instance-empty" style={{ minHeight: preservedBodyHeight }}>
+          {t("暂无延迟记录")}
+        </div>
       </InstancePanel>
     );
   }
@@ -730,7 +737,8 @@ export function PingChart({
         </div>
       }
     >
-      <div className="instance-ping-toolbar">
+      <div ref={bodyHeightRef} className="instance-ping-body">
+        <div className="instance-ping-toolbar">
         <div className="instance-ping-tasks">
           {taskStats.map((task) => {
             const visible = !hiddenTasks.has(task.id);
@@ -848,6 +856,7 @@ export function PingChart({
         ) : (
           <div className="instance-empty">{t("当前已隐藏全部线路，点击上方按钮可恢复显示")}</div>
         )}
+        </div>
       </div>
     </InstancePanel>
   );

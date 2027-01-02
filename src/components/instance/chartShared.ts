@@ -695,3 +695,46 @@ export function useResponsiveChartSize(mode: "grid" | "wide", compact = false) {
 
   return { ...size, ref };
 }
+
+/**
+ * 记住图表面板已加载内容区的真实像素高度：切换服务器进入首次加载或空态时沿用该高度，
+ * 避免右栏先缩再撑、连带左侧规格栏一起上下抖动。仅在布局模式或基准高度（scopeKey）变化时重置。
+ */
+export function usePreservedElementHeight(fallbackHeight: number, scopeKey: string) {
+  const [measured, setMeasured] = useState<{ key: string; height: number } | null>(null);
+  const unobserveRef = useRef<(() => void) | null>(null);
+  const scopeKeyRef = useRef(scopeKey);
+  useEffect(() => {
+    scopeKeyRef.current = scopeKey;
+  }, [scopeKey]);
+
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    unobserveRef.current?.();
+    unobserveRef.current = null;
+    if (!node) return;
+    const measure = () => {
+      const next = Math.round(node.getBoundingClientRect().height);
+      if (next <= 0) return;
+      const key = scopeKeyRef.current;
+      setMeasured((prev) =>
+        prev && prev.key === key && Math.abs(prev.height - next) < 2
+          ? prev
+          : { key, height: next },
+      );
+    };
+    measure();
+    unobserveRef.current = observeChartNode(node, measure);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      unobserveRef.current?.();
+      unobserveRef.current = null;
+    };
+  }, []);
+
+  return {
+    ref,
+    minHeight: measured?.key === scopeKey ? measured.height : fallbackHeight,
+  };
+}

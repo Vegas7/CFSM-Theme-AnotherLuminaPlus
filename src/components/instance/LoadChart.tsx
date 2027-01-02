@@ -27,6 +27,7 @@ import {
   getAxisColors,
   getChartPalette,
   toChartSeconds,
+  usePreservedElementHeight,
   useResponsiveChartSize,
   type ChartTooltipState,
 } from "./chartShared";
@@ -539,6 +540,11 @@ export function LoadChart({
   const meta = useNodeMeta(uuid);
   const layoutMode = useDetailLayoutMode();
   const useFocusSelector = layoutMode !== "desktop";
+  const fallbackBodyHeight = useFocusSelector ? 248 : compact ? 322 : 374;
+  const { ref: bodyHeightRef, minHeight: preservedBodyHeight } = usePreservedElementHeight(
+    fallbackBodyHeight,
+    `${layoutMode}:${compact ? "compact" : "full"}`,
+  );
   const [activeMetricId, setActiveMetricId] = useState<
     "cpu" | "memory" | "disk" | "network" | "connections" | "process"
   >("cpu");
@@ -745,7 +751,7 @@ export function LoadChart({
   if (isLoading) {
     return (
       <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
-        <InstanceChartLoadingBody />
+        <InstanceChartLoadingBody minHeight={preservedBodyHeight} />
       </InstancePanel>
     );
   }
@@ -753,7 +759,7 @@ export function LoadChart({
   if (isError && !points.length) {
     return (
       <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
-        <div className="instance-empty">
+        <div className="instance-empty" style={{ minHeight: preservedBodyHeight }}>
           <span>{t("负载历史加载失败")}</span>
           <button
             type="button"
@@ -772,7 +778,9 @@ export function LoadChart({
   if (!points.length) {
     return (
       <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
-        <div className="instance-empty">{t("暂无负载历史数据")}</div>
+        <div className="instance-empty" style={{ minHeight: preservedBodyHeight }}>
+          {t("暂无负载历史数据")}
+        </div>
       </InstancePanel>
     );
   }
@@ -959,7 +967,7 @@ export function LoadChart({
       className={isPlaceholderData ? "instance-chart-panel is-switching" : "instance-chart-panel"}
     >
       {useFocusSelector ? (
-        <div className="instance-load-mobile">
+        <div ref={bodyHeightRef} className="instance-load-mobile">
           <div className="instance-load-mobile-selector" role="tablist" aria-label={t("切换负载指标")}>
             {metricSpecs.map((spec) => {
               const selected = spec.id === activeMetric.id;
@@ -1009,7 +1017,7 @@ export function LoadChart({
           />
         </div>
       ) : (
-        <div className="instance-chart-grid">
+        <div ref={bodyHeightRef} className="instance-chart-grid">
           {metricSpecs.map((spec) => (
             <ChartCard
               key={spec.id}
