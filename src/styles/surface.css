@@ -1526,8 +1526,37 @@
 .instance-details-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   margin-bottom: 12px;
+}
+
+.instance-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.instance-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 980px;
+  background: var(--tag-neutral-bg);
+  color: var(--tag-neutral-fg);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.instance-meta-chip.is-stack {
+  background: color-mix(in srgb, var(--status-success) 12%, transparent);
+  color: var(--status-success);
 }
 
 .instance-details-title-row {
@@ -1860,6 +1889,8 @@
 }
 
 .instance-info-group {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border: 0;
   border-radius: 16px;
@@ -1868,12 +1899,90 @@
 }
 
 .instance-info-group-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.instance-info-group-sub {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.instance-info-group-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.instance-net-speed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.instance-net-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-primary) 4.2%, transparent);
+  padding: 7px 9px;
+}
+
+.instance-net-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.instance-net-arrow {
+  font-weight: 700;
+}
+
+.instance-net-arrow.is-up {
+  color: var(--progress-cpu);
+}
+
+.instance-net-arrow.is-down {
+  color: var(--status-success);
+}
+
+.instance-net-tile-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.instance-net-tile-unit {
+  margin-left: 2px;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 550;
 }
 
 .instance-info-item {
@@ -1923,29 +2032,50 @@
 
 /* 流量项带进度条，保留竖排 */
 .instance-info-item.is-stack {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
 }
 
-.instance-info-item.is-stack .instance-info-label {
-  display: block;
-  margin-bottom: 3px;
+.instance-info-traffic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-width: 0;
 }
 
 .instance-info-item.is-stack .instance-info-value {
-  text-align: left;
-  margin-bottom: 6px;
+  margin-left: auto;
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .instance-info-traffic {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
-.instance-info-note {
+.instance-info-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   color: var(--text-tertiary);
   font-size: 11px;
   font-weight: 500;
+}
+
+.instance-info-note-row > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .instance-overview-multi {
@@ -2262,12 +2392,15 @@
   }
 
   .instance-workspace .instance-info-group {
+    flex: 1 1 auto;
     border-radius: 14px;
     padding: 10px 12px;
   }
 
-  .instance-workspace .instance-info-group:last-child {
-    flex: 1;
+  /* 方案与信息卡通常只有 1–2 行，贴底紧凑展示；余量由系统/资源/网络三张主卡均匀吸收，
+     让左右两栏底缘严格齐平且任意一张卡内部都不出现大片留白。 */
+  .instance-workspace .instance-info-group.is-plan {
+    flex: 0 0 auto;
   }
 
   .instance-workspace .instance-info-group-title {
@@ -2276,13 +2409,24 @@
   }
 
   .instance-workspace .instance-info-item {
+    flex: 1 1 auto;
+    align-items: center;
     gap: 10px;
     padding: 4.5px 0;
   }
 
+  .instance-workspace .instance-info-group.is-plan .instance-info-item {
+    flex: 0 0 auto;
+  }
+
   .instance-workspace .instance-info-item.is-meter {
+    justify-content: center;
     gap: 5px;
     padding: 5px 0 6px;
+  }
+
+  .instance-workspace .instance-info-item.is-stack {
+    padding: 6px 0 2px;
   }
 
   /* 窄侧栏内单行截断并配合 title 悬停显示全文，防止长 CPU/系统名撑破一屏高度 */
@@ -2290,10 +2434,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .instance-workspace .instance-info-item.is-stack .instance-info-value {
-    margin-bottom: 4px;
   }
 
   .instance-workspace .instance-info-traffic {
@@ -2947,6 +3087,10 @@
 .instance-details-panel.is-tablet-compact .instance-mobile-spec-drawer .instance-info-groups {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.instance-details-panel.is-tablet-compact .instance-mobile-spec-drawer .instance-info-groups.has-plan {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* iPhone Duo 内屏横放（951×669 / 867×669）与平板（721px ~ 1179px）：

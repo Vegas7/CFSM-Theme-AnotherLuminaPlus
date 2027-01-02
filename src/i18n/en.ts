@@ -465,6 +465,11 @@ export const EN: Record<string, string> = {
   "切换负载指标": "Select load metric",
   "返回完整视图": "Reset zoom",
   "点击返回完整视图（或双击图表）": "Click to reset zoom (or double-click chart)",
+  "方案与信息": "Plan & Meta",
+  "compact|本期流量": "Cycle traffic",
+  "自动续费": "Auto-renew",
+  "不限流量": "Unlimited quota",
+  "每月 {day} 日重置": "Resets day {day}",
 
   // —— 资产统计 ——
   "剩余价值": "Remaining value",
