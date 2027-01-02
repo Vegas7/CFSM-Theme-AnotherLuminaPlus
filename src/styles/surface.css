@@ -1998,14 +1998,18 @@
 .instance-segmented {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   max-width: 100%;
-  padding: 4px;
+  padding: 3px;
   border: 0;
   border-radius: 12px;
   background: var(--ctrl-bg);
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+:root[data-appearance="dark"] .instance-segmented {
+  background: var(--surface-sunken);
 }
 
 .instance-segmented::-webkit-scrollbar {
@@ -2016,7 +2020,7 @@
   overflow-x: auto;
 }
 
-/* 选中高亮是单独一块底色，滑到选中的按钮下面（见 RangeSelector）。按钮自己不再画底色，叠在它上面。 */
+/* 选中高亮滑块与首页 .home-group-tabs-indicator 保持完全统一的对比度与阴影。 */
 .instance-segmented.has-indicator {
   position: relative;
   isolation: isolate;
@@ -2028,15 +2032,15 @@
   top: 0;
   left: 0;
   z-index: -1;
-  border-radius: 980px;
-  background: var(--surface-nested);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  background: var(--bg-0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   pointer-events: none;
 }
 
 :root[data-appearance="dark"] .instance-segmented-indicator {
   background: var(--surface-nested-hover);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .instance-segmented-indicator.is-animated {
@@ -2113,13 +2117,13 @@
 
 .instance-segmented button[data-active="true"] {
   color: var(--text-primary);
-  background: var(--surface-nested);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  background: var(--bg-0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 :root[data-appearance="dark"] .instance-segmented button[data-active="true"] {
   background: var(--surface-nested-hover);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .instance-segmented.has-indicator button[data-active="true"],

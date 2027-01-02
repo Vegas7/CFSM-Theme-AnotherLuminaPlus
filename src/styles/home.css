@@ -554,21 +554,6 @@
   margin: 4px 0 2px;
 }
 
-/* Connections 单位较长，按卡片自身宽度动态缩放字号，避免窄卡片截断 */
-.mao-stat-card[data-metric="connections"] .mao-stat-value {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: clamp(14px, 10.8cqi, 21px);
-}
-
-.mao-stat-card[data-metric="connections"] .mao-stat-unit {
-  font-size: clamp(9.5px, 5.8cqi, 12.5px);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .mao-stat-slash-total {
   font-style: normal;
   font-size: clamp(11px, 6.5cqi, 13px);

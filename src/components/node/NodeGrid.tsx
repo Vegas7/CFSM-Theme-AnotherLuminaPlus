@@ -453,7 +453,7 @@ function HomeOverviewCards({
               </div>
             </div>
             <div className="mao-stat-value">
-              {totalConnections.toLocaleString()} <span className="mao-stat-unit">Connections</span>
+              {totalConnections.toLocaleString()} <span className="mao-stat-unit">Conn</span>
             </div>
             <div className="mao-stat-footer">
               <span className="mao-stat-caption" title={t("TCP 连接: {tcp} · UDP 连接: {udp}", { tcp: overview.totalTcpConn.toLocaleString(), udp: overview.totalUdpConn.toLocaleString() })}>
