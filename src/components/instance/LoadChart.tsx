@@ -324,6 +324,7 @@ const ChartCard = memo(function ChartCard({
   xRange,
   fillAllSeries,
   accent,
+  compact = false,
 }: {
   icon: ReactNode;
   title: string;
@@ -343,9 +344,11 @@ const ChartCard = memo(function ChartCard({
   fillAllSeries?: boolean;
   /** 卡片边框/图标的主色。默认跟随第一条线，指标本身有固定色时用它覆盖。 */
   accent?: string;
+  /** 双图同屏（方案 A）下启用更紧凑的图表高度，确保 1080p 单屏完整显示。 */
+  compact?: boolean;
 }) {
   useLang();
-  const { w, h, ref: chartSizeRef } = useResponsiveChartSize("grid");
+  const { w, h, ref: chartSizeRef } = useResponsiveChartSize("grid", compact);
   const dataRef = useRef<uPlot.AlignedData>([[]]);
   const [tooltip, setTooltip] = useState<ChartTooltipState>({
     show: false,
@@ -470,11 +473,14 @@ export function LoadChart({
   uuid,
   hours,
   active = true,
+  compact = false,
   controls,
 }: {
   uuid: string;
   hours: number;
   active?: boolean;
+  /** 与 Ping 图表同屏展示时启用紧凑图高。 */
+  compact?: boolean;
   /** 放在面板标题区中间的时间段选择条（由详情页传进来）；加载中、出错、没数据时也照样显示。 */
   controls?: ReactNode;
 }) {
@@ -656,7 +662,7 @@ export function LoadChart({
 
   if (isLoading) {
     return (
-      <InstancePanel title={t("负载图表")} controls={controls}>
+      <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
         <InstanceChartLoadingBody />
       </InstancePanel>
     );
@@ -664,7 +670,7 @@ export function LoadChart({
 
   if (isError && !points.length) {
     return (
-      <InstancePanel title={t("负载图表")} controls={controls}>
+      <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
         <div className="instance-empty">
           <span>{t("负载历史加载失败")}</span>
           <button
@@ -683,7 +689,7 @@ export function LoadChart({
 
   if (!points.length) {
     return (
-      <InstancePanel title={t("负载图表")} controls={controls}>
+      <InstancePanel title={t("负载图表")} controls={controls} className="instance-chart-panel">
         <div className="instance-empty">{t("暂无负载历史数据")}</div>
       </InstancePanel>
     );
@@ -715,6 +721,7 @@ export function LoadChart({
           icon={<Cpu size={13} />}
           title="CPU"
           uuid={uuid}
+          compact={compact}
           value={
             node
               ? `${node.cpuPct.toFixed(2)}%`
@@ -734,6 +741,7 @@ export function LoadChart({
           icon={<MemoryStick size={13} />}
           title={t("内存")}
           uuid={uuid}
+          compact={compact}
           value={
             node
               ? `${formatBytes(node.ramUsed)} / ${formatBytes(node.ramTotal)}`
@@ -766,6 +774,7 @@ export function LoadChart({
             icon={<HardDrive size={13} />}
             title={t("磁盘 IO")}
             uuid={uuid}
+            compact={compact}
             value={
               latestDiskIo
                 ? t("读 {read} · 写 {write}", {
@@ -791,6 +800,7 @@ export function LoadChart({
             icon={<HardDrive size={13} />}
             title={t("磁盘")}
             uuid={uuid}
+            compact={compact}
             value={diskUsageLabel}
             note={t("已用空间")}
             points={points}
@@ -807,6 +817,7 @@ export function LoadChart({
           icon={<Network size={13} />}
           title={t("网络")}
           uuid={uuid}
+          compact={compact}
           value={
             node
               ? `${formatTrafficRateLabel(node.netDown)} / ${formatTrafficRateLabel(node.netUp)}`
@@ -835,6 +846,7 @@ export function LoadChart({
           icon={<Workflow size={13} />}
           title={t("连接数")}
           uuid={uuid}
+          compact={compact}
           value={
             node
               ? `TCP ${node.connectionsTcp} / UDP ${node.connectionsUdp}`
@@ -855,6 +867,7 @@ export function LoadChart({
           icon={<Gauge size={13} />}
           title={t("进程")}
           uuid={uuid}
+          compact={compact}
           value={
             node
               ? node.process.toString()

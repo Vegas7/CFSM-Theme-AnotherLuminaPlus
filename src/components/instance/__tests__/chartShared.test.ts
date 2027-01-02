@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildLoadTimeRangeOptions,
   buildPingTimeRangeOptions,
+  computeChartSize,
 } from "@/components/instance/chartShared";
 
 const ALL_STEPS = [
@@ -39,5 +40,24 @@ describe("detail chart time ranges", () => {
       { label: "12 小时", value: 12 },
       { label: "1 天", value: 24 },
     ]);
+  });
+});
+
+describe("computeChartSize", () => {
+  it("uses compact heights on desktop split workspace for 1080p single-screen fit", () => {
+    expect(computeChartSize("grid", 1920, 920, 360, true)).toEqual({ w: 360, h: 104 });
+    expect(computeChartSize("grid", 1920, 920, 360, false)).toEqual({ w: 360, h: 128 });
+    expect(computeChartSize("wide", 1920, 920, 1120)).toEqual({ w: 1120, h: 256 });
+  });
+
+  it("clamps wide chart height cleanly on shorter and taller desktop viewports", () => {
+    expect(computeChartSize("wide", 1280, 760, 880).h).toBe(224);
+    expect(computeChartSize("wide", 2560, 1280, 1340).h).toBe(304);
+  });
+
+  it("falls back to stacked heights below the split breakpoint", () => {
+    expect(computeChartSize("wide", 1024, 900, 940).h).toBe(280);
+    expect(computeChartSize("wide", 390, 844, 340).h).toBe(240);
+    expect(computeChartSize("grid", 390, 844, 340, true).h).toBe(132);
   });
 });

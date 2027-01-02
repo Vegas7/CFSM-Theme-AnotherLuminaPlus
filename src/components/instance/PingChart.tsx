@@ -590,7 +590,7 @@ export function PingChart({
 
   if (isLoading) {
     return (
-      <InstancePanel title={t("Ping 图表")} controls={controls}>
+      <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
         <InstanceChartLoadingBody />
       </InstancePanel>
     );
@@ -598,7 +598,7 @@ export function PingChart({
 
   if (isError && !data?.records.length) {
     return (
-      <InstancePanel title={t("Ping 图表")} controls={controls}>
+      <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
         <div className="instance-empty">
           <span>{t("延迟历史加载失败")}</span>
           <button
@@ -617,7 +617,7 @@ export function PingChart({
 
   if (!data?.records.length) {
     return (
-      <InstancePanel title={t("Ping 图表")} controls={controls}>
+      <InstancePanel title={t("Ping 图表")} controls={controls} className="instance-chart-panel instance-ping-panel">
         <div className="instance-empty">{t("暂无延迟记录")}</div>
       </InstancePanel>
     );
@@ -628,7 +628,11 @@ export function PingChart({
       title={t("Ping 图表")}
       controls={controls}
       // 换档后新数据回来之前显示的是上一档的图（见 keepPreviousRangeData），压暗一点表示正在换。
-      className={isPlaceholderData ? "instance-chart-panel is-switching" : "instance-chart-panel"}
+      className={
+        isPlaceholderData
+          ? "instance-chart-panel instance-ping-panel is-switching"
+          : "instance-chart-panel instance-ping-panel"
+      }
       aside={
         // 和负载图一样并进标题行右侧，省掉单独一行工具栏。「清除 (n)」是点了线路才冒出来的，放在这组
         // 最前面：这组靠右对齐，往左边多长一个按钮，右边的开关不会挪位。

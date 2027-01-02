@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
+import { useSideColumn } from "@/hooks/useSideColumn";
 import { Flag } from "@/components/ui/Flag";
 import { InstanceSwitcher } from "./InstanceSwitcher";
 import {
@@ -9,7 +10,6 @@ import {
 import { useOverriddenMetricColors } from "@/hooks/useMetricColors";
 import { resolveMetricPaint, resolveThresholdColor } from "@/utils/metricTone";
 import { resolveTrafficUsage } from "@/utils/traffic";
-import { InstancePanel } from "./InstancePanel";
 import { t } from "@/i18n";
 
 // Intl.DateTimeFormat 构造开销大，复用一个实例，别每次 metrics 更新都重建
@@ -21,12 +21,16 @@ const TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
 
 export function InstanceDetails({
   uuid,
+  backSlot,
 }: {
   uuid: string;
+  /** 返回按钮插槽（融入左侧规格栏顶部，省掉独立一行留白；iPhone Duo 侧栏模式下仍保留挂载供 portal 使用）。 */
+  backSlot?: ReactNode;
 }) {
   const meta = useNodeMeta(uuid);
   const metrics = useNodeMetrics(uuid);
   const overriddenColors = useOverriddenMetricColors();
+  const inSideColumn = useSideColumn() !== null;
 
   if (!meta || !metrics) return null;
 
@@ -45,27 +49,42 @@ export function InstanceDetails({
   const lastUpdated =
     metrics.updatedAt > 0 ? TIME_FORMATTER.format(metrics.updatedAt) : "—";
   const trimmedName = meta.name?.trim();
-  const panelTitle = trimmedName ? t("{name} 信息", { name: trimmedName }) : t("实例信息");
+  const panelTitle = trimmedName || t("实例信息");
+
+  const statusPill = (
+    <span className={`instance-status-pill ${isOnline ? "is-online" : "is-offline"}`}>
+      <span className="instance-status-pill-dot" aria-hidden />
+      {isOnline ? t("在线") : t("离线")}
+    </span>
+  );
 
   return (
-    <InstancePanel
-      titleRow={
-        <InstanceSwitcher
-          currentUuid={uuid}
-          title={panelTitle}
-          titleIcon={<Flag region={meta.region} size={15} />}
-        />
-      }
-      aside={
-        <span className={`instance-status-pill ${isOnline ? "is-online" : "is-offline"}`}>
-          <span className="instance-status-pill-dot" aria-hidden />
-          {isOnline ? t("在线") : t("离线")}
-        </span>
-      }
-      description={
-        isOnline ? undefined : t("节点当前离线，以下展示最近一次上报的缓存数据。")
-      }
-    >
+    <aside className="instance-panel instance-details-panel">
+      {/* iPhone Duo 侧栏模式下 PageBack 通过 portal 挂到 body，原位不占位，故把状态胶囊并回标题同行 */}
+      {inSideColumn ? backSlot : null}
+      {!inSideColumn && backSlot != null && (
+        <div className="instance-details-topbar">
+          {backSlot}
+          {statusPill}
+        </div>
+      )}
+
+      <header className="instance-details-head">
+        <div className="instance-details-title-row">
+          <InstanceSwitcher
+            currentUuid={uuid}
+            title={panelTitle}
+            titleIcon={<Flag region={meta.region} size={16} />}
+          />
+          {(inSideColumn || backSlot == null) && statusPill}
+        </div>
+        {!isOnline && (
+          <p className="instance-panel-description">
+            {t("节点当前离线，以下展示最近一次上报的缓存数据。")}
+          </p>
+        )}
+      </header>
+
       <div className="instance-info-groups">
         <div className="instance-info-group">
           <div className="instance-info-group-title">{t("系统")}</div>
@@ -149,7 +168,7 @@ export function InstanceDetails({
             {/* 本计费周期的上下行（按重置日清零），和下面的进度条、首页卡片同一口径，不是开机以来的累计。 */}
             <span className="instance-info-label">{t("本期流量")}</span>
             <div className="instance-info-traffic">
-              <span className="instance-info-value">{`↑ ${formatBytes(metrics.trafficUpMonthly)} · ↓ ${formatBytes(metrics.trafficDownMonthly)}`}</span>
+              <span className="instance-info-value tabular">{`↑ ${formatBytes(metrics.trafficUpMonthly)} · ↓ ${formatBytes(metrics.trafficDownMonthly)}`}</span>
               {meta.traffic_limit > 0 && (
                 <>
                   <div className="instance-progress-track" aria-hidden>
@@ -161,7 +180,7 @@ export function InstanceDetails({
                       }}
                     />
                   </div>
-                  <span className="instance-info-note">
+                  <span className="instance-info-note tabular">
                     {`${formatBytes(trafficUsage.used)} / ${formatBytes(meta.traffic_limit)}`}
                   </span>
                 </>
@@ -170,7 +189,7 @@ export function InstanceDetails({
           </div>
         </div>
       </div>
-    </InstancePanel>
+    </aside>
   );
 }
 
@@ -184,7 +203,12 @@ function InfoRow({
   return (
     <div className="instance-info-item">
       <span className="instance-info-label">{label}</span>
-      <div className="instance-info-value">{value}</div>
+      <div
+        className="instance-info-value"
+        title={typeof value === "string" && value !== "—" ? value : undefined}
+      >
+        {value}
+      </div>
     </div>
   );
 }

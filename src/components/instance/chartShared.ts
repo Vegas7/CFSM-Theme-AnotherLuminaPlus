@@ -178,12 +178,16 @@ export function buildPingTimeRangeOptions(maxHours: number | null | undefined) {
   return TIME_RANGE_OPTIONS.filter((option) => option.value <= safeMaxHours);
 }
 
-const GRID_CHART_DEFAULT = { w: 320, h: 132 };
-const GRID_CHART_HEIGHT = 132;
+const GRID_CHART_DEFAULT = { w: 320, h: 104 };
+const GRID_CHART_HEIGHT = 128;
+const GRID_CHART_COMPACT_HEIGHT = 104;
 const WIDE_CHART_GUTTER = 96;
-const WIDE_CHART_HEIGHT = 340;
-const WIDE_CHART_TABLET_HEIGHT = 300;
-const WIDE_CHART_MOBILE_HEIGHT = 260;
+const WIDE_CHART_HEIGHT = 240;
+const WIDE_CHART_DESKTOP_MIN_HEIGHT = 224;
+const WIDE_CHART_DESKTOP_MAX_HEIGHT = 304;
+const WIDE_CHART_TABLET_HEIGHT = 280;
+const WIDE_CHART_MOBILE_HEIGHT = 240;
+const INSTANCE_SPLIT_MIN_WIDTH = 1180;
 const CHART_WIDTH_STEP = 8;
 
 export function toChartSeconds(value: string | number): number {
@@ -394,10 +398,12 @@ export function buildChartTooltipHooks({
   };
 }
 
-function computeChartSize(
+export function computeChartSize(
   mode: "grid" | "wide",
   viewportWidth: number,
+  viewportHeight: number,
   containerWidth?: number,
+  compact = false,
 ): { w: number; h: number } {
   const quantize = (value: number) =>
     Math.max(1, Math.floor(value / CHART_WIDTH_STEP) * CHART_WIDTH_STEP);
@@ -409,12 +415,21 @@ function computeChartSize(
         : GRID_CHART_DEFAULT.w;
 
   if (mode === "wide") {
-    const height =
-      viewportWidth < 720
-        ? WIDE_CHART_MOBILE_HEIGHT
-        : viewportWidth < 1024
-          ? WIDE_CHART_TABLET_HEIGHT
-          : WIDE_CHART_HEIGHT;
+    let height: number;
+    if (viewportWidth < 720) {
+      height = WIDE_CHART_MOBILE_HEIGHT;
+    } else if (viewportWidth < INSTANCE_SPLIT_MIN_WIDTH) {
+      height = WIDE_CHART_TABLET_HEIGHT;
+    } else {
+      // 宽屏左右双栏（方案 A）：按视口高度自适应，1080p（~920px）下压缩至 ~240px 保证整页一屏显示，
+      // 1440p/4K 等高屏则顺势舒展至最高 304px；按 8px 步进量化避免微调高度时频繁重绘。
+      const adaptive = clamp(
+        viewportHeight - 664,
+        WIDE_CHART_DESKTOP_MIN_HEIGHT,
+        WIDE_CHART_DESKTOP_MAX_HEIGHT,
+      );
+      height = quantize(adaptive);
+    }
     return {
       w: quantize(measuredWidth),
       h: height,
@@ -423,7 +438,12 @@ function computeChartSize(
 
   return {
     w: quantize(measuredWidth),
-    h: viewportWidth < 768 ? 136 : GRID_CHART_HEIGHT,
+    h:
+      viewportWidth < 768
+        ? 132
+        : compact && viewportWidth >= INSTANCE_SPLIT_MIN_WIDTH
+          ? GRID_CHART_COMPACT_HEIGHT
+          : GRID_CHART_HEIGHT,
   };
 }
 
@@ -466,20 +486,26 @@ function observeChartNode(node: Element, onResize: () => void): () => void {
   };
 }
 
-export function useResponsiveChartSize(mode: "grid" | "wide") {
+export function useResponsiveChartSize(mode: "grid" | "wide", compact = false) {
   const [size, setSize] = useState(
     mode === "grid"
-      ? GRID_CHART_DEFAULT
-      : { w: 1280, h: WIDE_CHART_HEIGHT },
+      ? { w: GRID_CHART_DEFAULT.w, h: compact ? GRID_CHART_COMPACT_HEIGHT : GRID_CHART_HEIGHT }
+      : { w: 1080, h: WIDE_CHART_HEIGHT },
   );
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<number | null>(null);
   const unobserveRef = useRef<(() => void) | null>(null);
 
   const apply = useCallback(() => {
-    const next = computeChartSize(mode, window.innerWidth, nodeRef.current?.clientWidth);
+    const next = computeChartSize(
+      mode,
+      window.innerWidth,
+      window.innerHeight,
+      nodeRef.current?.clientWidth,
+      compact,
+    );
     setSize((prev) => (prev.w === next.w && prev.h === next.h ? prev : next));
-  }, [mode]);
+  }, [compact, mode]);
 
   const scheduleApply = useCallback(() => {
     if (frameRef.current != null) return;

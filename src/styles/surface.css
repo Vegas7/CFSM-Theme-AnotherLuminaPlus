@@ -1481,11 +1481,60 @@
   background: var(--hover-bg-a);
   color: var(--text-primary);
 }
-.theme-topbar .instance-page-back {
+.theme-topbar .instance-page-back,
+.instance-details-topbar .instance-page-back {
   background: var(--ctrl-bg);
 }
-.theme-topbar .instance-page-back:hover {
+.theme-topbar .instance-page-back:hover,
+.instance-details-topbar .instance-page-back:hover {
   background: var(--ctrl-hover);
+}
+
+.instance-details-topbar .instance-page-back {
+  height: 28px;
+  padding: 0 11px 0 8px;
+}
+
+/* 详情页工作台：宽屏（>= 1180px）左侧常驻规格侧栏 + 右侧上下双图（1080p 一屏完整）；
+   中窄屏自动回退为纵向堆叠。 */
+.instance-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  padding: 2px 0 6px;
+}
+
+.instance-details-panel {
+  min-width: 0;
+}
+
+.instance-details-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.instance-details-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.instance-details-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.instance-details-head .instance-panel-title {
+  font-size: 15.5px;
+  font-weight: 680;
 }
 
 .instance-panel {
@@ -1600,6 +1649,11 @@
   display: inline-flex;
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
+}
+
+.instance-switcher > .instance-panel-title {
+  max-width: 100%;
 }
 
 .instance-switcher-trigger,
@@ -1608,6 +1662,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .instance-switcher-trigger {
@@ -2091,13 +2146,164 @@
   gap: 6px;
 }
 
+.instance-chart-panel {
+  container: instance-chart / inline-size;
+  min-width: 0;
+}
+
 .instance-chart-panel .instance-panel-header.has-controls {
   grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+}
+
+/* 按图表面板自身宽度判断三栏是否挤得下（宽屏双栏时右侧宽度小于视口，容器查询比视口断点更精准） */
+@container instance-chart (max-width: 960px) {
+  .instance-panel-header.has-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .instance-panel-header.has-controls .instance-panel-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 @media (max-width: 1100px) {
   .instance-chart-panel .instance-panel-header.has-controls {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 1180px) {
+  .instance-workspace {
+    grid-template-columns: 296px minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .instance-workspace.is-single-chart {
+    align-items: start;
+  }
+
+  .instance-workspace .instance-details-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+
+  .instance-workspace .instance-details-topbar {
+    margin-bottom: 8px;
+  }
+
+  .instance-workspace .instance-details-head {
+    margin-bottom: 10px;
+  }
+
+  .instance-workspace .instance-info-groups {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .instance-workspace .instance-info-group {
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+
+  .instance-workspace .instance-info-group:last-child {
+    flex: 1;
+  }
+
+  .instance-workspace .instance-info-group-title {
+    margin-bottom: 5px;
+    font-size: 10.5px;
+  }
+
+  .instance-workspace .instance-info-item {
+    gap: 10px;
+    padding: 4.5px 0;
+  }
+
+  .instance-workspace .instance-info-item.is-meter {
+    gap: 5px;
+    padding: 5px 0 6px;
+  }
+
+  /* 窄侧栏内单行截断并配合 title 悬停显示全文，防止长 CPU/系统名撑破一屏高度 */
+  .instance-workspace .instance-info-item:not(.is-stack) .instance-info-value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .instance-workspace .instance-info-item.is-stack .instance-info-value {
+    margin-bottom: 4px;
+  }
+
+  .instance-workspace .instance-info-traffic {
+    gap: 5px;
+  }
+
+  .instance-workspace .instance-chart-stack {
+    gap: 12px;
+  }
+
+  .instance-workspace .instance-chart-panel {
+    padding: 14px 16px;
+  }
+
+  .instance-workspace .instance-chart-panel .instance-panel-header {
+    margin-bottom: 10px;
+  }
+
+  .instance-workspace .instance-ping-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-chart-grid {
+    gap: 10px;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-chart-card {
+    padding: 10px 12px 6px;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-chart-card-head {
+    min-height: 30px;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-series-stats {
+    gap: 1px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-series-stats > span:last-child:not(:first-child) {
+    font-size: 10.5px;
+  }
+
+  .instance-workspace .instance-ping-tasks {
+    gap: 6px;
+  }
+
+  .instance-workspace .instance-ping-task {
+    padding: 4.5px 10px;
+    font-size: 11.5px;
+  }
+
+  .instance-workspace .instance-uplot-wrap.is-large {
+    margin-top: 10px;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 721px) {
+  .instance-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

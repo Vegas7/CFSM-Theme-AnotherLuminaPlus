@@ -106,16 +106,21 @@ export function Instance() {
   }
 
   return (
-    <div className="instance-page-enter flex flex-col gap-5 py-2">
-      {/* 详情页用不上首页卡片的视图切换、隐藏价格两个按钮 */}
-      <PageBack homeActions={false} />
-      <InstanceDetails uuid={uuid} />
-      {/* 负载在上、Ping 在下，同一页直接看，不再分标签切换。各自的时间段选择条放在各自面板的标题区中间，
-          两张图的档位互不影响。 */}
+    <div
+      className={
+        showPingChart
+          ? "instance-page-enter instance-workspace"
+          : "instance-page-enter instance-workspace is-single-chart"
+      }
+    >
+      {/* 左侧常驻完整规格侧栏（融入返回与节点切换器），右侧上下展示负载图与 Ping 图，
+          宽屏下 1080p 单屏完整呈现；窄屏自动回退为纵向堆叠。 */}
+      <InstanceDetails uuid={uuid} backSlot={<PageBack homeActions={false} />} />
       <div className="instance-chart-stack">
         <LoadChart
           uuid={uuid}
           hours={loadHours}
+          compact={showPingChart}
           controls={
             <RangeSelector
               label={t("负载图表时间段")}
