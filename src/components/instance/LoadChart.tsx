@@ -20,8 +20,10 @@ import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
   buildChartZoomHooks,
+  CHART_AXIS_FONT,
   clampZoomSelection,
   computeMinZoomSpanSeconds,
+  createAutoAxisSize,
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
@@ -219,7 +221,7 @@ function buildBaseOptions({
   rangeHours,
   spanGaps,
   axisKind,
-  axisSize = 52,
+  axisSize,
   xRangeRef,
   fillAllSeries,
   zoomable = false,
@@ -244,9 +246,12 @@ function buildBaseOptions({
 }): Omit<uPlot.Options, "width" | "height"> {
   const isDark = resolvedAppearance === "dark";
   const { grid, text } = getAxisColors(isDark);
+  const yAxisMinSize =
+    axisSize ??
+    (axisKind === "count" ? 24 : axisKind === "percent" ? 30 : 48);
 
   return {
-    padding: [8, 12, 10, 2],
+    padding: [6, 4, 0, 0],
     cursor: {
       drag: zoomable
         ? { x: true, y: false, setScale: false, dist: 10 }
@@ -267,16 +272,20 @@ function buildBaseOptions({
     axes: [
       {
         stroke: text,
+        font: CHART_AXIS_FONT,
         grid: { stroke: grid, width: 1 },
-        ticks: { stroke: grid },
-        size: rangeHours >= 72 ? 38 : 34,
+        ticks: { show: false },
+        gap: 5,
+        size: 18,
         values: createTimeAxisFormatter(rangeHours),
       },
       {
         stroke: text,
+        font: CHART_AXIS_FONT,
         grid: { stroke: grid, width: 1 },
-        ticks: { stroke: grid },
-        size: axisSize,
+        ticks: { show: false },
+        gap: 6,
+        size: createAutoAxisSize(yAxisMinSize, 8),
         values: (self, splits) => {
           const min = Number(self.scales.y.min ?? 0);
           const max = Number(self.scales.y.max ?? 0);
@@ -863,7 +872,7 @@ export function LoadChart({
           colors: chartColors.diskIo,
           unit: "",
           axisKind: "byteRate" as const,
-          axisSize: 72,
+          axisSize: undefined as number | undefined,
           fillAllSeries: true,
           accent: chartColors.diskAccent,
         }
@@ -902,7 +911,7 @@ export function LoadChart({
       colors: chartColors.network,
       unit: "",
       axisKind: "network" as const,
-      axisSize: 78,
+      axisSize: undefined as number | undefined,
       fillAllSeries: undefined as boolean | undefined,
       accent: chartColors.network[0],
     },

@@ -5,6 +5,7 @@ import {
   clampZoomSelection,
   computeChartSize,
   computeMinZoomSpanSeconds,
+  createAutoAxisSize,
   formatZoomRangeLabel,
 } from "@/components/instance/chartShared";
 import { normalizeHistoryHours } from "@/services/api";
@@ -94,5 +95,27 @@ describe("data-driven chart zoom limits", () => {
     expect(clampZoomSelection([86_000, 86_200], full, minSpan)).toEqual([86_400 - minSpan, 86_400]);
     // 已处于最小精度区间时不再继续无限套娃放大
     expect(clampZoomSelection([39_000, 40_000], full, minSpan, [37_840, 42_160])).toBeNull();
+  });
+});
+
+describe("createAutoAxisSize", () => {
+  it("sizes y-axis tightly to measured tick text with 6px quantization and safe fallback", () => {
+    const sizer = createAutoAxisSize(24, 8);
+    expect(typeof sizer).toBe("function");
+    if (typeof sizer !== "function") return;
+
+    const fakePlot = {
+      ctx: {
+        save() {},
+        restore() {},
+        font: "",
+        measureText: (text: string) => ({ width: text.length * 6 }),
+      },
+    } as Parameters<typeof sizer>[0];
+
+    expect(sizer(fakePlot, ["", "50"], 1, 1)).toBe(24);
+    expect(sizer(fakePlot, ["0%", "25%"], 1, 1)).toBe(30);
+    expect(sizer(fakePlot, ["", "9.77 KB/s"], 1, 1)).toBe(66);
+    expect(sizer({ ctx: null } as unknown as Parameters<typeof sizer>[0], ["9.77 KB/s"], 1, 1)).toBe(24);
   });
 });

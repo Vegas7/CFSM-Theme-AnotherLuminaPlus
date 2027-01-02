@@ -2503,13 +2503,17 @@
   }
 
   .instance-workspace:not(.is-single-chart) .instance-chart-card {
-    padding: 10px 12px 6px;
+    padding: 11px 12px 9px;
   }
 
   .instance-workspace:not(.is-single-chart) .instance-chart-card-head {
     min-height: 30px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     gap: 8px;
+  }
+
+  .instance-workspace:not(.is-single-chart) .instance-chart-card-head .instance-overview-multi {
+    line-height: 1.25;
   }
 
   .instance-workspace:not(.is-single-chart) .instance-series-stats {
@@ -2598,7 +2602,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 12px 14px 10px;
   background: var(--surface-nested);
   box-shadow: none;
   transition: background 160ms ease;

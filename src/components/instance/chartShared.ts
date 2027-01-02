@@ -102,6 +102,33 @@ export function getAxisColors(isDark: boolean): { grid: string; text: string } {
   };
 }
 
+export const CHART_AXIS_FONT =
+  '10.5px -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", system-ui, sans-serif';
+
+/**
+ * 按当前刻度文案实际像素宽度自适应 Y 轴占位（按 6px 步进向上量化避免实时档抖动），
+ * 消除短刻度（如 "50" / "25%"）左侧空出大片留白、同时避免长刻度（如 "9.77 KB/s" / "1400 ms"）被裁断。
+ */
+export function createAutoAxisSize(minSize = 24, pad = 8): uPlot.Axis.Size {
+  return (self, values) => {
+    if (!values || values.length === 0) return minSize;
+    const ctx = self.ctx;
+    if (!ctx || typeof ctx.measureText !== "function") return minSize;
+    ctx.save();
+    ctx.font = CHART_AXIS_FONT;
+    let maxW = 0;
+    for (const value of values) {
+      if (value) {
+        const w = ctx.measureText(String(value)).width;
+        if (w > maxW) maxW = w;
+      }
+    }
+    ctx.restore();
+    if (maxW <= 0) return minSize;
+    return Math.max(minSize, Math.ceil((maxW + pad) / 6) * 6);
+  };
+}
+
 // uPlot 图表 (LoadChart / PingChart) 共享的悬停 tooltip 状态结构。
 export interface ChartTooltipState {
   show: boolean;

@@ -9,9 +9,11 @@ import { InstancePanel, InstanceChartLoadingBody } from "./InstancePanel";
 import {
   buildChartTooltipHooks,
   buildChartZoomHooks,
+  CHART_AXIS_FONT,
   clampZoomSelection,
   colorForSeries,
   computeMinZoomSpanSeconds,
+  createAutoAxisSize,
   createTimeAxisFormatter,
   createVerticalGradientFill,
   getAxisColors,
@@ -119,14 +121,14 @@ export function summarizePingRecords(records: PingRecord[]) {
 const EMPTY_PING_STATS: PingTaskStats[] = [];
 const EMPTY_TASK_IDS: ReadonlySet<number> = new Set();
 const MAX_RENDER_POINTS = 160;
-const Y_AXIS_SIZE = 64;
-const CHART_PADDING_LEFT = 2;
-const CHART_PADDING_RIGHT = 14;
+const Y_AXIS_MIN_SIZE = 42;
+const CHART_PADDING_LEFT = 0;
+const CHART_PADDING_RIGHT = 8;
 /**
  * 丢包叠加（和哪吒探针一个画法）：每条线路的丢包率画成同色半透明面积，挂在右侧的百分比纵轴上，
  * 和延迟折线在同一张图里。原来图上方还有一条按线路分行的丢包色带，有了叠加之后重复，已去掉。
  */
-const LOSS_AXIS_SIZE = 44;
+const LOSS_AXIS_MIN_SIZE = 34;
 const LOSS_AXIS_MIN_CEILING = 20;
 // 1 即关闭平滑(smoothByCount 对 <=1 原样返回);保留常量便于调参,非削峰模式当前不平滑。
 const SMOOTH_WINDOW_POINTS = 1;
@@ -503,7 +505,7 @@ export function PingChart({
       onReset: () => onResetRef.current(),
     });
     return {
-      padding: [10, CHART_PADDING_RIGHT, 12, CHART_PADDING_LEFT],
+      padding: [6, showLossArea ? 2 : CHART_PADDING_RIGHT, 0, CHART_PADDING_LEFT],
       cursor: { drag: { x: true, y: false, setScale: false, dist: 10 }, points: { size: 7 } },
       legend: { show: false },
       scales: {
@@ -518,17 +520,21 @@ export function PingChart({
       axes: [
         {
           stroke: text,
+          font: CHART_AXIS_FONT,
           grid: { stroke: grid, width: 1 },
-          ticks: { stroke: grid },
-          size: 36,
+          ticks: { show: false },
+          gap: 6,
+          size: 20,
           values: createTimeAxisFormatter(hours),
         },
         {
           stroke: text,
+          font: CHART_AXIS_FONT,
           grid: { stroke: grid, width: 1 },
-          ticks: { stroke: grid },
-          // 64 而非 54：延迟冲到四位数时 "1400 ms" 放不下，uPlot 会从左边把「1」裁掉。
-          size: Y_AXIS_SIZE,
+          ticks: { show: false },
+          gap: 6,
+          // 按真实刻度宽度自适应，常规两位数 ms 紧贴左侧、冲到四位数 "1400 ms" 时自动让位不裁字。
+          size: createAutoAxisSize(Y_AXIS_MIN_SIZE, 8),
           values: (_self, splits) => splits.map((value) => (value === 0 ? "" : `${Math.round(value)} ms`)),
         },
         ...(showLossArea
@@ -537,9 +543,11 @@ export function PingChart({
                 scale: "loss",
                 side: 1,
                 stroke: text,
+                font: CHART_AXIS_FONT,
                 grid: { show: false },
-                ticks: { stroke: grid },
-                size: LOSS_AXIS_SIZE,
+                ticks: { show: false },
+                gap: 6,
+                size: createAutoAxisSize(LOSS_AXIS_MIN_SIZE, 8),
                 values: (_self: uPlot, splits: number[]) =>
                   splits.map((value) => (value === 0 ? "" : `${trimFixed(value, 1)}%`)),
               } satisfies uPlot.Axis,
